@@ -279,45 +279,48 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   border:1px solid var(--border-mid);background:rgba(20,31,46,0.94);color:var(--pale);
   font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,0.35);
 }
-.qv-hero{display:flex;flex-direction:column;align-items:center;text-align:center;}
-.qv-art{
-  width:min(58vw,240px);height:min(58vw,240px);border-radius:12px;object-fit:cover;
-  box-shadow:0 14px 44px rgba(0,0,0,0.65);background:var(--surface2);
+/* Album sleeve */
+#qvSheet{isolation:isolate;overflow-x:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding-inline:21px;}
+#qvSheet .sheet-close{background:#0b121ec9;color:white;border-color:#ffffff36;top:0;}
+#qvSheet .sheet-grab{background:#ffffff59;}
+.qv-glow{position:absolute;inset:0 0 auto;height:390px;z-index:-1;overflow:hidden;mask-image:linear-gradient(black 10%,transparent);pointer-events:none;}
+.qv-glow img{width:100%;height:100%;object-fit:cover;filter:blur(36px) saturate(1.5);transform:scale(1.25);opacity:.63;}
+.qv-sleeve{--size:min(52vw,29vh,235px);width:calc(var(--size)*1.43);height:var(--size);margin:22px auto 24px;position:relative;}
+.qv-art{position:relative;width:var(--size);height:100%;object-fit:cover;border-radius:5px;box-shadow:0 12px 24px #0008,4px 0 10px #0009;}
+.qv-record{position:absolute;right:0;top:2%;height:96%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#0000 0 1px,#ffffff13 1.5px,#0006 2px,#0000 3px),conic-gradient(from 25deg,#07080c,#383943 11%,#090a0f 22%,#181a20 30%,#050509 39%,#494852 56%,#101116 70%,#030409);border:3px solid #090a0e;box-shadow:0 10px 18px #0009,0 0 0 1px #ffffff29;display:grid;place-items:center;}
+.qv-sleeve:has(.qv-art[hidden]) .qv-record{right:50%;transform:translateX(50%);animation:none;}
+.qv-record img{width:37%;border-radius:50%;aspect-ratio:1;object-fit:cover;}
+.qv-record:after{content:'';position:absolute;background:#090d13;width:5%;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 2px #fff8;}
+@media(prefers-reduced-motion:no-preference){
+  .sheet-wrap.open .qv-record{animation:unsleeve .55s cubic-bezier(.18,.72,.18,1);}
+  @keyframes unsleeve{from{transform:translateX(-41%) rotate(-36deg)}}
 }
-.qv-al{font-size:19px;font-weight:800;margin-top:14px;line-height:1.25;}
-.qv-ar{font-size:13px;color:var(--muted);margin-top:3px;}
-.qv-meta{font-size:11px;color:var(--dim);margin-top:5px;}
-.qv-why{
-  margin-top:11px;font-size:11px;color:var(--pale);line-height:1.45;
-  background:rgba(91,155,248,0.08);border:1px solid var(--border);
-  border-radius:12px;padding:7px 12px;display:inline-block;max-width:100%;
-}
-.qv-history{margin-top:14px;width:100%;display:flex;flex-direction:column;gap:6px;}
-.qv-hist-row{
-  display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);
-  background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:7px 11px;text-align:left;
-}
-.qv-actions{display:flex;gap:9px;margin-top:16px;width:100%;}
-.qv-actions .btn-listen{
-  flex:1.6;background:var(--spotify);color:#04170a;border:none;border-radius:12px;
-  padding:13px 8px;font-size:13px;font-weight:800;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;gap:7px;
-}
-.qv-actions .btn-sec{
-  flex:1;background:var(--surface);border:1px solid var(--border-mid);border-radius:12px;
-  color:var(--pale);font-size:11px;font-weight:600;cursor:pointer;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;
-}
-.qv-actions .btn-sec.saved{color:var(--gold);border-color:rgba(245,200,66,0.4);}
-.qv-actions svg{width:16px;height:16px;}
-.qv-sub{display:flex;gap:14px;margin-top:13px;align-items:center;justify-content:center;flex-wrap:wrap;}
-.qv-sub a,.qv-sub button{background:none;border:none;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;}
-.qv-embed{width:100%;margin-top:13px;border-radius:12px;overflow:hidden;display:none;}
+.qv-heading{display:flex;align-items:center;gap:14px;}
+.qv-copy{min-width:0;flex:1;overflow-wrap:anywhere;}
+.qv-al{font-size:clamp(22px,6vw,28px);letter-spacing:-.035em;line-height:1.12;font-weight:800;}
+.qv-ar{color:#d1def0;font-size:15px;margin-top:6px;font-weight:600;}
+.qv-meta{font-size:12px;color:#9eb1c8;margin-top:5px;line-height:1.5;}
+#qvScore{font-size:21px;font-weight:800;border:2px solid;border-radius:50%;width:52px;line-height:48px;text-align:center;}
+.qv-why{margin-top:14px;color:#bccce0;font-size:12px;line-height:1.5;padding-left:11px;border-left:2px solid #7498c4;}
+.qv-history:empty,.qv-sub:empty{display:none;}
+.qv-history:not(:empty){margin-top:14px;border-top:1px solid #ffffff1f;padding-top:6px;}
+.qv-hist-row{display:flex;align-items:center;gap:9px;color:#afc0d5;font-size:12px;padding:6px 0;}
+.qv-primary,.qv-actions,.qv-sub{display:flex;align-items:center;gap:9px;}
+.qv-primary{margin-top:18px;}
+.qv-primary>*{flex:1;}
+.qv-primary button,.qv-actions button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:700;}
+.qv-primary button{min-height:46px;border-radius:24px;font-size:13px;margin:0;padding:8px;border:0;color:#09111c;}
+#qvListen{background:var(--spotify);}
+#qvLogChips{padding:0;display:block;}
+#qvLog .rd-save{background:#edf3ff;}
+.qv-actions{margin-top:9px;justify-content:space-around;}
+.qv-actions button{background:none;border:0;color:#c7d6ea;font-size:12px;min-height:42px;padding:0 2px;}
+.qv-actions button.saved{color:var(--gold);}
+.qv-actions svg{width:16px;height:16px;flex-shrink:0;}
+.qv-sub{justify-content:center;gap:20px;font-size:12px;}
+.qv-sub a{text-decoration:none;padding:8px 0;}
+.qv-embed{width:100%;margin-top:10px;border-radius:12px;overflow:hidden;display:none;}
 .qv-embed iframe{width:100%;height:152px;border:none;display:block;}
-.qv-log{width:100%;margin-top:16px;border-top:1px solid var(--border);padding-top:13px;}
-.qv-log-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:9px;text-align:center;}
-.qv-log .chips{padding:0;justify-content:center;}
-
 /* Reaction-detail sheet */
 .rd-head{display:flex;gap:12px;align-items:center;margin-bottom:14px;}
 .rd-head img{width:52px;height:52px;border-radius:8px;object-fit:cover;}
@@ -807,18 +810,29 @@ button{touch-action:manipulation;}
   <div class="sheet" id="qvSheet">
     <button class="sheet-close" data-close="qv" type="button" aria-label="Close album details">&times;</button>
     <div class="sheet-grab"></div>
+    <div class="qv-glow" aria-hidden="true"><img id="qvBackdrop" alt=""></div>
     <div class="qv-hero">
-      <img class="qv-art" id="qvArt" src="" alt="">
-      <div class="qv-al" id="qvAl"></div>
-      <div class="qv-ar" id="qvAr"></div>
-      <div class="qv-meta" id="qvMeta"></div>
+      <div class="qv-sleeve">
+        <div class="qv-record" aria-hidden="true"><img id="qvLabel" alt=""></div>
+        <img class="qv-art" id="qvArt" alt="">
+      </div>
+      <div class="qv-heading">
+        <div class="qv-copy">
+          <div class="qv-al" id="qvAl"></div>
+          <div class="qv-ar" id="qvAr"></div>
+          <div class="qv-meta" id="qvMeta"></div>
+        </div>
+        <div id="qvScore" hidden></div>
+      </div>
       <div class="qv-why" id="qvWhy" style="display:none;"></div>
-      <div class="qv-history" id="qvHistory"></div>
-      <div class="qv-actions">
+      <div class="qv-primary">
         <button class="btn-listen" id="qvListen">
           <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M8 5v14l11-7z"/></svg>
           Listen on Spotify
         </button>
+        <div id="qvLog" style="display:none;"><div id="qvLogChips"></div></div>
+      </div>
+      <div class="qv-actions">
         <button class="btn-sec" id="qvSave">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           <span id="qvSaveTxt">Save</span>
@@ -827,17 +841,14 @@ button{touch-action:manipulation;}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           Similar
         </button>
+        <button id="qvPreviewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m5-8v12m5-15v18m5-14v10m4-7v4"/></svg>Preview</button>
       </div>
       <div class="qv-sub">
-        <button id="qvPreviewBtn" style="color:var(--spotify);">&#9654; Preview here</button>
         <a id="qvAmLink" href="#" target="_blank" rel="noopener" style="color:#fc3c44;display:none;">&#9835; Apple Music</a>
         <a id="qvYtLink" href="#" target="_blank" rel="noopener" style="color:#e07070;display:none;">&#9654; YouTube</a>
       </div>
       <div class="qv-embed" id="qvEmbed"></div>
-      <div class="qv-log" id="qvLog" style="display:none;">
-        <div class="qv-log-label" id="qvLogLabel">Just listened? Rate this listen.</div>
-        <div class="chips" id="qvLogChips"></div>
-      </div>
+      <div class="qv-history" id="qvHistory"></div>
     </div>
   </div>
 </div>
@@ -1448,7 +1459,7 @@ if (!queueState) {
 }
 function getSaved() { return queueState.items.map(function(item){return item.key;}); }
 function isSaved(rec) { return getSaved().includes(rec.key); }
-function queueLabel(rec) { return isSaved(rec) ? 'Remove from queue' : '+ Add to queue'; }
+function queueLabel(rec) { return isSaved(rec) ? 'Remove from queue' : 'Add to queue'; }
 function queueInfo(item) {
   return (item.by ? 'Suggested by ' + item.by : 'Added by you') +
     (item.added ? ' · ' + fmtDate(new Date(item.added)) : '');
@@ -2782,7 +2793,7 @@ function loadKnownArtistPick(artists, bump, cb) {
       return a.album_type === 'album';
     });
     var a = albums.length ? albums[bump % albums.length] : null;
-    cb(a ? {album: a, lane: 'More from an artist you love', why: artist.name + ' is one of your long-term Spotify favorites, but this album is not in your listening history.'} : null);
+    cb(a ? {album: a, lane: 'More from an artist you love', why: 'A new album for you from ' + artist.name + ', one of your most-played artists.'} : null);
   });
 }
 
@@ -2794,7 +2805,19 @@ function openQuickView(rec, opts) {
   opts = opts || {};
   qvRec = rec;
   qvSource = opts.source || '';
-  document.getElementById('qvArt').src = rec.im || '';
+  ['qvArt','qvLabel','qvBackdrop'].forEach(function(id) {
+    var img = document.getElementById(id);
+    img.hidden = !rec.im;
+    img.onerror = function(){ img.hidden = true; };
+    if (rec.im) img.src = rec.im;
+    else img.removeAttribute('src');
+  });
+  var badge = document.getElementById('qvScore');
+  var score = prevScoreOf(rec);
+  badge.hidden = score == null;
+  badge.textContent = score == null ? '' : score;
+  badge.style.color = score == null ? '' : scoreColor(score);
+  badge.setAttribute('aria-label', 'Your rating ' + score + ' out of 100');
   document.getElementById('qvAl').textContent = rec.al;
   document.getElementById('qvAr').textContent = rec.ar;
 
@@ -2807,6 +2830,7 @@ function openQuickView(rec, opts) {
 
   var whyEl = document.getElementById('qvWhy');
   var why = opts.why || SHELF_REASONS[rec.key] || '';
+  if (opts.source === 'forgotten') why = 'A favorite you haven’t played in a while.';
   if (why) { whyEl.textContent = why; whyEl.style.display = 'inline-block'; }
   else whyEl.style.display = 'none';
 
@@ -2846,15 +2870,12 @@ function openQuickView(rec, opts) {
   if (isOwner()) {
     log.style.display = 'block';
     var prev = prevScoreOf(rec);
-    document.getElementById('qvLogLabel').textContent = prev != null
-      ? 'Just relistened? Last score: ' + prev
-      : 'Just listened? Rate this listen.';
     var chips = document.getElementById('qvLogChips');
     chips.innerHTML = '';
     var rate = document.createElement('button');
     rate.className = 'rd-save';
     rate.type = 'button';
-    rate.textContent = prev != null ? 'Rate this listen · starts at ' + prev : 'Rate this listen';
+    rate.textContent = prev != null ? '★  Rate again' : '☆  Rate album';
     rate.addEventListener('click', function() {
       closeQuickView();
       openReactionSheet({
@@ -2892,6 +2913,7 @@ function closeQuickView() { document.getElementById('qvWrap').classList.remove('
 window.closeQuickView = closeQuickView;
 
 document.getElementById('qvListen').addEventListener('click', function() {
+  if (qvRec && /^demo/.test(qvRec.id)) { toast('Audio is unavailable for demo albums'); return; }
   if (!qvRec) return;
   var url = qvRec.au || (qvRec.id ? 'https://open.spotify.com/album/' + qvRec.id : '');
   if (!url) { toast('No Spotify link for this one'); return; }
@@ -2935,6 +2957,7 @@ document.getElementById('qvSimilar').addEventListener('click', function() {
   });
 });
 document.getElementById('qvPreviewBtn').addEventListener('click', function() {
+  if (qvRec && /^demo/.test(qvRec.id)) { toast('Audio is unavailable for demo albums'); return; }
   var box = document.getElementById('qvEmbed');
   if (box.style.display === 'block') { box.style.display = 'none'; box.innerHTML = ''; return; }
   if (qvRec.id) {
@@ -4083,6 +4106,10 @@ document.addEventListener('DOMContentLoaded', function() {
       renderTonight();
       updateOwnerUi();
       if (!refresh) spSync(true);
+      if (!refresh && location.hash === '#album') {
+        var demo = CAT_BY_ID.demo49;
+        if (demo) openQuickView(demo, {why:'From an artist you’ve played on repeat.', source:'recommendation'});
+      }
       if (document.getElementById('page-diary').classList.contains('active')) renderDiary();
       if (document.getElementById('page-library').classList.contains('active')) renderLibrary();
       if (document.getElementById('page-discover').classList.contains('active')) renderDiscoverPage();
