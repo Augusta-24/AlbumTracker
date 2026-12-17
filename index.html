@@ -107,7 +107,6 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   background:linear-gradient(135deg,var(--sky),var(--purple));
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
 }
-.lp-sub{font-size:12px;color:var(--muted);margin-top:2px;}
 .icon-btn{
   background:var(--surface);border:1px solid var(--border);border-radius:50%;
   width:36px;height:36px;display:flex;align-items:center;justify-content:center;
@@ -173,6 +172,8 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #homeRows .shelf-strip{padding-bottom:4px;}
 #homeRows .cover{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;}
 #homeRows .shelf-head{cursor:default;margin-bottom:7px;}
+#homeRecent .shelf-head{flex-wrap:wrap;}
+#recentFilter{background:var(--surface);border:1px solid var(--border-mid);color:var(--pale);border-radius:9px;font-size:12px;padding:6px;}
 #homeRows .sec-action{margin-left:auto;}
 .try-card{display:flex;gap:13px;align-items:center;background:linear-gradient(145deg,rgba(167,139,250,0.13),rgba(20,31,46,0.96));border:1px solid rgba(167,139,250,0.3);border-radius:16px;padding:12px;min-height:112px;}
 .try-card img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--surface2);flex-shrink:0;box-shadow:0 5px 18px rgba(0,0,0,0.45);}
@@ -651,7 +652,6 @@ button{touch-action:manipulation;}
   <div class="lp-top">
     <div>
       <div class="lp-greeting" id="lpGreeting">What should we <em>spin</em>?</div>
-      <div class="lp-sub" id="lpSub"></div>
     </div>
     <button class="icon-btn" id="settingsBtn" aria-label="Settings" style="position:relative;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -2819,6 +2819,7 @@ var CURRENT_SHELVES = [];
 var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 
 var recentArtist = null, recentArtistPick = null;
+var recentMode = lsGet('recentMode','unrated') === 'all' ? 'all' : 'unrated';
 var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
@@ -2851,7 +2852,7 @@ function setRecentAlbums(items, current) {
       }
       return;
     }
-    if (seen.has(a.id) || recentAlbums.length >= 10) return;
+    if (seen.has(a.id)) return;
     seen.add(a.id);
     // A track play alone should never add an album to the collection.
     var rec = {id:a.id, key:'sp:' + a.id, al:a.name, ar:(a.artists || []).map(function(x){ return x.name; }).join(', '),
@@ -2923,7 +2924,15 @@ function drawHomeRows() {
     var shelf = CURRENT_SHELVES.find(function(s) { return s.id === id; });
     return shelf ? shelf.items.slice(0,20).map(function(r){ return {rec:r, why:shelf.reason(r)}; }) : [];
   }
-  var recent = spotify && recentAlbums.length ? recentAlbums : history.slice(0,8).map(function(r) {
+  var hasSpotifyHistory = spotify && recentAlbums.length > 0;
+  // Match scores before applying the ten-cover display limit.
+  var recent = hasSpotifyHistory ? recentAlbums.map(function(pick) {
+    var a = pick.rec;
+    var known = CAT_BY_ID[a.id] || CAT_BY_KEY[recKey('', a.ar, a.al)];
+    return {rec:known || a, why:pick.why};
+  }).filter(function(pick) {
+    return recentMode === 'all' || prevScoreOf(pick.rec) == null;
+  }) : history.slice(0,8).map(function(r) {
     return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
   });
   var queued = queueAlbums();
@@ -2936,7 +2945,27 @@ function drawHomeRows() {
     empty.lastChild.innerHTML = '<span class="page-sub">Open an album to add it to your queue.</span>';
   }
   used.clear();
-  row('homeRecent', spotify && recentAlbums.length ? 'Recent on Spotify' : 'Recently logged', recent, 'Diary', 'diary');
+  row('homeRecent', hasSpotifyHistory ? 'Recent on Spotify' : 'Recently logged', recent, 'Diary', 'diary');
+  if (hasSpotifyHistory) {
+    var section = document.getElementById('homeRecent');
+    var filter = document.createElement('select');
+    filter.id = 'recentFilter';
+    filter.setAttribute('aria-label','Filter recent Spotify albums');
+    filter.innerHTML = '<option value="unrated">Unrated</option><option value="all">All</option>';
+    filter.value = recentMode;
+    filter.onchange = function() {
+      recentMode = filter.value;
+      lsSet('recentMode', recentMode);
+      section.lastChild.scrollLeft = 0;
+      drawHomeRows();
+      document.getElementById('recentFilter').focus({preventScroll:true});
+    };
+    section.firstChild.insertBefore(filter, section.firstChild.lastChild);
+    if (!recent.length) {
+      section.hidden = false;
+      section.lastChild.innerHTML = '<span class="page-sub">No unrated albums in your recent Spotify plays.</span>';
+    }
+  }
   getSaved().forEach(function(key){used.add(key);});
   quickKeys.forEach(function(key) { used.add(key); });
   row('homeReturn', 'Jump back in', [].concat(fromShelf('forgotten').slice(0,5), fromShelf('another'), fromShelf('never')));
@@ -3645,8 +3674,6 @@ function renderGreeting() {
   if (h < 12 && h >= 5) g.innerHTML = 'What should the <em>morning</em> sound like?';
   else if (h < 17 && h >= 12) g.innerHTML = 'What’s the <em>afternoon</em> spin?';
   else g.innerHTML = 'What should we spin <em>tonight</em>?';
-  var newListens = DB.listens.length;
-  document.getElementById('lpSub').textContent = CAT.length + ' albums in the collection' + (newListens ? ' · ' + newListens + ' listens since the Journey' : '');
 }
 // ════════════════════════════════════════════════════════════
 // DIARY — the listening story, newest first
