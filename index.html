@@ -1742,6 +1742,44 @@ function addPending(rec) {
 }
 // Merge device saves with the owner's spreadsheet queue. Keep ordering local.
 var queueBusy = new Set();
+// Legacy saves may be only a Spotify ID, with no entry in the sheet.
+function savedRecord(key, meta) {
+  var id = key.indexOf('sp:') === 0 ? key.slice(3) : '';
+  var known = CAT_BY_KEY[key] || CAT_BY_ID[id] || (meta[key] && meta[key].rec);
+  if (known) return known;
+  var parts = key.slice(3).split('|');
+  return {key:key, id:id, al:id ? 'Saved Spotify release' : parts[1] || 'Saved release',
+    ar:id || parts[0], im:'', gn:[], events:[], srcs:[], unresolved:true};
+}
+
+var restoringSaves = false;
+function restoreSavedAlbums() {
+  if (restoringSaves || !isOwner() || !spConnected() || MOCK_SPOTIFY) return;
+  var meta = lsGet('queueMeta', {});
+  var keys = lsGet('saved', []).filter(function(key) {
+    return /^sp:[a-zA-Z0-9]+$/.test(key) && savedRecord(key,meta).unresolved;
+  });
+  // Fetch only missing entries and keep the original keys even on failure.
+  function next() {
+    if (!keys.length || !isOwner() || !spConnected()) { restoringSaves = false; return; }
+    restoringSaves = true;
+    var key = keys.shift();
+    spApi('/albums/' + key.slice(3), function(album) {
+      if (album && album.name && lsGet('saved', []).includes(key)) {
+        var current = lsGet('queueMeta', {});
+        var rec = spotifyAlbumRec(album);
+        rec.key = key;
+        current[key] = Object.assign({}, current[key], {rec:rec});
+        lsSet('queueMeta',current);
+        renderQueue();
+        renderHomeRows();
+      }
+      setTimeout(next, 300);
+    });
+  }
+  next();
+}
+
 function queueAlbums() {
   var items = new Map(), meta = lsGet('queueMeta', {});
   function add(a, remote) {
@@ -1752,7 +1790,7 @@ function queueAlbums() {
   }
   DB.discover.forEach(function(a){ add(a, a); });
   (lsGet('saved', []) || []).forEach(function(key){
-    var rec = CAT_BY_KEY[key] || (meta[key] && meta[key].rec);
+    var rec = savedRecord(key, meta);
     if (rec) add(rec, null);
   });
   var order = lsGet('queueOrder', []);
@@ -1764,11 +1802,15 @@ function getSaved() { return queueAlbums().map(function(item){return item.key;})
 function isSaved(rec) { return getSaved().includes(rec.key); }
 function queueLabel(rec) { return isSaved(rec) ? 'Remove from queue' : '+ Add to queue'; }
 function queueInfo(item) {
+  if (item.rec.unresolved) return item.rec.id ? 'Open in Spotify · Connect to restore details' : 'Saved on this device';
   var label = item.by || (item.remote ? 'Listening queue' : 'Saved on this device');
   return label + (item.added ? ' · ' + fmtDate(new Date(item.added)) : '');
 }
 function forgetQueued(key) {
-  lsSet('saved',lsGet('saved',[]).filter(function(k){return k !== key;}));
+  lsSet('saved',lsGet('saved',[]).filter(function(k){
+    var known = CAT_BY_KEY[k] || (k.startsWith('sp:') && CAT_BY_ID[k.slice(3)]);
+    return k !== key && (!known || known.key !== key);
+  }));
   lsSet('queueOrder',lsGet('queueOrder',[]).filter(function(k){return k !== key;}));
   var meta = lsGet('queueMeta',{}); delete meta[key]; lsSet('queueMeta',meta);
 }
@@ -1846,6 +1888,7 @@ function renderQueue() {
     var actions = document.createElement('div');
     actions.className = 'queueActions';
     actions.innerHTML = '<button>✓ Listened</button><button>Remove</button>';
+    actions.firstChild.hidden = !!rec.unresolved;
     actions.firstChild.onclick = function(e){e.stopPropagation();finishQueued(rec);};
     actions.lastChild.onclick = function(e){e.stopPropagation();toggleSaved(rec);};
     card.appendChild(actions);
@@ -2072,11 +2115,17 @@ window.spApi = spApi;
 // Groups the recently-played feed by album and scores confidence.
 // Track plays are evidence, not proof — language stays honest.
 // ════════════════════════════════════════════════════════════
+// Spotify groups most EPs under single. Some are explicitly titled EP.
+function fullAlbum(a) {
+  return !!a && a.album_type === 'album' &&
+    !/(?:^|\s[-–—:]?\s*|[([])(?:E\.?P\.?|Single)[)\]]?$/i.test(a.name || '');
+}
+
 function inferListens(recentItems, nowPlayingAlbumId) {
   var groups = {};
   (recentItems || []).forEach(function(item) {
     var tr = item.track;
-    if (!tr || !tr.album || !tr.album.id) return;
+    if (!tr || !fullAlbum(tr.album) || !tr.album.id) return;
     var g = groups[tr.album.id];
     if (!g) {
       g = groups[tr.album.id] = {
@@ -2130,6 +2179,7 @@ window.spSync = function(force) {
   var now = Date.now();
   if (!force && now - lastSyncAt < 60000) return;
   lastSyncAt = now;
+  restoreSavedAlbums();
 
   spApi('/me/player/currently-playing', function(nowPlaying) {
     var nowAlbum = (nowPlaying && nowPlaying.item && nowPlaying.item.album) ? nowPlaying.item.album.id : null;
@@ -2157,7 +2207,7 @@ function mockSync() {
       items.push({
         played_at: new Date(Date.now() - hoursAgo * 3600e3 + i * 240e3).toISOString(),
         track: {
-          album: {id: rec.id, name: rec.al, artists: [{name: rec.ar}], images: [{url: rec.im}], release_date: rec.yr, total_tracks: rec.tc || 10},
+          album: {album_type:'album', id: rec.id, name: rec.al, artists: [{name: rec.ar}], images: [{url: rec.im}], release_date: rec.yr, total_tracks: rec.tc || 10},
           track_number: i
         }
       });
@@ -2723,9 +2773,11 @@ function buildShelves() {
 var CURRENT_SHELVES = [];
 var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 
+var recentArtist = null, recentArtistPick = null;
 var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
+  recentArtist = recentArtistPick = null;
   recentAlbums = [];
   homePicks = {};
   TRY_TOP_ARTISTS = null;
@@ -2739,10 +2791,22 @@ function setRecentAlbums(items, current) {
     .map(function(item) { return item.track; });
   if (current) tracks.unshift(current);
   recentAlbums = [];
+  var signals = new Map();
   var seen = new Set();
   tracks.forEach(function(track) {
     var a = track && track.album;
-    if (!a || !a.id || seen.has(a.id) || recentAlbums.length >= 10) return;
+    if (!a || !a.id) return;
+    if (!fullAlbum(a)) {
+      if (a.album_type === 'single' || a.album_type === 'ep' || a.album_type === 'album') {
+        var artist = (a.artists || [])[0];
+        if (artist && artist.id) {
+          if (!signals.has(artist.id)) signals.set(artist.id,{artist:artist,count:0});
+          signals.get(artist.id).count++;
+        }
+      }
+      return;
+    }
+    if (seen.has(a.id) || recentAlbums.length >= 10) return;
     seen.add(a.id);
     // A track play alone should never add an album to the collection.
     var rec = {id:a.id, key:'sp:' + a.id, al:a.name, ar:(a.artists || []).map(function(x){ return x.name; }).join(', '),
@@ -2750,6 +2814,19 @@ function setRecentAlbums(items, current) {
       au:'https://open.spotify.com/album/' + a.id, tc:a.total_tracks, events:[], gn:[], srcs:[]};
     recentAlbums.push({rec:rec, why:track === current ? 'Playing now on Spotify' : 'Recently played on Spotify'});
   });
+  var strongest = Array.from(signals.values()).sort(function(a,b){return b.count-a.count;})[0];
+  var artist = strongest && strongest.artist;
+  if (!artist || !recentArtist || recentArtist.id !== artist.id) recentArtistPick = null;
+  recentArtist = artist;
+  if (artist && !recentArtistPick && spConnected() && isOwner()) {
+    loadKnownArtistPick([artist], 0, function(pick) {
+      if (pick && recentArtist === artist && isOwner() && spConnected()) {
+        recentArtistPick = {rec:spotifyAlbumRec(pick.album), album:pick.album,
+          why:'You recently played a single or EP by ' + artist.name};
+        renderHomeRows();
+      }
+    });
+  }
   if (recentAlbums.some(function(p) { return quickKeys.includes(p.rec.key); })) renderTonight();
   else renderHomeRows();
 }
@@ -2819,10 +2896,13 @@ function drawHomeRows() {
   quickKeys.forEach(function(key) { used.add(key); });
   row('homeReturn', 'Jump back in', [].concat(fromShelf('forgotten').slice(0,5), fromShelf('another'), fromShelf('never')));
   var picks = spotify ? Object.values(homePicks) : [];
+  if (spotify && recentArtistPick && !albumIsDismissed(recentArtistPick.album) &&
+      !albumIsKnown(recentArtistPick.album)) picks.unshift(recentArtistPick);
   var favorites = new Set(history.filter(function(r){ return prevScoreOf(r) >= 85; }).map(function(r){ return norm(r.ar); }));
+  if (spotify && recentArtist) favorites.add(norm(recentArtist.name));
   var matches = CAT.filter(function(r) {
     return !r.events.length && r.srcs.includes('past') && favorites.has(norm(r.ar));
-  }).map(function(r){ return {rec:r, why:'You rated another album by ' + r.ar + ' at least 85'}; });
+  }).map(function(r){ return {rec:r, why:spotify && recentArtist && norm(recentArtist.name) === norm(r.ar) ? 'Recently played on Spotify: ' + r.ar : 'You rated another album by ' + r.ar + ' at least 85'}; });
   row('homeLike', 'You might like', picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')), 'Discover', 'discover');
 }
 
@@ -3129,7 +3209,7 @@ function loadGenreAlbumFallback(genre, bump, knownArtists, cb) {
     var seen = {}, albums = res && res.albums && res.albums.items ? res.albums.items.filter(function(a) {
       var ar = a.artists && a.artists[0] ? a.artists[0].name : '';
       var base = norm(ar) + '|' + editionBase(a.name);
-      if (a.album_type !== 'album' || albumIsAlternateEdition(a) || albumIsKnown(a) || albumIsSaved(a) || albumIsDismissed(a) || knownArtists[norm(ar)] || seen[base]) return false;
+      if (!fullAlbum(a) || albumIsAlternateEdition(a) || albumIsKnown(a) || albumIsSaved(a) || albumIsDismissed(a) || knownArtists[norm(ar)] || seen[base]) return false;
       seen[base] = true;
       return true;
     }) : [];
@@ -3175,7 +3255,7 @@ function loadArtistAlbumCandidate(artist, bump, cb) {
   spApi('/artists/' + encodeURIComponent(artist.id) + '/albums?include_groups=album&limit=50', function(res) {
     var seen = {}, albums = (res && res.items ? res.items : []).filter(function(a) {
       var base = editionBase(a.name);
-      if (!base || seen[base] || albumIsAlternateEdition(a) || albumIsKnown(a) || albumIsSaved(a) || albumIsDismissed(a) || a.album_type !== 'album') return false;
+      if (!base || seen[base] || albumIsAlternateEdition(a) || albumIsKnown(a) || albumIsSaved(a) || albumIsDismissed(a) || !fullAlbum(a)) return false;
       seen[base] = true; return true;
     });
     cb(albums.length ? albums[bump % albums.length] : null);
@@ -3213,7 +3293,7 @@ function loadKnownArtistPick(artists, bump, cb) {
       var base = editionBase(a.name);
       if (!base || seen[base] || albumIsAlternateEdition(a) || albumIsKnown(a) || albumIsSaved(a) || albumIsDismissed(a)) return false;
       seen[base] = true;
-      return a.album_type === 'album';
+      return fullAlbum(a);
     });
     var a = albums.length ? albums[bump % albums.length] : null;
     cb(a ? {album: a, lane: 'More from an artist you love', why: artist.name + ' is one of your long-term Spotify favorites, but this album is not in your listening history.'} : null);
@@ -3277,7 +3357,7 @@ function openQuickView(rec, opts) {
 
   // owner: manual one-tap log
   var log = document.getElementById('qvLog');
-  if (isOwner()) {
+  if (isOwner() && !rec.unresolved) {
     log.style.display = 'block';
     var prev = prevScoreOf(rec);
     document.getElementById('qvLogLabel').textContent = prev != null
