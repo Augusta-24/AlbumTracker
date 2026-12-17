@@ -612,6 +612,12 @@ button{touch-action:manipulation;}
   html{scroll-behavior:auto;}
 }
 #homeQueue .cover{width:82px}
+.like-pick{flex:0 0 108px;min-width:0;}
+.like-dismiss,#qvDismiss{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;min-height:36px;}
+.like-dismiss{display:block;padding:0;width:100%;text-align:left;}
+.like-dismiss:hover,#qvDismiss:hover{color:var(--red);}
+#qvDismiss{width:100%;font-size:13px;}
+#qvSave:disabled,.queueActions button:disabled{opacity:.7;cursor:wait;}
 #homeQueue .cover-img{width:82px;height:82px}
 #homeQueue .cover-badge{display:none}
 #queueTitle{margin:0}
@@ -1139,6 +1145,7 @@ button{touch-action:manipulation;}
         <a id="qvAmLink" href="#" target="_blank" rel="noopener" style="color:#fc3c44;display:none;">&#9835; Apple Music</a>
         <a id="qvYtLink" href="#" target="_blank" rel="noopener" style="color:#e07070;display:none;">&#9654; YouTube</a>
       </div>
+      <button type="button" id="qvDismiss" hidden>Not interested in this album</button>
       <div class="qv-embed" id="qvEmbed"></div>
       <div class="qv-history" id="qvHistory"></div>
     </div>
@@ -1435,6 +1442,7 @@ function apiPost(body, cb) {
   }
   fetch(SCRIPT_URL, {
     method: 'POST',
+    keepalive: body.action === 'addDiscover' || body.action === 'removeDiscover',
     headers: {'Content-Type': 'text/plain'},
     body: JSON.stringify(body)
   })
@@ -1442,8 +1450,7 @@ function apiPost(body, cb) {
     .then(function(result) {
       if (writing) invalidateCatalog();
       cb(result);
-    })
-    .catch(function(err) { cb({error: err.message}); });
+    }, function(err) { cb({error: err.message}); });
 }
 
 function validCatalog(data) {
@@ -1757,7 +1764,7 @@ function addPending(rec) {
   lsSet('pending', p);
 }
 // Merge device saves with the owner's spreadsheet queue. Keep ordering local.
-var queueBusy = new Set();
+var pendingQueue = new Map();
 // Legacy saves may be only a Spotify ID, with no entry in the sheet.
 function savedRecord(key, meta) {
   var id = key.indexOf('sp:') === 0 ? key.slice(3) : '';
@@ -1809,6 +1816,11 @@ function queueAlbums() {
     var rec = savedRecord(key, meta);
     if (rec) add(rec, null);
   });
+  // Overlay unconfirmed changes without mutating the catalog or saved IDs.
+  pendingQueue.forEach(function(change, key) {
+    if (change.removing) items.delete(key);
+    else items.set(key, {key:key, rec:change.rec, pending:true});
+  });
   var order = lsGet('queueOrder', []);
   var result = [];
   order.forEach(function(key){ if (items.has(key)) { result.push(items.get(key)); items.delete(key); } });
@@ -1816,8 +1828,13 @@ function queueAlbums() {
 }
 function getSaved() { return queueAlbums().map(function(item){return item.key;}); }
 function isSaved(rec) { return getSaved().includes(rec.key); }
-function queueLabel(rec) { return isSaved(rec) ? 'Remove from queue' : 'Add to queue'; }
+function queueLabel(rec) {
+  var change = pendingQueue.get(rec.key);
+  if (change) return change.removing ? 'Removing…' : 'Saving…';
+  return isSaved(rec) ? 'Remove from queue' : 'Add to queue';
+}
 function queueInfo(item) {
+  if (item.pending) return 'Saving…';
   if (item.rec.unresolved) return item.rec.id ? 'Open in Spotify · Connect to restore details' : 'Saved on this device';
   var label = item.by || (item.remote ? 'Listening queue' : 'Saved on this device');
   return label + (item.added ? ' · ' + fmtDate(new Date(item.added)) : '');
@@ -1832,8 +1849,13 @@ function forgetQueued(key) {
 }
 function refreshQueue() {
   renderShelves();
+  updateQueueControls();
+}
+function updateQueueControls() {
   renderQueue();
   if (qvRec) {
+    document.getElementById('qvSave').disabled = pendingQueue.has(qvRec.key);
+    document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(qvRec) || pendingQueue.has(qvRec.key);
     document.getElementById('qvSaveTxt').textContent = queueLabel(qvRec);
     document.getElementById('qvSave').classList.toggle('saved',isSaved(qvRec));
   }
@@ -1841,6 +1863,7 @@ function refreshQueue() {
   if (current) document.getElementById('crateSave').textContent = queueLabel(current);
 }
 function toggleSaved(rec, ownerPin) {
+  if (pendingQueue.has(rec.key)) return;
   var item = queueAlbums().find(function(x){return x.key === rec.key;});
   var key = rec.key;
   function commit(remote) {
@@ -1863,13 +1886,21 @@ function toggleSaved(rec, ownerPin) {
   }
   if (item ? !item.remote : !isOwner() && !ownerPin) { commit(false); return; }
   function writeQueue(pin) {
-    if (queueBusy.has(key)) return;
-    queueBusy.add(key);
+    if (pendingQueue.has(key)) return;
+    pendingQueue.set(key,{rec:rec, removing:!!item});
+    updateQueueControls();
+    renderHomeRows();
+    toast(queueLabel(rec));
     var a = item ? item.remote : rec;
     apiPost({action:item ? 'removeDiscover' : 'addDiscover', artist:a.ar, album:a.al,
       id:a.id, im:a.im, yr:a.yr, pin:pin}, function(res){
-      queueBusy.delete(key);
-      if (!res.ok) { toast(res.error || 'Queue change failed'); return; }
+      pendingQueue.delete(key);
+      if (!res || !res.ok) {
+        updateQueueControls();
+        renderHomeRows();
+        toast((res && res.error) || 'Queue change failed. Please retry.');
+        return;
+      }
       commit(true);
       if (!item && rec.srcs.includes('suggestion')) {
         apiPost({action:'updateSuggestion', artist:rec.ar, album:rec.al, status:'added', pin:pin}, function(result) {
@@ -1905,6 +1936,7 @@ function renderQueue() {
     actions.className = 'queueActions';
     actions.innerHTML = '<button>✓ Listened</button><button>Remove</button>';
     actions.firstChild.hidden = !!rec.unresolved;
+    actions.firstChild.disabled = actions.lastChild.disabled = !!item.pending;
     actions.firstChild.onclick = function(e){e.stopPropagation();finishQueued(rec);};
     actions.lastChild.onclick = function(e){e.stopPropagation();toggleSaved(rec);};
     card.appendChild(actions);
@@ -2386,6 +2418,11 @@ window.logListen = function(args, cb) {
       return (args.albumId && item.rec.id === args.albumId) ||
         (item.rec.ar === args.artist && item.rec.al === args.album);
     });
+    if (queued && queued.pending) {
+      toast('Queue is still saving. Please retry in a moment.');
+      if (cb) cb(false);
+      return;
+    }
     var ts = args.ts || new Date().toISOString();
     apiPost({
       action: 'logListen', pin: pin, ts: ts,
@@ -2930,7 +2967,17 @@ function drawHomeRows() {
       used.add(rec.key);
       var cover = makeCover(rec, {id:id, reason:function(){ return pick.why; }}, 'button');
       cover.title = pick.why;
-      strip.appendChild(cover);
+      if (id === 'homeLike') {
+        var tile = document.createElement('div');
+        tile.className = 'like-pick';
+        var hide = document.createElement('button');
+        hide.className = 'like-dismiss';
+        hide.textContent = '⊖ Not interested';
+        hide.setAttribute('aria-label','Not interested in ' + rec.al + ' by ' + rec.ar);
+        hide.onclick = function(){ dismissHomePick(rec); };
+        tile.append(cover,hide);
+        strip.appendChild(tile);
+      } else strip.appendChild(cover);
       return strip.children.length >= 10;
     });
     section.hidden = !strip.children.length;
@@ -2998,10 +3045,11 @@ function drawHomeRows() {
   var matches = CAT.filter(function(r) {
     return !r.events.length && r.srcs.includes('past') && favorites.has(norm(r.ar));
   }).map(function(r){ return {rec:r, why:spotify && recentArtist && norm(recentArtist.name) === norm(r.ar) ? 'Recently played on Spotify: ' + r.ar : 'You rated another album by ' + r.ar + ' at least 85'}; });
+  var dismissed = lsGet('rec_dismissed', {}) || {};
   var artistsShown = new Set();
   var recommendations = picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')).filter(function(pick) {
     var r = pick.rec, artist = r.ar.trim().toLowerCase();
-    if (used.has(r.key) || !recommendable(r) || artistsShown.has(artist)) return false;
+    if (used.has(r.key) || !recommendable(r) || dismissed[recommendationDismissKey(r)] || artistsShown.has(artist)) return false;
     artistsShown.add(artist);
     return true;
   });
@@ -3183,8 +3231,8 @@ function albumIsSaved(a) {
   return saved.indexOf('nm:' + norm(artist) + '|' + norm(a && a.name)) !== -1;
 }
 function recommendationDismissKey(a) {
-  var artist = a && a.artists && a.artists[0] ? a.artists[0].name : '';
-  return norm(artist) + '|' + editionBase(a && a.name);
+  var artist = a.artists && a.artists[0] ? a.artists[0].name : a.ar;
+  return norm(artist) + '|' + editionBase(a.name || a.al);
 }
 function albumIsDismissed(a) {
   var dismissed = lsGet('rec_dismissed', {}) || {};
@@ -3195,6 +3243,19 @@ function dismissRecommendedAlbum(a) {
   dismissed[recommendationDismissKey(a)] = Date.now();
   lsSet('rec_dismissed', dismissed);
 }
+function dismissHomePick(rec) {
+  dismissRecommendedAlbum(rec);
+  Object.values(homePicks).forEach(function(pick) {
+    if (recommendationDismissKey(pick.rec) === recommendationDismissKey(rec)) pick.replace();
+  });
+  renderHomeRows();
+  toast('Hidden from recommendations');
+}
+document.getElementById('qvDismiss').onclick = function() {
+  closeQuickView();
+  dismissHomePick(qvRec);
+};
+
 function spotifyAlbumRec(a) {
   var artist = a.artists && a.artists[0] ? a.artists[0].name : '';
   // Recommendations are transient until explicitly queued or logged.
@@ -3263,21 +3324,20 @@ function renderRecCard(areaId, pick, bumpKey, reload) {
   }
   if (!isOwner() || !spConnected()) return;
   var rec = spotifyAlbumRec(pick.album);
-  homePicks[areaId] = {rec: rec, why: pick.why};
+  function replace() {
+    lsSet(bumpKey, (lsGet(bumpKey, 0) + 1) % 10000);
+    reload();
+  }
+  homePicks[areaId] = {rec: rec, why: pick.why, replace:replace};
   renderHomeRows();
   area.innerHTML = '<div class="try-card">' +
     (rec.im ? '<img src="' + esc(rec.im) + '" alt="">' : '<div style="width:88px;height:88px;background:var(--surface2);border-radius:10px;"></div>') +
     '<div class="try-copy"><div class="try-lane">' + esc(pick.lane) + '</div><div class="try-al">' + esc(rec.al) + '</div><div class="try-ar">' + esc(rec.ar) + '</div><div class="try-why">' + esc(pick.why) + '</div>' +
     '<div class="try-actions"><button class="try-open">View album</button><button class="try-again">Try another</button><button class="try-dismiss">Dismiss</button></div></div></div>';
   area.querySelector('.try-open').addEventListener('click', function() { openQuickView(rec, {why: pick.why, source: 'recommendation'}); });
-  area.querySelector('.try-again').addEventListener('click', function() {
-    lsSet(bumpKey, (lsGet(bumpKey, 0) + 1) % 10000); reload();
-  });
+  area.querySelector('.try-again').addEventListener('click', replace);
   area.querySelector('.try-dismiss').addEventListener('click', function() {
-    dismissRecommendedAlbum(pick.album);
-    lsSet(bumpKey, (lsGet(bumpKey, 0) + 1) % 10000);
-    toast('Dismissed from recommendations');
-    reload();
+    dismissHomePick(rec);
   });
 }
 function ratedGenreSignals() {
@@ -3563,6 +3623,8 @@ function openQuickView(rec, opts) {
   }
 
   // save state
+  document.getElementById('qvSave').disabled = pendingQueue.has(rec.key);
+  document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(rec) || pendingQueue.has(rec.key);
   document.getElementById('qvSave').classList.toggle('saved', isSaved(rec));
   document.getElementById('qvSaveTxt').textContent = queueLabel(rec);
 
