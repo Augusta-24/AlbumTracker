@@ -727,6 +727,11 @@ button{touch-action:manipulation;}
     <div class="section-label" style="margin-top:6px;">Picked for you</div>
     <div id="tryNewArea"></div>
     <div id="discoverRecCards" style="display:none;">
+      <div class="discover-rec-section" id="sessionSection" hidden>
+        <div class="discover-rec-head">Shared favorites</div>
+        <div class="discover-rec-sub">Based on listening sessions from ListenBrainz</div>
+        <div id="recSessions"></div>
+      </div>
       <div class="discover-rec-section"><div class="discover-rec-head">Maybe you&rsquo;re into&hellip;</div><div class="discover-rec-sub">A genre you rarely visit, surfaced by an unexpectedly strong rating.</div><div id="recEmerging"></div></div>
       <div class="discover-rec-section"><div class="discover-rec-head">More from artists you liked</div><div class="discover-rec-sub">An unheard album from an artist you scored highly.</div><div id="recRatedArtist"></div></div>
       <div class="discover-rec-section"><div class="discover-rec-head">Familiar territory, new artist</div><div class="discover-rec-sub">A new name from a genre that consistently works for you.</div><div id="recFamiliar"></div></div>
@@ -2839,6 +2844,7 @@ function clearHomeSpotify() {
   recentAlbums = [];
   homePicks = {};
   TRY_TOP_ARTISTS = null;
+  sessionRequest++;
   PROMPTS = [];
   renderPrompts();
   renderHomeRows();
@@ -2982,6 +2988,9 @@ function drawHomeRows() {
   quickKeys.forEach(function(key) { used.add(key); });
   row('homeReturn', 'Jump back in', [].concat(fromShelf('forgotten').slice(0,5), fromShelf('another'), fromShelf('never')));
   var picks = spotify ? Object.values(homePicks) : [];
+  if (spotify && homePicks.recSessions) {
+    picks = [homePicks.recSessions].concat(picks.filter(function(p){return p !== homePicks.recSessions;}));
+  }
   if (spotify && recentArtistPick && !albumIsDismissed(recentArtistPick.album) &&
       !albumIsKnown(recentArtistPick.album)) picks.unshift(recentArtistPick);
   var favorites = new Set(history.filter(function(r){ return recommendable(r) && prevScoreOf(r) >= 85; }).map(function(r){ return norm(r.ar); }));
@@ -3231,6 +3240,7 @@ function renderTryNew() {
 function getTryTopArtists(cb) {
   if (TRY_TOP_ARTISTS && TRY_TOP_ARTISTS.length) { cb(TRY_TOP_ARTISTS); return; }
   spApi('/me/top/artists?time_range=long_term&limit=30', function(res) {
+    if (!isOwner() || !spConnected()) return;
     TRY_TOP_ARTISTS = res && res.items ? res.items : [];
     cb(TRY_TOP_ARTISTS);
   });
@@ -3387,10 +3397,99 @@ function loadFamiliarRecommendation() {
     renderRecCard(areaId, album ? {album:album, lane:'New artist · ' + signal.genre, why:'Your ' + signal.count + ' rated ' + signal.genre + ' albums average ' + Math.round(signal.avg) + '. This artist is not in your Album Journey history.'} : null, key, loadFamiliarRecommendation);
   });
 }
-function loadSpotifyRecommendation() {
+// Shared ListenBrainz session rankings. Taste signals stay on this device.
+var sessionGraph, sessionRequest = 0;
+function artistKey(name) {
+  return name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+}
+function rankSessionArtists(graph, top) {
+  var known = new Set(), seeds = new Map(), candidates = new Map();
+  var low = new Set();
+  CAT.forEach(function(r) {
+    var key = artistKey(r.ar), score = prevScoreOf(r);
+    known.add(key);
+    if (!recommendable(r) || score == null) return;
+    if (score < 60) low.add(key);
+    if (score >= 85) seeds.set(key, Math.max(seeds.get(key) || 0, 1 + (score-85)/30));
+  });
+  top.forEach(function(a,i) {
+    var key = artistKey(a.name);
+    if (!low.has(key)) seeds.set(key, (seeds.get(key) || 0) + 1/(1+i/15));
+  });
+  function connect(source, target, rank) {
+    var key = artistKey(target), from = artistKey(source);
+    if (!seeds.has(from) || seeds.has(key) || known.has(key)) return;
+    var entry = candidates.get(key) || {name:target, links:new Map()};
+    var weight = seeds.get(from) / Math.sqrt(rank + 4);
+    var old = entry.links.get(from);
+    if (!old || old.weight < weight) entry.links.set(from,{name:source,weight:weight});
+    candidates.set(key,entry);
+  }
+  Object.entries(graph).forEach(function(pair) {
+    var source = pair[0];
+    pair[1].forEach(function(target, rank) {
+      connect(source,target,rank);
+      connect(target,source,rank);
+    });
+  });
+  var result = [];
+  candidates.forEach(function(entry) {
+    if (entry.links.size < 2) return;
+    var links = Array.from(entry.links.values()).sort(function(a,b){return b.weight-a.weight;}).slice(0,3);
+    result.push({name:entry.name, sources:links.map(function(l){return l.name;}),
+      score:links.reduce(function(total,l){return total+l.weight;},0)});
+  });
+  return result.sort(function(a,b){return b.score-a.score;});
+}
+
+function loadSessionRecommendation() {
+  var request = ++sessionRequest;
+  var section = document.getElementById('sessionSection');
+  var area = 'recSessions', key = 'rec_session_bump', bump = lsGet(key,0);
+  var previous = homePicks[area];
+  section.hidden = true;
+  delete homePicks[area];
+  renderHomeRows();
+  function active() { return request === sessionRequest && isOwner() && spRecommendationReady(); }
+  if (!sessionGraph) {
+    sessionGraph = fetch('similarity.json').then(function(response) {
+      if (!response.ok) throw new Error('No similarity snapshot');
+      return response.json();
+    }).catch(function(){ sessionGraph = null; return null; });
+  }
+  sessionGraph.then(function(graph) {
+    if (!graph || !active()) return;
+    var matches = rankSessionArtists(graph, TRY_TOP_ARTISTS || []);
+    var tried = 0;
+    function next() {
+      if (!active() || tried >= Math.min(matches.length,4)) return;
+      var match = matches[(bump + tried++) % matches.length];
+      var artist = artistKey(match.name);
+      if ((previous && artistKey(previous.rec.ar) === artist) ||
+          Object.values(homePicks).some(function(p){return artistKey(p.rec.ar) === artist;})) return next();
+      spApi('/search?q=' + encodeURIComponent('artist:"'+match.name+'"') + '&type=album&limit=10', function(res) {
+        if (!active() || !res || !res.albums) return;
+        var album = (res.albums.items || []).find(function(a) {
+          return a && a.id && a.artists && a.artists[0] && artistKey(a.artists[0].name) === artist &&
+            fullAlbum(a) && !albumIsAlternateEdition(a) && !albumIsKnown(a) && !albumIsSaved(a) && !albumIsDismissed(a);
+        });
+        if (!album) return next();
+        var names = match.sources.slice(0,-1).join(', ') + ' and ' + match.sources[match.sources.length-1];
+        section.hidden = false;
+        renderRecCard(area,{album:album,lane:'Because you like ' + names,
+          why:'ListenBrainz listeners play ' + match.name + ' in the same sessions as ' + names + '.'},
+          key,loadSessionRecommendation);
+      });
+    }
+    next();
+  }).catch(function(){ if (active()) section.hidden = true; });
+}
+
+function loadSpotifyRecommendation(includeSessions) {
   var areaId = 'recSpotify', key = 'rec_spotify_bump', bump = lsGet(key, 0);
   renderRecLoading(areaId);
   getTryTopArtists(function(artists) {
+    if (includeSessions) loadSessionRecommendation();
     if (!artists.length) { renderRecCard(areaId, null, key, loadSpotifyRecommendation); return; }
     loadKnownArtistPick(artists, bump, function(pick) { renderRecCard(areaId, pick, key, loadSpotifyRecommendation); });
   });
@@ -3399,7 +3498,7 @@ function loadDiscoverRecommendations() {
   loadEmergingRecommendation();
   loadRatedArtistRecommendation();
   loadFamiliarRecommendation();
-  loadSpotifyRecommendation();
+  loadSpotifyRecommendation(true);
 }
 function loadKnownArtistPick(artists, bump, cb) {
   var artist = artists[bump % Math.min(artists.length, 15)];
