@@ -2603,6 +2603,50 @@ document.getElementById('spSetupGo').addEventListener('click', function() {
   spBeginAuth(cid);
 });
 
+// Only inspect queue keys. Never export device storage or mutate old saves.
+function queueCheck() {
+  var panel = document.createElement('details');
+  panel.id = 'queueCheck';
+  panel.style.cssText = 'margin-top:12px;font-size:13px;line-height:1.6';
+  panel.innerHTML = '<summary style="cursor:pointer;color:var(--sky);padding:8px 0">Queue check</summary>';
+  function line(text) {
+    var el = document.createElement('div');
+    el.textContent = text;
+    panel.appendChild(el);
+  }
+  var standalone = navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  line(standalone ? 'Home Screen app' : 'Browser tab');
+  line('Queue entries from Sheets · ' + DB.discover.length);
+  try {
+    var saved = JSON.parse(localStorage.getItem('aj4_saved') || '[]');
+    var order = JSON.parse(localStorage.getItem('aj4_queueOrder') || '[]');
+    var meta = JSON.parse(localStorage.getItem('aj4_queueMeta') || '{}');
+    if (!Array.isArray(saved) || !Array.isArray(order) || !meta ||
+        !saved.every(function(k){return typeof k === 'string';})) throw new Error('Invalid queue');
+    var shown = queueAlbums();
+    line('Saved on this device · ' + saved.length);
+    line('Visible in queue · ' + shown.length);
+    line('Missing details · ' + shown.filter(function(x){return x.rec.unresolved;}).length);
+    var active = new Set(saved.concat(shown.map(function(x){return x.key;})));
+    var other = Array.from(new Set(order.concat(Object.keys(meta)))).filter(function(k){
+      return typeof k === 'string' && /^(sp:|nm:)/.test(k) && !active.has(k);
+    });
+    line('Other queue references · ' + other.length);
+    if (other.length) {
+      line('These may include albums already finished or removed.');
+      other.forEach(function(key){
+        var r = savedRecord(key,meta);
+        line(r.al + ' — ' + r.ar);
+      });
+    } else if (!shown.length && !saved.length) {
+      line('No queue records here. Check the original browser or Home Screen app before clearing site data.');
+    }
+  } catch (err) {
+    line('Device queue storage could not be read. Keep site data intact.');
+  }
+  return panel;
+}
+
 document.getElementById('settingsBtn').addEventListener('click', function() {
   var body = document.getElementById('settingsBody');
   var rows = '';
@@ -2618,6 +2662,7 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
     rows += '<div class="set-row"><div>Owner mode<div class="sub">Enter the PIN to log listens &amp; manage queues</div></div><button class="btn-ghost" id="setPinBtn">Enter PIN</button></div>';
   }
   body.innerHTML = rows;
+  body.appendChild(queueCheck());
   var forget = document.getElementById('setForgetPin');
   if (forget) forget.addEventListener('click', function() {
     OWNER.pin = null; lsDel('pin');
