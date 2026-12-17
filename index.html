@@ -153,24 +153,27 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .mini-link{background:none;border:none;color:var(--sky);font-size:12px;font-weight:600;cursor:pointer;padding:4px;}
 
 /* Tonight's possibilities */
-.tonight-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.tonight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+@media(min-width:800px){.tonight-grid{grid-template-columns:repeat(4,minmax(0,1fr));}}
 .tonight-card{
-  position:relative;border-radius:14px;overflow:hidden;cursor:pointer;
-  background:var(--surface);border:1px solid var(--border);
-  box-shadow:0 5px 20px rgba(0,0,0,0.4);
-  transition:transform 0.15s ease;
+  display:flex;align-items:center;min-width:0;gap:9px;text-align:left;padding:5px;
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  cursor:pointer;color:var(--text);font:inherit;
 }
-.tonight-card:active{transform:scale(0.97);}
-.tonight-card img{width:100%;aspect-ratio:1;object-fit:cover;display:block;}
-.tonight-meta{padding:8px 10px 10px;}
-.tonight-al{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.tonight-ar{font-size:10px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
-.tonight-why{
-  font-size:9px;color:var(--pale);margin-top:6px;
-  display:inline-block;background:rgba(91,155,248,0.10);
-  border:1px solid var(--border);border-radius:10px;padding:2px 7px;
-  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-}
+.tonight-card:active{transform:scale(.97);}
+.tonight-card>:first-child{width:clamp(40px,12vw,54px);flex:none;aspect-ratio:1;object-fit:cover;border-radius:6px;}
+.tonight-meta{min-width:0;padding-right:3px;}
+.tonight-al,.tonight-ar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tonight-al{font-size:12px;font-weight:700;}
+.tonight-ar{font-size:11px;color:var(--muted);margin-top:3px;}
+.home-fold{margin-top:18px;border-top:1px solid var(--border);}
+.home-fold summary{cursor:pointer;color:var(--pale);font-size:13px;font-weight:700;padding:14px 0;}
+#review:has(#promptArea:empty){display:none;}
+#homeRows .shelf{margin-top:18px;}
+#homeRows .shelf-strip{padding-bottom:4px;}
+#homeRows .cover{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;}
+#homeRows .shelf-head{cursor:default;margin-bottom:7px;}
+#homeRows .sec-action{margin-left:auto;}
 .try-card{display:flex;gap:13px;align-items:center;background:linear-gradient(145deg,rgba(167,139,250,0.13),rgba(20,31,46,0.96));border:1px solid rgba(167,139,250,0.3);border-radius:16px;padding:12px;min-height:112px;}
 .try-card img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--surface2);flex-shrink:0;box-shadow:0 5px 18px rgba(0,0,0,0.45);}
 .try-copy{flex:1;min-width:0;}.try-lane{font-size:9px;color:var(--purple);font-weight:800;text-transform:uppercase;letter-spacing:0.1em;}.try-al{font-size:14px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.try-ar{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.try-why{font-size:10px;color:var(--pale);line-height:1.4;margin-top:6px;}.try-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;}.try-actions button{border-radius:9px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer;}.try-open{background:var(--purple);color:#100b1d;border:none;}.try-again{background:transparent;color:var(--pale);border:1px solid var(--border-mid);}.try-dismiss{background:transparent;color:var(--red);border:1px solid rgba(224,112,112,0.35);}
@@ -180,15 +183,15 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .sec-action{background:none;border:none;color:var(--sky);font-size:11px;font-weight:600;cursor:pointer;padding:2px 0;}
 
 /* Agency row */
-.agency-row{display:flex;gap:10px;margin:18px 0 4px;}
+.agency-row{display:flex;gap:8px;margin:9px 0 4px;}
 .agency-btn{
-  flex:1;border-radius:14px;padding:14px 10px;cursor:pointer;
-  display:flex;flex-direction:column;align-items:center;gap:7px;
+  flex:1;border-radius:10px;padding:10px 5px;cursor:pointer;
+  display:flex;justify-content:center;align-items:center;gap:7px;
   font-size:12px;font-weight:700;letter-spacing:0.02em;
   transition:transform 0.12s ease;
 }
 .agency-btn:active{transform:scale(0.96);}
-.agency-btn svg{width:24px;height:24px;}
+.agency-btn svg{width:19px;height:19px;}
 #chooseForMeBtn{
   background:repeating-radial-gradient(circle at 50% 50%,transparent 0,transparent 15px,rgba(245,158,11,0.05) 15px,rgba(245,158,11,0.05) 16px),linear-gradient(160deg,#141005 0%,#1c1405 60%,#0f0c04 100%);
   border:1px solid rgba(245,158,11,0.32);color:#fbbf24;
@@ -566,6 +569,12 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
 }
 .modal-wrap.open{display:flex;}
+button{touch-action:manipulation;}
+#settingsModal .modal{display:flex;flex-direction:column;overflow:hidden;padding-top:12px;}
+#settingsBody{overflow-y:auto;min-height:0;}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;}
+.settings-head h3{margin:0;}
+#settingsClose{border:none;background:none;color:var(--sky);font-weight:700;cursor:pointer;min-height:44px;padding:0 8px;}
 .modal{
   background:#141f2e;border:1px solid rgba(91,155,248,0.35);border-radius:18px;
   padding:24px 20px;width:100%;max-width:340px;max-height:100%;overflow-y:auto;
@@ -598,6 +607,15 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;}
   html{scroll-behavior:auto;}
 }
+#homeQueue .cover{width:82px}
+#homeQueue .cover-img{width:82px;height:82px}
+#homeQueue .cover-badge{display:none}
+#queueTitle{margin:0}
+#shuffleQueue:disabled{opacity:.45}
+#dList .q-card-meta{color:var(--muted);line-height:1.5}
+.queueActions{display:grid;gap:3px}
+.queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
+.queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
 </head>
 <body>
@@ -642,13 +660,13 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   </div>
 
   <!-- Detected listens (Spotify) -->
-  <div id="promptArea"></div>
+  <details class="home-fold" id="review"><summary>Review Spotify listens</summary><div id="promptArea"></div></details>
   <!-- Spotify connect nudge (owner, not connected) -->
   <div id="spotifySetupArea"></div>
 
   <!-- Tonight's possibilities -->
   <div class="sec-head" style="margin-top:22px;">
-    <div class="section-label">Tonight&rsquo;s possibilities</div>
+    <div class="section-label">Quick picks</div>
     <button class="sec-action" id="reshuffleTonight">&#8635; Reshuffle</button>
   </div>
   <div class="tonight-grid" id="tonightGrid"></div>
@@ -666,7 +684,8 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   </div>
 
   <!-- Shelves -->
-  <div id="shelvesArea"></div>
+  <div id="homeRows"></div>
+  <details class="home-fold"><summary>Browse all shelves</summary><div id="shelvesArea"></div></details>
 
   <div class="listen-foot">
     <button id="toLibraryBtn">Browse the full collection &rarr;</button>
@@ -695,6 +714,12 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
     <div class="page-sub">New directions &middot; suggestions from friends</div>
   </div>
 
+  <section aria-label="Listening queue">
+    <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
+      <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
+    </div>
+    <div id="dList" class="q-album-list" style="margin-bottom:24px;"></div>
+  </section>
   <div class="discover-recs" id="discoverRecommendations">
     <div class="section-label" style="margin-top:6px;">Picked for you</div>
     <div id="tryNewArea"></div>
@@ -710,9 +735,6 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
     <div class="section-label" style="margin-top:6px;">Suggested by others</div>
     <div id="suggestList" class="q-album-list"></div>
   </div>
-
-  <div class="section-label" style="margin-top:6px;">On the discover pile</div>
-  <div id="dList" class="q-album-list" style="margin-bottom:24px;"></div>
 
   <!-- Public suggestion form -->
   <div style="background:rgba(8,15,26,0.92);border:1px solid rgba(91,155,248,0.18);border-radius:18px;padding:16px 16px 14px;box-shadow:0 6px 32px rgba(0,0,0,0.5);">
@@ -1086,7 +1108,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
         </button>
         <button class="btn-sec" id="qvSave">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          <span id="qvSaveTxt">Save</span>
+          <span id="qvSaveTxt">+ Add to queue</span>
         </button>
         <button class="btn-sec" id="qvSimilar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -1198,7 +1220,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
           <svg viewBox="0 0 24 24" fill="currentColor" style="width:15px;height:15px;"><path d="M8 5v14l11-7z"/></svg>
           Listen
         </button>
-        <button class="btn-sec" id="crateSave">Save</button>
+        <button class="btn-sec" id="crateSave">+ Add to queue</button>
       </div>
       <div class="crate-hint">Tap the cover (or swipe it away) to flip to the next record</div>
     </div>
@@ -1207,10 +1229,11 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 
 <!-- ══════════ SETTINGS MODAL ══════════ -->
 <div class="modal-wrap" id="settingsModal">
-  <div class="modal">
-    <h3>Settings</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-head"><h3 id="settingsTitle">Settings</h3>
+      <button type="button" id="settingsClose">Close ×</button>
+    </div>
     <div id="settingsBody"></div>
-    <div class="row"><button class="btn-cancel" id="settingsClose">Close</button></div>
   </div>
 </div>
 
@@ -1390,7 +1413,7 @@ function apiPost(body, cb) {
   if (writing) invalidateCatalog();
   // Dev harness: with #mock=spotify, owner writes succeed locally and
   // never touch the real spreadsheet.
-  if (MOCK_SPOTIFY && (body.action === 'verifyPin' || body.action === 'logListen' || body.action === 'updateListen')) {
+  if (MOCK_SPOTIFY) {
     setTimeout(function() { cb({ok: true, ts: body.ts || new Date().toISOString()}); }, 150);
     return;
   }
@@ -1703,13 +1726,6 @@ document.addEventListener('keydown', function(e) {
 document.addEventListener('touchmove', function(e) {
   if (e.touches && e.touches.length > 1) e.preventDefault();
 }, {passive:false});
-var lastGlobalTouchEnd = 0;
-document.addEventListener('touchend', function(e) {
-  var now = Date.now();
-  if (now - lastGlobalTouchEnd <= 300) e.preventDefault();
-  lastGlobalTouchEnd = now;
-}, {passive:false});
-
 // ════════════════════════════════════════════════════════════
 // PENDING CHOICES + SAVED FOR LATER + HANDLED PROMPTS
 // ════════════════════════════════════════════════════════════
@@ -1724,17 +1740,131 @@ function addPending(rec) {
   p.push({key: rec.key, id: rec.id, ar: rec.ar, al: rec.al, ts: Date.now()});
   lsSet('pending', p);
 }
-function getSaved() { return lsGet('saved', []) || []; }
-function isSaved(rec) { return getSaved().indexOf(rec.key) !== -1; }
-function toggleSaved(rec) {
-  var s = getSaved();
-  var i = s.indexOf(rec.key);
-  if (i === -1) { s.push(rec.key); toast('Saved for later'); }
-  else { s.splice(i, 1); toast('Removed from saved'); }
-  lsSet('saved', s);
-  renderShelves();
-  return i === -1;
+// Merge device saves with the owner's spreadsheet queue. Keep ordering local.
+var queueBusy = new Set();
+function queueAlbums() {
+  var items = new Map(), meta = lsGet('queueMeta', {});
+  function add(a, remote) {
+    var rec = CAT_BY_ID[a.id] || CAT_BY_KEY[recKey(a.id, a.ar, a.al)] || CAT_BY_KEY[recKey('',a.ar,a.al)] || a;
+    if (!rec.key || items.has(rec.key)) return;
+    var info = meta[rec.key] || {};
+    items.set(rec.key, {key:rec.key, rec:rec, remote:remote, by:info.by, added:info.added});
+  }
+  DB.discover.forEach(function(a){ add(a, a); });
+  (lsGet('saved', []) || []).forEach(function(key){
+    var rec = CAT_BY_KEY[key] || (meta[key] && meta[key].rec);
+    if (rec) add(rec, null);
+  });
+  var order = lsGet('queueOrder', []);
+  var result = [];
+  order.forEach(function(key){ if (items.has(key)) { result.push(items.get(key)); items.delete(key); } });
+  return result.concat(Array.from(items.values()));
 }
+function getSaved() { return queueAlbums().map(function(item){return item.key;}); }
+function isSaved(rec) { return getSaved().includes(rec.key); }
+function queueLabel(rec) { return isSaved(rec) ? 'Remove from queue' : '+ Add to queue'; }
+function queueInfo(item) {
+  var label = item.by || (item.remote ? 'Listening queue' : 'Saved on this device');
+  return label + (item.added ? ' · ' + fmtDate(new Date(item.added)) : '');
+}
+function forgetQueued(key) {
+  lsSet('saved',lsGet('saved',[]).filter(function(k){return k !== key;}));
+  lsSet('queueOrder',lsGet('queueOrder',[]).filter(function(k){return k !== key;}));
+  var meta = lsGet('queueMeta',{}); delete meta[key]; lsSet('queueMeta',meta);
+}
+function refreshQueue() {
+  renderShelves();
+  renderQueue();
+  if (qvRec) {
+    document.getElementById('qvSaveTxt').textContent = queueLabel(qvRec);
+    document.getElementById('qvSave').classList.toggle('saved',isSaved(qvRec));
+  }
+  var current = crateRec(0);
+  if (current) document.getElementById('crateSave').textContent = queueLabel(current);
+}
+function toggleSaved(rec, ownerPin) {
+  var item = queueAlbums().find(function(x){return x.key === rec.key;});
+  var key = rec.key;
+  function commit(remote) {
+    if (item) {
+      forgetQueued(key);
+      if (item.remote) DB.discover = DB.discover.filter(function(a){return a !== item.remote;});
+    } else {
+      var meta = lsGet('queueMeta',{});
+      meta[key] = {added:Date.now(), by:rec.srcs.includes('suggestion') ? 'Friend suggestion' : 'Added by you'};
+      if (remote) DB.discover.push({ar:rec.ar,al:rec.al,id:rec.id,im:rec.im,yr:rec.yr});
+      else {
+        meta[key].rec = Object.assign({},rec,{events:[]});
+        lsSet('saved',lsGet('saved',[]).concat(key));
+      }
+      lsSet('queueMeta',meta);
+    }
+    if (remote) { buildCatalog(); gridRendered = false; renderGreeting(); }
+    refreshQueue();
+    toast(item ? 'Removed from queue' : 'Added to queue');
+  }
+  if (item ? !item.remote : !isOwner() && !ownerPin) { commit(false); return; }
+  function writeQueue(pin) {
+    if (queueBusy.has(key)) return;
+    queueBusy.add(key);
+    var a = item ? item.remote : rec;
+    apiPost({action:item ? 'removeDiscover' : 'addDiscover', artist:a.ar, album:a.al,
+      id:a.id, im:a.im, yr:a.yr, pin:pin}, function(res){
+      queueBusy.delete(key);
+      if (!res.ok) { toast(res.error || 'Queue change failed'); return; }
+      commit(true);
+      if (!item && rec.srcs.includes('suggestion')) {
+        apiPost({action:'updateSuggestion', artist:rec.ar, album:rec.al, status:'added', pin:pin}, function(result) {
+          if (result.error) { toast('Queued, but suggestion status could not be updated'); return; }
+          DB.suggestions = DB.suggestions.filter(function(s){ return s.ar !== rec.ar || s.al !== rec.al; });
+          buildCatalog();
+          renderDiscoverPage();
+          renderShelves();
+        });
+      }
+      if (!item && rec.srcs.includes('spotifyRec')) renderTryNew();
+    });
+  }
+  if (ownerPin) writeQueue(ownerPin);
+  else withOwner(writeQueue);
+}
+function finishQueued(rec) {
+  openReactionSheet({isNew:true, rec:rec, albumId:rec.id, artist:rec.ar, album:rec.al,
+    img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
+}
+function renderQueue() {
+  var list = document.getElementById('dList');
+  var items = queueAlbums();
+  document.getElementById('queueTitle').textContent = 'Listening queue · ' + items.length;
+  document.getElementById('shuffleQueue').disabled = items.length < 2;
+  list.innerHTML = items.length ? '' : '<div class="q-empty">Open an album and tap + Add to queue.</div>';
+  items.forEach(function(item) {
+    var rec = item.rec;
+    var card = makeQCard(rec, null);
+    card.querySelector('.q-card-meta').textContent = queueInfo(item);
+    card.onclick = function(){ openQuickView(rec,{source:'queue',why:queueInfo(item)}); };
+    var actions = document.createElement('div');
+    actions.className = 'queueActions';
+    actions.innerHTML = '<button>✓ Listened</button><button>Remove</button>';
+    actions.firstChild.onclick = function(e){e.stopPropagation();finishQueued(rec);};
+    actions.lastChild.onclick = function(e){e.stopPropagation();toggleSaved(rec);};
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
+}
+document.getElementById('shuffleQueue').onclick = function() {
+  var items = queueAlbums();
+  if (items.length < 2) return;
+  var before = items[0];
+  for (var i=items.length-1;i>0;i--) {
+    var j = Math.floor(Math.random()*(i+1));
+    var temp = items[i]; items[i] = items[j]; items[j] = temp;
+  }
+  if (items[0] === before) items.push(items.shift());
+  lsSet('queueOrder',items.map(function(item){return item.key;}));
+  refreshQueue();
+};
+
 function getHandled() {
   var h = lsGet('handled', {}) || {};
   var now = Date.now(), out = {};
@@ -1889,6 +2019,7 @@ window.spHandleRedirect = function(cb) {
 
 window.spDisconnect = function() {
   ['sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_auth'].forEach(lsDel);
+  clearHomeSpotify();
   toast('Spotify disconnected');
 };
 
@@ -2003,11 +2134,14 @@ window.spSync = function(force) {
   spApi('/me/player/currently-playing', function(nowPlaying) {
     var nowAlbum = (nowPlaying && nowPlaying.item && nowPlaying.item.album) ? nowPlaying.item.album.id : null;
     var after = lsGet('sp_after', 0);
-    var qs = '/me/player/recently-played?limit=50' + (after ? '&after=' + after : '');
+    var qs = '/me/player/recently-played?limit=50';
     spApi(qs, function(recent) {
-      if (!recent || !recent.items) return;
-      if (recent.cursors && recent.cursors.after) lsSet('sp_after_next', recent.cursors.after);
-      handleDetections(inferListens(recent.items, nowAlbum));
+      if (!isOwner() || !spConnected() || !recent || !recent.items) return;
+      setRecentAlbums(recent.items, nowPlaying && nowPlaying.is_playing && nowPlaying.item);
+      if (recent.cursors && Number(recent.cursors.after) > Number(after)) lsSet('sp_after_next', recent.cursors.after);
+      handleDetections(inferListens(recent.items.filter(function(item) {
+        return !after || Date.parse(item.played_at) > Number(after);
+      }), nowAlbum));
     });
   });
 };
@@ -2031,6 +2165,7 @@ function mockSync() {
   }
   plays(a, 8, 3);   // high confidence
   plays(b, 3, 26);  // medium confidence
+  setRecentAlbums(items, null);
   handleDetections(inferListens(items, null));
 }
 
@@ -2181,6 +2316,10 @@ window.logListen = function(args, cb) {
     if (!isFinite(score) || score < 1 || score > 100 || Math.floor(score) !== score) {
       toast('Choose a score from 1 to 100'); if (cb) cb(false); return;
     }
+    var queued = queueAlbums().find(function(item) {
+      return (args.albumId && item.rec.id === args.albumId) ||
+        (item.rec.ar === args.artist && item.rec.al === args.album);
+    });
     var ts = args.ts || new Date().toISOString();
     apiPost({
       action: 'logListen', pin: pin, ts: ts,
@@ -2191,11 +2330,11 @@ window.logListen = function(args, cb) {
       score: score,
       favTrack: args.favTrack || '', note: args.note || '', revisitFlag: args.revisitFlag ? 1 : '',
       prevScore: args.prevScore != null ? args.prevScore : '',
-      source: args.source || '', confidence: args.confidence || ''
+      source: queued && queued.remote ? 'discover' : args.source || '', confidence: args.confidence || ''
     }, function(res) {
       if (res.error) { toast('Could not save: ' + res.error); if (cb) cb(false); return; }
       // optimistic local mirror
-      var rec = args.rec || getOrCreateRec(args.albumId || '', args.artist, args.album);
+      var rec = getOrCreateRec(args.albumId || '', args.artist, args.album);
       if (!rec.im && args.artUrl) rec.im = args.artUrl;
       var eventDate = parseAnyDate(ts) || new Date();
       var alreadyLocal = rec.events.some(function(e) { return e.type === 'listen' && e.ts === ts; });
@@ -2206,7 +2345,16 @@ window.logListen = function(args, cb) {
       rec.latestScore = scoredEvents.length ? scoredEvents[scoredEvents.length - 1].sc : null;
       rec.lastRx = args.reaction || rec.lastRx;
       if (!DB.listens.some(function(l) { return l.ts === ts && l.id === (args.albumId || ''); })) DB.listens.push({ts: ts, id: args.albumId || '', ar: args.artist, al: args.album, im: args.artUrl || '', yr: args.year || '', rx: args.reaction || '', sc: score, ps: args.prevScore, ft: args.favTrack || '', nt: args.note || '', so: args.source || '', cf: args.confidence || '', rv: args.revisitFlag ? 1 : 0});
-      renderShelves();
+      if (queued) {
+        forgetQueued(queued.key);
+        if (queued.remote) {
+          DB.discover = DB.discover.filter(function(a){return a !== queued.remote;});
+          rec.srcs = rec.srcs.filter(function(src){return src !== 'discover';});
+        }
+      }
+      gridRendered = false;
+      refreshQueue();
+      renderGreeting();
       if (cb) cb(true, ts);
     });
   });
@@ -2423,6 +2571,7 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   var forget = document.getElementById('setForgetPin');
   if (forget) forget.addEventListener('click', function() {
     OWNER.pin = null; lsDel('pin');
+    clearHomeSpotify();
     updateOwnerUi();
     document.getElementById('settingsModal').classList.remove('open');
     toast('Owner mode off');
@@ -2446,7 +2595,9 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   });
   document.getElementById('settingsModal').classList.add('open');
 });
-document.getElementById('settingsClose').addEventListener('click', function() {
+document.getElementById('settingsModal').addEventListener('click', function(event) {
+  if (event.target !== this && event.target.id !== 'settingsClose') return;
+  document.getElementById('settingsBtn').focus({preventScroll:true});
   document.getElementById('settingsModal').classList.remove('open');
 });
 
@@ -2463,17 +2614,6 @@ function hasPostJourneyListen(rec) {
 
 function buildShelves() {
   var shelves = [];
-  var savedKeys = getSaved();
-
-  // Saved for later
-  var saved = savedKeys.map(function(k) { return CAT_BY_KEY[k]; }).filter(Boolean);
-  if (saved.length) shelves.push({
-    id: 'saved', title: 'Saved for later', min: 1,
-    why: 'Albums you set aside while browsing.',
-    items: saved.slice().reverse(),
-    reason: function() { return 'You saved this for later'; }
-  });
-
   // Forgotten favorites
   var forgotten = CAT.filter(function(r) {
     return r.jsc != null && r.jsc >= 90 && notRecentlyHeard(r, 120);
@@ -2527,10 +2667,10 @@ function buildShelves() {
   // Recently added to Discover
   var recentAdd = CAT.filter(function(r) { return r.srcs.indexOf('discover') !== -1 && r.events.length === 0; }).reverse();
   if (recentAdd.length) shelves.push({
-    id: 'recentAdd', title: 'On the discover pile', min: 1,
+    id: 'recentAdd', title: 'From your queue', min: 1,
     why: 'Queued up for exploring.',
     items: recentAdd,
-    reason: function() { return 'You added it to the discover pile'; }
+    reason: function() { return 'You added it to the queue'; }
   });
 
   // A short listen — only where runtime is actually known
@@ -2583,11 +2723,115 @@ function buildShelves() {
 var CURRENT_SHELVES = [];
 var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 
+var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
+
+function clearHomeSpotify() {
+  recentAlbums = [];
+  homePicks = {};
+  TRY_TOP_ARTISTS = null;
+  PROMPTS = [];
+  renderPrompts();
+  renderHomeRows();
+}
+
+function setRecentAlbums(items, current) {
+  var tracks = items.slice().sort(function(a,b) { return Date.parse(b.played_at) - Date.parse(a.played_at); })
+    .map(function(item) { return item.track; });
+  if (current) tracks.unshift(current);
+  recentAlbums = [];
+  var seen = new Set();
+  tracks.forEach(function(track) {
+    var a = track && track.album;
+    if (!a || !a.id || seen.has(a.id) || recentAlbums.length >= 10) return;
+    seen.add(a.id);
+    // A track play alone should never add an album to the collection.
+    var rec = {id:a.id, key:'sp:' + a.id, al:a.name, ar:(a.artists || []).map(function(x){ return x.name; }).join(', '),
+      im:a.images && a.images.length ? a.images[0].url : '', yr:(a.release_date || '').slice(0,4),
+      au:'https://open.spotify.com/album/' + a.id, tc:a.total_tracks, events:[], gn:[], srcs:[]};
+    recentAlbums.push({rec:rec, why:track === current ? 'Playing now on Spotify' : 'Recently played on Spotify'});
+  });
+  if (recentAlbums.some(function(p) { return quickKeys.includes(p.rec.key); })) renderTonight();
+  else renderHomeRows();
+}
+
+function renderHomeRows() {
+  cancelAnimationFrame(homeFrame);
+  homeFrame = requestAnimationFrame(drawHomeRows);
+}
+
+function drawHomeRows() {
+  var area = document.getElementById('homeRows');
+  var used = new Set();
+  var spotify = isOwner() && (spConnected() || MOCK_SPOTIFY);
+  function row(id, title, picks, link, page) {
+    var section = document.getElementById(id);
+    if (!section) {
+      section = document.createElement('section');
+      section.id = id;
+      section.className = 'shelf';
+      area.appendChild(section);
+    }
+    var scroll = section.querySelector('.shelf-strip');
+    var left = scroll ? scroll.scrollLeft : 0;
+    section.innerHTML = '<div class="shelf-head"><span class="shelf-title"></span></div><div class="shelf-strip"></div>';
+    section.querySelector('.shelf-title').textContent = title;
+    if (link) {
+      var btn = document.createElement('button');
+      btn.className = 'sec-action';
+      btn.textContent = link + ' →';
+      btn.onclick = function() { showPage(page); };
+      section.firstChild.appendChild(btn);
+    }
+    var strip = section.lastChild;
+    picks.some(function(pick) {
+      var rec = CAT_BY_KEY[pick.rec.key] || pick.rec;
+      if (used.has(rec.key)) return false;
+      used.add(rec.key);
+      var cover = makeCover(rec, {id:id, reason:function(){ return pick.why; }}, 'button');
+      cover.title = pick.why;
+      strip.appendChild(cover);
+      return strip.children.length >= 10;
+    });
+    section.hidden = !strip.children.length;
+    strip.scrollLeft = left;
+  }
+  var history = CAT.filter(function(r) { return r.lastListen; })
+    .sort(function(a,b) { return b.lastListen - a.lastListen; });
+  function fromShelf(id) {
+    var shelf = CURRENT_SHELVES.find(function(s) { return s.id === id; });
+    return shelf ? shelf.items.slice(0,20).map(function(r){ return {rec:r, why:shelf.reason(r)}; }) : [];
+  }
+  var recent = spotify && recentAlbums.length ? recentAlbums : history.slice(0,8).map(function(r) {
+    return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
+  });
+  var queued = queueAlbums();
+  row('homeQueue', 'Up next · ' + queued.length, queued.map(function(item){
+    return {rec:item.rec, why:queueInfo(item)};
+  }), 'View all', 'discover');
+  if (!queued.length) {
+    var empty = document.getElementById('homeQueue');
+    empty.hidden = false;
+    empty.lastChild.innerHTML = '<span class="page-sub">Open an album to add it to your queue.</span>';
+  }
+  used.clear();
+  row('homeRecent', spotify && recentAlbums.length ? 'Recent on Spotify' : 'Recently logged', recent, 'Diary', 'diary');
+  getSaved().forEach(function(key){used.add(key);});
+  quickKeys.forEach(function(key) { used.add(key); });
+  row('homeReturn', 'Jump back in', [].concat(fromShelf('forgotten').slice(0,5), fromShelf('another'), fromShelf('never')));
+  var picks = spotify ? Object.values(homePicks) : [];
+  var favorites = new Set(history.filter(function(r){ return prevScoreOf(r) >= 85; }).map(function(r){ return norm(r.ar); }));
+  var matches = CAT.filter(function(r) {
+    return !r.events.length && r.srcs.includes('past') && favorites.has(norm(r.ar));
+  }).map(function(r){ return {rec:r, why:'You rated another album by ' + r.ar + ' at least 85'}; });
+  row('homeLike', 'You might like', picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')), 'Discover', 'discover');
+}
+
 function renderShelves() {
   var area = document.getElementById('shelvesArea');
   if (!area) return;
   CURRENT_SHELVES = buildShelves();
   SHELF_REASONS = {};
+  renderHomeRows();
   area.innerHTML = '';
   CURRENT_SHELVES.forEach(function(shelf) {
     var el = document.createElement('div');
@@ -2616,10 +2860,10 @@ function renderShelves() {
   });
 }
 
-function makeCover(rec, shelf) {
+function makeCover(rec, shelf, tag) {
   var why = shelf.reason(rec);
   SHELF_REASONS[rec.key] = why;
-  var d = document.createElement('div');
+  var d = document.createElement(tag || 'div');
   d.className = 'cover';
   var badge = '';
   var sc = rec.latestScore != null ? rec.latestScore : rec.jsc;
@@ -2671,6 +2915,8 @@ function renderTonight() {
     ['short', 'reconsider', 'forgotten', 'never']
   ];
   var picks = [], used = {};
+  getSaved().forEach(function(key){ used[key] = true; });
+  recentAlbums.forEach(function(p) { used[p.rec.key] = true; });
   slots.forEach(function(prefs) {
     for (var i = 0; i < prefs.length; i++) {
       var s = byId[prefs[i]];
@@ -2694,17 +2940,19 @@ function renderTonight() {
     picks.push(extra);
   }
 
+  quickKeys = picks.map(function(p) { return p.rec.key; });
+  renderHomeRows();
   grid.innerHTML = '';
   picks.forEach(function(p) {
     var why = p.shelf.reason(p.rec);
-    var card = document.createElement('div');
+    var card = document.createElement('button');
     card.className = 'tonight-card';
+    card.title = why;
     card.innerHTML =
       (p.rec.im ? '<img src="' + esc(p.rec.im) + '" alt="" loading="lazy">' : '<div style="aspect-ratio:1;background:var(--surface2);"></div>') +
       '<div class="tonight-meta">' +
         '<div class="tonight-al">' + esc(p.rec.al) + '</div>' +
         '<div class="tonight-ar">' + esc(p.rec.ar) + '</div>' +
-        '<span class="tonight-why">' + esc(p.shelf.title) + '</span>' +
       '</div>';
     card.addEventListener('click', function() { openQuickView(p.rec, {why: why, source: p.shelf.id}); });
     grid.appendChild(card);
@@ -2756,7 +3004,9 @@ function dismissRecommendedAlbum(a) {
 }
 function spotifyAlbumRec(a) {
   var artist = a.artists && a.artists[0] ? a.artists[0].name : '';
-  var rec = getOrCreateRec(a.id || '', artist, a.name || '');
+  // Recommendations are transient until explicitly queued or logged.
+  var rec = {key:recKey(a.id,artist,a.name),id:a.id || '',ar:artist,al:a.name || '',
+    im:'',yr:'',au:'',tc:null,gn:[],events:[],srcs:[]};
   rec.im = a.images && a.images[0] ? a.images[0].url : rec.im;
   rec.yr = String(a.release_date || '').substring(0, 4) || rec.yr;
   rec.au = a.external_urls && a.external_urls.spotify ? a.external_urls.spotify : rec.au;
@@ -2802,20 +3052,25 @@ function getTryTopArtists(cb) {
   });
 }
 function renderRecLoading(areaId) {
+  delete homePicks[areaId];
+  renderHomeRows();
   var area = document.getElementById(areaId);
   if (area) area.innerHTML = '<div class="setup-card" style="margin:0;"><div class="txt">Finding a fresh album…</div></div>';
 }
 function renderRecCard(areaId, pick, bumpKey, reload) {
   var area = document.getElementById(areaId);
   if (!area) return;
-  if (!pick || !pick.album) {
+  if (!pick || !pick.album || albumIsDismissed(pick.album)) {
     area.innerHTML = '<div class="setup-card" style="margin:0;"><div class="txt">No fresh match this time.</div><button class="btn-ghost">Try again</button></div>';
     area.querySelector('button').addEventListener('click', function() {
       lsSet(bumpKey, (lsGet(bumpKey, 0) + 1) % 10000); reload();
     });
     return;
   }
+  if (!isOwner() || !spConnected()) return;
   var rec = spotifyAlbumRec(pick.album);
+  homePicks[areaId] = {rec: rec, why: pick.why};
+  renderHomeRows();
   area.innerHTML = '<div class="try-card">' +
     (rec.im ? '<img src="' + esc(rec.im) + '" alt="">' : '<div style="width:88px;height:88px;background:var(--surface2);border-radius:10px;"></div>') +
     '<div class="try-copy"><div class="try-lane">' + esc(pick.lane) + '</div><div class="try-al">' + esc(rec.al) + '</div><div class="try-ar">' + esc(rec.ar) + '</div><div class="try-why">' + esc(pick.why) + '</div>' +
@@ -3009,7 +3264,7 @@ function openQuickView(rec, opts) {
 
   // save state
   document.getElementById('qvSave').classList.toggle('saved', isSaved(rec));
-  document.getElementById('qvSaveTxt').textContent = isSaved(rec) ? 'Saved' : 'Save';
+  document.getElementById('qvSaveTxt').textContent = queueLabel(rec);
 
   // links
   var am = document.getElementById('qvAmLink');
@@ -3080,10 +3335,7 @@ document.getElementById('qvListen').addEventListener('click', function() {
 });
 document.getElementById('qvSave').addEventListener('click', function() {
   if (!qvRec) return;
-  var on = toggleSaved(qvRec);
-  this.classList.toggle('saved', on);
-  document.getElementById('qvSaveTxt').textContent = on ? 'Saved' : 'Save';
-  if (on && qvSource === 'recommendation') renderTryNew();
+  toggleSaved(qvRec);
 });
 document.getElementById('qvSimilar').addEventListener('click', function() {
   if (!qvRec) return;
@@ -3204,6 +3456,7 @@ function crateShow() {
     cardA.querySelector('img').src = '';
     return;
   }
+  document.getElementById('crateSave').textContent = queueLabel(a);
   cardA.querySelector('img').src = a.im;
   document.getElementById('crateCardB').querySelector('img').src = b ? b.im : '';
   document.getElementById('crateCardC').querySelector('img').src = c ? c.im : '';
@@ -3256,7 +3509,7 @@ document.getElementById('crateListen').addEventListener('click', function() {
 });
 document.getElementById('crateSave').addEventListener('click', function() {
   var r = crateRec(0);
-  if (r) toggleSaved(r);
+  if (r) { toggleSaved(r); this.textContent = queueLabel(r); }
 });
 
 // Greeting line
@@ -3313,9 +3566,9 @@ function sourceLabel(e, rec) {
   var srcNames = {
     spotify: 'noticed via Spotify', manual: 'logged by hand', randomizer: 'the randomizer chose it',
     crate: 'found in the crate', forgotten: 'from Forgotten favorites', another: 'from Worth another listen',
-    never: 'from Throwbacks', suggested: 'a friend suggested it', recentAdd: 'from the discover pile',
+    never: 'from Throwbacks', suggested: 'a friend suggested it', recentAdd: 'from the queue',
     short: 'a short listen', reconsider: 'a re-hearing', decade: 'from the era shelf', recommendation: 'from Discover recommendations',
-    saved: 'from Saved for later', similar: 'via Similar'
+    discover: 'from your queue', queue: 'from your queue', similar: 'via Similar'
   };
   return srcNames[e.src] || (e.src ? e.src : 'listen');
 }
@@ -3442,22 +3695,15 @@ function renderDiscoverPage() {
       var btnRow = document.createElement('div');
       btnRow.style.cssText = 'display:flex;flex-direction:column;gap:5px;flex-shrink:0;';
       var addBtn = document.createElement('button');
-      addBtn.textContent = '+ Pile';
+      addBtn.textContent = '+ Queue';
       addBtn.style.cssText = 'background:rgba(45,107,228,0.12);border:1px solid rgba(45,107,228,0.3);border-radius:8px;padding:5px 10px;color:#5B9BF8;font-size:10px;font-weight:600;cursor:pointer;';
       addBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         withOwner(function(pin) {
-          apiPost({action: 'addDiscover', artist: s.ar, album: s.al, id: s.id || '', im: s.im || '', yr: s.yr || '', pin: pin}, function(res) {
-            if (res.ok) {
-              apiPost({action: 'updateSuggestion', artist: s.ar, album: s.al, status: 'added', pin: pin}, function() {});
-              DB.suggestions = DB.suggestions.filter(function(x) { return !(x.ar === s.ar && x.al === s.al); });
-              DB.discover.push(s);
-              buildCatalog();
-              renderDiscoverPage();
-              renderShelves();
-              toast('Added to the discover pile');
-            } else toast(res.error || 'Failed');
-          });
+          var rec = CAT_BY_KEY[recKey(s.id,s.ar,s.al)] || CAT_BY_KEY[recKey('',s.ar,s.al)];
+          if (!rec) return;
+          if (isSaved(rec)) { toast('Already in your queue'); return; }
+          toggleSaved(rec, pin);
         });
       });
       var noBtn = document.createElement('button');
@@ -3482,40 +3728,7 @@ function renderDiscoverPage() {
     });
   }
 
-  // Discover pile
-  var dList = document.getElementById('dList');
-  dList.innerHTML = '';
-  var disc = DB.discover || [];
-  if (!disc.length) {
-    dList.innerHTML = '<div class="q-empty">Nothing on the pile — add from suggestions or search below.</div>';
-  } else {
-    disc.forEach(function(a, i) {
-      var rec = CAT_BY_KEY[recKey(a.id || '', a.ar, a.al)] || getOrCreateRec(a.id || '', a.ar, a.al);
-      var card = makeQCard(a, rec.latestScore);
-      card.addEventListener('click', function() {
-        openQuickView(rec, {why: 'You queued this to explore', source: 'recentAdd'});
-      });
-      var rm = document.createElement('button');
-      rm.innerHTML = '&times;';
-      rm.title = 'Remove';
-      rm.style.cssText = 'background:none;border:none;color:var(--dim);font-size:18px;cursor:pointer;padding:4px;flex-shrink:0;';
-      rm.addEventListener('click', function(e) {
-        e.stopPropagation();
-        withOwner(function(pin) {
-          apiPost({action: 'removeDiscover', artist: a.ar, album: a.al, pin: pin}, function(res) {
-            if (res.ok) {
-              DB.discover.splice(i, 1);
-              buildCatalog();
-              renderDiscoverPage();
-              renderShelves();
-            } else toast(res.error || 'Failed to remove');
-          });
-        });
-      });
-      card.appendChild(rm);
-      dList.appendChild(card);
-    });
-  }
+  renderQueue();
 }
 
 // ── Public suggestion form (iTunes search — ported) ──

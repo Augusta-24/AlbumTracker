@@ -570,6 +570,12 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
 }
 .modal-wrap.open{display:flex;}
+button{touch-action:manipulation;}
+#settingsModal .modal{display:flex;flex-direction:column;overflow:hidden;padding-top:12px;}
+#settingsBody{overflow-y:auto;min-height:0;}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;}
+.settings-head h3{margin:0;}
+#settingsClose{border:none;background:none;color:var(--sky);font-weight:700;cursor:pointer;min-height:44px;padding:0 8px;}
 .modal{
   background:#141f2e;border:1px solid rgba(91,155,248,0.35);border-radius:18px;
   padding:24px 20px;width:100%;max-width:340px;max-height:100%;overflow-y:auto;
@@ -936,10 +942,11 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 
 <!-- ══════════ SETTINGS MODAL ══════════ -->
 <div class="modal-wrap" id="settingsModal">
-  <div class="modal">
-    <h3>Settings</h3>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-head"><h3 id="settingsTitle">Settings</h3>
+      <button type="button" id="settingsClose">Close ×</button>
+    </div>
     <div id="settingsBody"></div>
-    <div class="row"><button class="btn-cancel" id="settingsClose">Close</button></div>
   </div>
 </div>
 
@@ -1414,13 +1421,6 @@ document.addEventListener('keydown', function(e) {
 document.addEventListener('touchmove', function(e) {
   if (e.touches && e.touches.length > 1) e.preventDefault();
 }, {passive:false});
-var lastGlobalTouchEnd = 0;
-document.addEventListener('touchend', function(e) {
-  var now = Date.now();
-  if (now - lastGlobalTouchEnd <= 300) e.preventDefault();
-  lastGlobalTouchEnd = now;
-}, {passive:false});
-
 // ════════════════════════════════════════════════════════════
 // PENDING CHOICES + SAVED FOR LATER + HANDLED PROMPTS
 // ════════════════════════════════════════════════════════════
@@ -2162,7 +2162,9 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   });
   document.getElementById('settingsModal').classList.add('open');
 });
-document.getElementById('settingsClose').addEventListener('click', function() {
+document.getElementById('settingsModal').addEventListener('click', function(event) {
+  if (event.target !== this && event.target.id !== 'settingsClose') return;
+  document.getElementById('settingsBtn').focus({preventScroll:true});
   document.getElementById('settingsModal').classList.remove('open');
 });
 
@@ -2568,7 +2570,9 @@ function dismissRecommendedAlbum(a) {
 }
 function spotifyAlbumRec(a) {
   var artist = a.artists && a.artists[0] ? a.artists[0].name : '';
-  var rec = getOrCreateRec(a.id || '', artist, a.name || '');
+  // Recommendations are transient until explicitly queued or logged.
+  var rec = {key:recKey(a.id,artist,a.name),id:a.id || '',ar:artist,al:a.name || '',
+    im:'',yr:'',au:'',tc:null,gn:[],events:[],srcs:[]};
   rec.im = a.images && a.images[0] ? a.images[0].url : rec.im;
   rec.yr = String(a.release_date || '').substring(0, 4) || rec.yr;
   rec.au = a.external_urls && a.external_urls.spotify ? a.external_urls.spotify : rec.au;
