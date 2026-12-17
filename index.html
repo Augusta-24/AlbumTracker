@@ -18,7 +18,7 @@ if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)
 </script>
 <!-- BUILD: 2026-07-25-v8 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root {
   --bg: #0b1520;
@@ -1376,7 +1376,18 @@ var REVISIT_CHIPS = ['better', 'same', 'weaker', 'again'];
 // ════════════════════════════════════════════════════════════
 // API
 // ════════════════════════════════════════════════════════════
+var catalogCache = 'catalog_v1';
+var catalogRevision = 0;
+
+function invalidateCatalog() {
+  catalogRevision++;
+  lsDel(catalogCache);
+}
+
 function apiPost(body, cb) {
+  // A GET already in flight may predate this edit.
+  var writing = body.action !== 'verifyPin';
+  if (writing) invalidateCatalog();
   // Dev harness: with #mock=spotify, owner writes succeed locally and
   // never touch the real spreadsheet.
   if (MOCK_SPOTIFY && (body.action === 'verifyPin' || body.action === 'logListen' || body.action === 'updateListen')) {
@@ -1389,31 +1400,74 @@ function apiPost(body, cb) {
     body: JSON.stringify(body)
   })
     .then(function(r) { return r.json(); })
-    .then(cb)
+    .then(function(result) {
+      if (writing) invalidateCatalog();
+      cb(result);
+    })
     .catch(function(err) { cb({error: err.message}); });
+}
+
+function validCatalog(data) {
+  return data && !data.error && Array.isArray(data.journey) &&
+    Object.keys(DB).every(function(key) {
+      return data[key] === undefined || (Array.isArray(data[key]) &&
+        data[key].every(function(row) { return row && typeof row === 'object'; }));
+    });
 }
 
 function fetchAllData(cb) {
   var overlay = document.getElementById('loadingOverlay');
-  fetch(SCRIPT_URL + '?action=all')
-    .then(function(r) {
+  var revision = catalogRevision;
+  var cached = lsGet(catalogCache, null);
+  var previous = null;
+
+  function display(data, refresh) {
+    Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
+    window.ALBUMS = DB.journey;
+    buildCatalog();
+    gridRendered = false;
+    cb(refresh);
+    if (overlay) overlay.style.display = 'none';
+  }
+
+  var request = fetch(SCRIPT_URL + '?action=all');
+  if (cached && cached.source === SCRIPT_URL && Date.now() - cached.time < 86400000 &&
+      validCatalog(cached.data)) {
+    try {
+      previous = JSON.stringify(cached.data);
+      display(cached.data, false);
+    } catch (err) {
+      lsDel(catalogCache);
+      previous = null;
+    }
+  }
+
+  request.then(function(r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     })
     .then(function(data) {
-      if (data.error) throw new Error(data.error);
-      DB.journey     = data.journey || [];
-      DB.past        = data.past || [];
-      DB.discover    = data.discover || [];
-      DB.revisit     = data.revisit || [];
-      DB.suggestions = data.suggestions || [];
-      DB.listens     = data.listens || [];
-      window.ALBUMS = DB.journey;
-      buildCatalog();
-      if (overlay) overlay.style.display = 'none';
-      cb();
+      if (!validCatalog(data)) throw new Error(data && data.error || 'Invalid album data');
+      if (previous && revision !== catalogRevision) return;
+      lsSet(catalogCache, {source: SCRIPT_URL, time: Date.now(), data: data});
+      if (previous && previous === JSON.stringify(data)) return;
+
+      // Keep open editors bound to their original records until closed.
+      function refresh() {
+        if (previous && revision !== catalogRevision) return;
+        if (previous && document.querySelector('.sheet-wrap.open, .modal-wrap.open, .fs-overlay.open')) {
+          setTimeout(refresh, 500);
+          return;
+        }
+        display(data, !!previous);
+      }
+      refresh();
     })
     .catch(function(err) {
+      if (previous) {
+        toast('Showing saved albums. Refresh failed.');
+        return;
+      }
       if (overlay) overlay.innerHTML = '<div style="color:#E07070;text-align:center;padding:48px 24px 32px;font-size:14px;">Could not load album data.<br><span style="color:#7A9CC0;font-size:12px;display:block;margin-top:10px;">' + esc(err.message) + '<br>Check SCRIPT_URL in the HTML and<br>Apps Script deployment permissions.</span></div>';
     });
 }
@@ -3266,6 +3320,10 @@ function sourceLabel(e, rec) {
   return srcNames[e.src] || (e.src ? e.src : 'listen');
 }
 
+var diaryMonth = new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'});
+var diaryDay = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'});
+function monthKey(date) { return date.getFullYear() * 12 + date.getMonth(); }
+
 function renderDiary() {
   var list = document.getElementById('diaryList');
   if (!list) return;
@@ -3278,16 +3336,20 @@ function renderDiary() {
     entries.length + ' entries' + (newCount ? ' · ' + newCount + ' since the Journey ended' : '');
 
   var html = '';
-  var lastMonth = '';
+  var counts = {};
+  entries.forEach(function(entry) {
+    var key = monthKey(entry.date);
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  var lastMonth = null;
   var journeyEndMarked = false;
   slice.forEach(function(x) {
-    var mo = x.date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'});
-    if (mo !== lastMonth) {
-      var moCount = entries.filter(function(y) {
-        return y.date.toLocaleDateString('en-US', {month: 'long', year: 'numeric'}) === mo;
-      }).length;
+    var key = monthKey(x.date);
+    if (key !== lastMonth) {
+      var mo = diaryMonth.format(x.date);
+      var moCount = counts[key];
       html += '<div class="diary-month">' + esc(mo) + '<small>' + moCount + ' listen' + (moCount === 1 ? '' : 's') + '</small></div>';
-      lastMonth = mo;
+      lastMonth = key;
     }
     if (!journeyEndMarked && diaryFilter === 'all' && x.date <= JOURNEY_END && x.e.type === 'journey' && x.rec.jday === 334) {
       journeyEndMarked = true;
@@ -3334,7 +3396,7 @@ function diaryEntryHtml(x) {
       '<div class="diary-ar">' + esc(rec.ar) + '</div>' +
       '<div class="diary-tags">' + tags + '</div>' + fav + note +
     '</div>' +
-    '<div class="diary-right"><div class="diary-day">' + x.date.toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) + '</div></div>' +
+    '<div class="diary-right"><div class="diary-day">' + diaryDay.format(x.date) + '</div></div>' +
   '</div>';
 }
 
@@ -3645,62 +3707,81 @@ function sortData(data, col, asc) {
   });
 }
 
+var historyObserver;
 function renderHistory() {
   var tbody = document.getElementById('albumTbody');
   if (!tbody) return;
   var sorted = sortData(filteredData, sortCol, sortAsc);
-  var html = '';
-  sorted.forEach(function(a, idx) {
-    var primarySc = a.sc != null ? a.sc : a.rs;
-    var bg = scoreColor(primarySc);
-    var suffix = primarySc >= 90 ? ' ★' : '';
-    var thumb = a.im ? '<img src="' + esc(a.im) + '" width="36" height="36" loading="lazy" style="object-fit:cover;border-radius:4px;display:block;">' : '';
-    var scoreHtml;
-    if (a.sc != null && a.rs != null && a.rs !== a.sc) {
-      scoreHtml = '<span class="score-pill" style="background:' + scoreColor(a.sc) + ';color:#000;">' + a.sc + '</span>' +
-        '<span style="color:var(--dim);font-size:10px;margin:0 2px;">&#8594;</span>' +
-        '<span class="score-pill" style="background:' + scoreColor(a.rs) + ';color:#000;">' + a.rs + '</span>';
-    } else if (primarySc != null) {
-      scoreHtml = '<span class="score-pill" style="background:' + bg + ';color:#000;">' + primarySc + suffix + '</span>';
-    } else {
-      scoreHtml = '<span style="color:var(--dim);font-size:10px;">—</span>';
-    }
-    html += '<tr data-idx="' + idx + '">' +
-      '<td style="text-align:center;white-space:nowrap;">' + scoreHtml + '</td>' +
-      '<td>' + thumb + '</td>' +
-      '<td style="min-width:0;max-width:200px;overflow:hidden;">' +
-        '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;">' + esc(a.al || '') + '</div>' +
-        '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:var(--muted);margin-top:1px;">' + esc(a.ar || '') + '</div>' +
-      '</td>' +
-      '</tr>';
-  });
-  tbody.innerHTML = html;
-
-  tbody.querySelectorAll('tr[data-idx]').forEach(function(row) {
-    row.addEventListener('click', function() {
-      var next = this.nextElementSibling;
-      if (next && next.classList.contains('expand-row')) { next.remove(); return; }
-      var idx = parseInt(this.getAttribute('data-idx'));
+  if (historyObserver) historyObserver.disconnect();
+  tbody.innerHTML = '';
+  var cursor = 0;
+  function appendRows() {
+    var html = '';
+    var end = window.IntersectionObserver ? Math.min(cursor + 60, sorted.length) : sorted.length;
+    for (; cursor < end; cursor++) {
+      var idx = cursor;
       var a = sorted[idx];
-      if (!a) return;
-      var exp = document.createElement('tr');
-      exp.className = 'expand-row';
-      var wh = a.wh ? '<div style="margin-top:5px"><strong>Why it Matters:</strong> ' + esc(a.wh) + '</div>' : '';
-      var tr = a.tr ? '<div style="margin-top:5px;color:var(--sky);"><strong>Tracks:</strong> ' + esc(a.tr) + '</div>' : '';
-      var sp = '';
-      if (a.au) sp += '<a href="' + esc(a.au) + '" target="_blank" rel="noopener" style="color:#1DB954;font-size:12px;font-weight:600;text-decoration:none;margin-right:14px;">&#9654; Spotify</a>';
-      if (a.am) sp += '<a href="' + esc(a.am) + '" target="_blank" rel="noopener" style="color:#fc3c44;font-size:12px;font-weight:600;text-decoration:none;">&#9835; Apple Music</a>';
-      if (sp) sp = '<div style="margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;">' + sp + '</div>';
-      var qv = '<div style="margin-top:8px;"><button class="mini-link" style="padding:0;">Open quick view &rarr;</button></div>';
-      if (!wh && !tr) wh = '<div style="color:var(--dim)">No notes available.</div>';
-      exp.innerHTML = '<td colspan="3"><div class="expand-inner">' + wh + tr + sp + qv + '</div></td>';
-      exp.querySelector('.mini-link').addEventListener('click', function(ev) {
-        ev.stopPropagation();
-        openQuickView(a.rec, {why: '', source: 'library'});
-      });
-      this.after(exp);
+      var primarySc = a.sc != null ? a.sc : a.rs;
+      var bg = scoreColor(primarySc);
+      var suffix = primarySc >= 90 ? ' ★' : '';
+      var thumb = a.im ? '<img src="' + esc(a.im) + '" width="36" height="36" loading="lazy" style="object-fit:cover;border-radius:4px;display:block;">' : '';
+      var scoreHtml;
+      if (a.sc != null && a.rs != null && a.rs !== a.sc) {
+        scoreHtml = '<span class="score-pill" style="background:' + scoreColor(a.sc) + ';color:#000;">' + a.sc + '</span>' +
+          '<span style="color:var(--dim);font-size:10px;margin:0 2px;">&#8594;</span>' +
+          '<span class="score-pill" style="background:' + scoreColor(a.rs) + ';color:#000;">' + a.rs + '</span>';
+      } else if (primarySc != null) {
+        scoreHtml = '<span class="score-pill" style="background:' + bg + ';color:#000;">' + primarySc + suffix + '</span>';
+      } else {
+        scoreHtml = '<span style="color:var(--dim);font-size:10px;">—</span>';
+      }
+      html += '<tr data-idx="' + idx + '">' +
+        '<td style="text-align:center;white-space:nowrap;">' + scoreHtml + '</td>' +
+        '<td>' + thumb + '</td>' +
+        '<td style="min-width:0;max-width:200px;overflow:hidden;">' +
+          '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;">' + esc(a.al || '') + '</div>' +
+          '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:var(--muted);margin-top:1px;">' + esc(a.ar || '') + '</div>' +
+        '</td>' +
+        '</tr>';
+    }
+    tbody.insertAdjacentHTML('beforeend', html);
+    if (cursor < sorted.length) {
+      var target = tbody.lastElementChild;
+      historyObserver = new IntersectionObserver(function(entries, observer) {
+        if (observer !== historyObserver || !entries.some(function(e) { return e.isIntersecting; })) return;
+        observer.disconnect();
+        appendRows();
+      }, {rootMargin: '900px'});
+      historyObserver.observe(target);
+    }
+  }
+  historyObserver = null;
+  appendRows();
+  tbody.onclick = function(event) {
+    var row = event.target.closest('tr[data-idx]');
+    if (!row) return;
+    var next = row.nextElementSibling;
+    if (next && next.classList.contains('expand-row')) { next.remove(); return; }
+    var idx = parseInt(row.getAttribute('data-idx'));
+    var a = sorted[idx];
+    if (!a) return;
+    var exp = document.createElement('tr');
+    exp.className = 'expand-row';
+    var wh = a.wh ? '<div style="margin-top:5px"><strong>Why it Matters:</strong> ' + esc(a.wh) + '</div>' : '';
+    var tr = a.tr ? '<div style="margin-top:5px;color:var(--sky);"><strong>Tracks:</strong> ' + esc(a.tr) + '</div>' : '';
+    var sp = '';
+    if (a.au) sp += '<a href="' + esc(a.au) + '" target="_blank" rel="noopener" style="color:#1DB954;font-size:12px;font-weight:600;text-decoration:none;margin-right:14px;">&#9654; Spotify</a>';
+    if (a.am) sp += '<a href="' + esc(a.am) + '" target="_blank" rel="noopener" style="color:#fc3c44;font-size:12px;font-weight:600;text-decoration:none;">&#9835; Apple Music</a>';
+    if (sp) sp = '<div style="margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;">' + sp + '</div>';
+    var qv = '<div style="margin-top:8px;"><button class="mini-link" style="padding:0;">Open quick view &rarr;</button></div>';
+    if (!wh && !tr) wh = '<div style="color:var(--dim)">No notes available.</div>';
+    exp.innerHTML = '<td colspan="3"><div class="expand-inner">' + wh + tr + sp + qv + '</div></td>';
+    exp.querySelector('.mini-link').addEventListener('click', function(ev) {
+      ev.stopPropagation();
+      openQuickView(a.rec, {why: '', source: 'library'});
     });
-  });
+    row.after(exp);
+  };
 }
 
 function applyFilters() {
@@ -4205,14 +4286,17 @@ document.querySelectorAll('.flyby-strip').forEach(function(strip) {
 // ════════════════════════════════════════════════════════════
 // INIT
 // ════════════════════════════════════════════════════════════
-window.addEventListener('load', function() {
+document.addEventListener('DOMContentLoaded', function() {
   spHandleRedirect(function() {
-    fetchAllData(function() {
+    fetchAllData(function(refresh) {
       renderGreeting();
       renderShelves();
       renderTonight();
       updateOwnerUi();
-      spSync(true);
+      if (!refresh) spSync(true);
+      if (document.getElementById('page-diary').classList.contains('active')) renderDiary();
+      if (document.getElementById('page-library').classList.contains('active')) renderLibrary();
+      if (document.getElementById('page-discover').classList.contains('active')) renderDiscoverPage();
     });
   });
 });
