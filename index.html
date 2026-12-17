@@ -2823,6 +2823,7 @@ function buildShelves() {
     });
   }
 
+  shelves.forEach(function(s) { s.items = s.items.filter(recommendable); });
   return shelves.filter(function(s) { return s.items.length >= (s.min || 4); });
 }
 
@@ -2983,12 +2984,19 @@ function drawHomeRows() {
   var picks = spotify ? Object.values(homePicks) : [];
   if (spotify && recentArtistPick && !albumIsDismissed(recentArtistPick.album) &&
       !albumIsKnown(recentArtistPick.album)) picks.unshift(recentArtistPick);
-  var favorites = new Set(history.filter(function(r){ return prevScoreOf(r) >= 85; }).map(function(r){ return norm(r.ar); }));
+  var favorites = new Set(history.filter(function(r){ return recommendable(r) && prevScoreOf(r) >= 85; }).map(function(r){ return norm(r.ar); }));
   if (spotify && recentArtist) favorites.add(norm(recentArtist.name));
   var matches = CAT.filter(function(r) {
     return !r.events.length && r.srcs.includes('past') && favorites.has(norm(r.ar));
   }).map(function(r){ return {rec:r, why:spotify && recentArtist && norm(recentArtist.name) === norm(r.ar) ? 'Recently played on Spotify: ' + r.ar : 'You rated another album by ' + r.ar + ' at least 85'}; });
-  row('homeLike', 'You might like', picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')), 'Discover', 'discover');
+  var artistsShown = new Set();
+  var recommendations = picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')).filter(function(pick) {
+    var r = pick.rec, artist = r.ar.trim().toLowerCase();
+    if (used.has(r.key) || !recommendable(r) || artistsShown.has(artist)) return false;
+    artistsShown.add(artist);
+    return true;
+  });
+  row('homeLike', 'You might like', recommendations, 'Discover', 'discover');
 }
 
 function renderShelves() {
@@ -3136,12 +3144,23 @@ var TRY_TOP_ARTISTS = null;
 function editionBase(name) {
   return norm(String(name || '').replace(/\s*[\(\[\-–—:]?\s*(super\s+deluxe|deluxe|delux|delxue|expanded|remaster(?:ed)?|anniversary|special|fan|collector'?s?|legacy|bonus(?:\s+track)?|reissue)\s*(?:edition|version)?\b.*$/i, ''));
 }
+// Spotify can label concert recordings and instrumental editions as albums.
+// Match release labels without blocking studio titles like "Live Forever".
+function excludedRelease(title) {
+  var name = String(title || '').trim();
+  return /\binstrumentals?\b/i.test(name) ||
+    /[([]\s*live\b/i.test(name) ||
+    /(?:^|\s[-–—:]\s*)live(?:!?$|\s*[:–—(]|\s+\d{4}\b)/i.test(name) ||
+    /\blive\s+(?:at|in|from|on|album|edition|version|recordings?|sessions?|concert|tour)\b/i.test(name) ||
+    /\b(?:in concert|concert recording|live and well)\b/i.test(name) ||
+    /\s+live!?$/i.test(name);
+}
+function recommendable(rec) { return !excludedRelease(rec.al); }
+
 function albumIsAlternateEdition(a) {
   var name = String(a && a.name || '');
   if (/\b(super\s+deluxe|deluxe|delux|delxue|expanded|remaster(?:ed)?|anniversary\s+(?:edition|version)|special\s+(?:edition|version)|fan\s+(?:edition|version)|collector'?s?\s+(?:edition|version)|legacy\s+edition|bonus\s+(?:track|disc)|reissue|box\s+set)\b/i.test(name)) return true;
-  return /^\s*live\s*(?:$|[-–—:(\[]|\b(?:at|in|from|on|album|concert|recording|and)\b)/i.test(name) ||
-    /\blive\s+(?:at|in|from|on)\b/i.test(name) ||
-    /(?:\(|\[|\s[-–—:])\s*live(?:\s+(?:album|edition|version|recording))?\s*(?:\)|\]|$)/i.test(name);
+  return excludedRelease(name);
 }
 function albumIsKnown(a) {
   var artist = a.artists && a.artists[0] ? a.artists[0].name : '';
@@ -3225,7 +3244,7 @@ function renderRecLoading(areaId) {
 function renderRecCard(areaId, pick, bumpKey, reload) {
   var area = document.getElementById(areaId);
   if (!area) return;
-  if (!pick || !pick.album || albumIsDismissed(pick.album)) {
+  if (!pick || !pick.album || excludedRelease(pick.album.name) || albumIsDismissed(pick.album)) {
     area.innerHTML = '<div class="setup-card" style="margin:0;"><div class="txt">No fresh match this time.</div><button class="btn-ghost">Try again</button></div>';
     area.querySelector('button').addEventListener('click', function() {
       lsSet(bumpKey, (lsGet(bumpKey, 0) + 1) % 10000); reload();
@@ -3255,7 +3274,7 @@ function ratedGenreSignals() {
   var stats = {};
   CAT.forEach(function(r) {
     var score = r.latestScore != null ? r.latestScore : r.jsc;
-    if (score == null) return;
+    if (score == null || !recommendable(r)) return;
     r.gn.forEach(function(g) {
       var key = norm(g);
       if (!key) return;
@@ -3316,19 +3335,30 @@ function loadEmergingRecommendation() {
 function loadRatedArtistRecommendation() {
   var areaId = 'recRatedArtist', key = 'rec_artist_bump', bump = lsGet(key, 0);
   renderRecLoading(areaId);
-  var best = {};
+  // Combine the strongest rating with the artist's average. Two neutral
+  // scores temper the influence of a single outlier.
+  var stats = new Map();
   CAT.forEach(function(r) {
-    var sc = r.latestScore != null ? r.latestScore : r.jsc;
-    var arKey = norm(r.ar);
-    if (sc != null && sc >= 85 && arKey && (!best[arKey] || sc > best[arKey].score)) best[arKey] = {rec:r, score:sc};
+    var score = prevScoreOf(r), key = norm(r.ar);
+    if (!key || score == null || !recommendable(r)) return;
+    var entry = stats.get(key) || {best:r, total:0, count:0};
+    entry.total += score;
+    entry.count++;
+    if (score > prevScoreOf(entry.best)) entry.best = r;
+    stats.set(key,entry);
   });
-  var anchors = Object.keys(best).map(function(k) { return best[k].rec; })
-    .sort(function(a,b) { return (b.latestScore || b.jsc) - (a.latestScore || a.jsc); });
+  function strength(entry) {
+    return prevScoreOf(entry.best) + (entry.total + 2 * 75) / (entry.count + 2);
+  }
+  var anchors = Array.from(stats.values())
+    .filter(function(entry){ return prevScoreOf(entry.best) >= 85; })
+    .sort(function(a,b){ return strength(b) - strength(a); })
+    .map(function(entry){ return entry.best; });
   if (!anchors.length) { renderRecCard(areaId, null, key, loadRatedArtistRecommendation); return; }
   var anchor = anchors[bump % Math.min(anchors.length, 40)];
   spApi('/search?q=' + encodeURIComponent('artist:"' + anchor.ar + '"') + '&type=artist&limit=5', function(res) {
     var artists = res && res.artists && res.artists.items ? res.artists.items : [];
-    var artist = artists.filter(function(a) { return norm(a.name) === norm(anchor.ar); })[0] || artists[0];
+    var artist = artists.filter(function(a) { return norm(a.name) === norm(anchor.ar); })[0];
     if (!artist) { renderRecCard(areaId, null, key, loadRatedArtistRecommendation); return; }
     loadArtistAlbumCandidate(artist, bump, function(album) {
       var score = anchor.latestScore != null ? anchor.latestScore : anchor.jsc;
@@ -3373,14 +3403,7 @@ function loadDiscoverRecommendations() {
 }
 function loadKnownArtistPick(artists, bump, cb) {
   var artist = artists[bump % Math.min(artists.length, 15)];
-  spApi('/artists/' + encodeURIComponent(artist.id) + '/albums?include_groups=album&limit=50', function(res) {
-    var seen = {}, albums = (res && res.items ? res.items : []).filter(function(a) {
-      var base = editionBase(a.name);
-      if (!base || seen[base] || albumIsAlternateEdition(a) || albumIsKnown(a) || albumIsSaved(a) || albumIsDismissed(a)) return false;
-      seen[base] = true;
-      return fullAlbum(a);
-    });
-    var a = albums.length ? albums[bump % albums.length] : null;
+  loadArtistAlbumCandidate(artist, bump, function(a) {
     cb(a ? {album: a, lane: 'More from an artist you love', why: 'A new album for you from ' + artist.name + ', one of your most-played artists.'} : null);
   });
 }
@@ -3517,7 +3540,7 @@ document.getElementById('qvSimilar').addEventListener('click', function() {
   var base = qvRec;
   var baseDec = Math.floor((parseInt(base.yr) || 0) / 10) * 10;
   var sims = CAT.filter(function(r) {
-    if (r.key === base.key) return false;
+    if (r.key === base.key || !recommendable(r)) return false;
     if (norm(r.ar) === norm(base.ar)) return true;
     var shared = r.gn.some(function(g) { return base.gn.indexOf(g) !== -1; });
     var dec = Math.floor((parseInt(r.yr) || 0) / 10) * 10;
@@ -3605,7 +3628,7 @@ document.getElementById('crateBtn').addEventListener('click', openCrate);
 
 function buildCratePool() {
   var dir = CRATE_DIRS.filter(function(d) { return d.id === CRATE.dir; })[0] || CRATE_DIRS[0];
-  var pool = CAT.filter(function(r) { return r.im && dir.filter(r); });
+  var pool = CAT.filter(function(r) { return r.im && recommendable(r) && dir.filter(r); });
   // shuffle
   for (var i = pool.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1));
