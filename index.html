@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=3">
+<link rel="stylesheet" href="assets/dashboard.css?v=4">
 </head>
 <body>
 <!-- Background SVG -->
@@ -694,6 +694,7 @@ button{touch-action:manipulation;}
 
 <!-- ══════════ LISTEN (home) ══════════ -->
 <div id="page-listen" class="page active">
+  <div id="listenGlow" aria-hidden="true"></div>
   <div class="lp-top">
     <h1>Listen</h1>
     <button id="queueShortcut">Queue</button>
@@ -3350,6 +3351,7 @@ function drawHomeRows() {
     var left = scroll ? scroll.scrollLeft : 0;
     section.innerHTML = '<div class="shelf-head"><span class="shelf-title"></span></div><div class="shelf-strip"></div>';
     section.querySelector('.shelf-title').textContent = title;
+    if (title === 'Recent on Spotify') section.classList.add('spotify-history');
     if (link) {
       var btn = document.createElement('button');
       btn.className = 'sec-action';
@@ -3620,6 +3622,8 @@ function renderTonight() {
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
+  var glow = document.getElementById('listenGlow');
+  glow.replaceChildren();
   if (!picks.length) grid.textContent='No matching albums. Try another mix.';
   picks.forEach(function(p) {
     var why = p.shelf.reason(p.rec);
@@ -3639,6 +3643,7 @@ function renderTonight() {
       wash.className = 'pick-wash';
       wash.setAttribute('aria-hidden','true');
       card.appendChild(wash);
+      glow.appendChild(cover.cloneNode(false));
     }
     card.addEventListener('click', function() { openQuickView(p.rec, {why: why, source: p.shelf.id}); });
     grid.appendChild(card);
