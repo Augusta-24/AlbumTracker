@@ -312,6 +312,10 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .qv-primary :is(button,a){min-height:46px;border-radius:24px;font-size:13px;margin:0;padding:8px;border:0;color:#09111c;}
 .btn-listen,#deckListen{text-decoration:none}
 #deckListen:not([hidden]){display:block;text-align:center;font-size:14px}
+.desktopSpotify{display:none;color:var(--sky);text-decoration:none}
+@media (hover:hover) and (pointer:fine){
+  .desktopSpotify[href]{display:block;text-align:center;font-size:12px;padding:10px 0}
+}
 #qvListen{background:var(--spotify);}
 #qvLogChips{padding:0;display:block;}
 #qvLog .rd-save{background:#edf3ff;}
@@ -1147,6 +1151,7 @@ button{touch-action:manipulation;}
         <button id="qvPreviewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m5-8v12m5-15v18m5-14v10m4-7v4"/></svg>Preview</button>
       </div>
       <div class="qv-sub">
+        <a id="qvDesktop" class="desktopSpotify">Open desktop app ↗</a>
         <a id="spotifySearch" target="_blank" rel="noopener noreferrer" style="color:var(--sky)">Search Spotify</a>
         <a id="qvAmLink" href="#" target="_blank" rel="noopener" style="color:#fc3c44;display:none;">&#9835; Apple Music</a>
         <a id="qvYtLink" href="#" target="_blank" rel="noopener" style="color:#e07070;display:none;">&#9654; YouTube</a>
@@ -1322,6 +1327,7 @@ button{touch-action:manipulation;}
     <strong id="deckTitle"></strong><small id="deckArtist"></small>
   </button>
   <a target="_blank" rel="noopener noreferrer" id="deckListen">Open in Spotify</a>
+  <a id="deckDesktop" class="desktopSpotify">Open desktop app ↗</a>
   <div class="upHead"><h2>Up next</h2><button id="queueShuffle">⇄ Shuffle</button></div>
   <div id="queueDuration"></div>
   <div id="queueStack"></div>
@@ -3750,6 +3756,12 @@ function bindSpotifyLink(link, rec) {
   link.onclick = null;
   if (!rec) return;
   var id = spotifyAlbumId(rec);
+  var desktop = document.getElementById(link.id.replace('Listen','Desktop'));
+  if (desktop) {
+    if (id) desktop.href = 'spotify:album:' + id;
+    else desktop.removeAttribute('href');
+    desktop.onclick = function(){ if (id) addPending(rec); };
+  }
   link.href = id ? 'https://open.spotify.com/album/' + id : spotifySearchUrl(rec);
   link.onclick = function() {
     if (!id) return;
@@ -4932,6 +4944,7 @@ function drawPanel(items) {
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
   listen.hidden = !rec;
+  if (!rec) deskEl('deckDesktop').removeAttribute('href');
   deskEl('deckSource').textContent = snapshot ? 'Playing at last sync' : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
   deskEl('deckInfo').textContent = snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
   ['deckGlow','deckLabel','deckCover'].forEach(function(id){
