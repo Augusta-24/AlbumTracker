@@ -5014,6 +5014,7 @@ var liveTrack = null, playerTimer, playerVersion = 0, playerBusy = false, retryA
 function canControl(){
   return isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('sp_controls',false);
 }
+var playbackHint = 'Start a song in Spotify on your computer or phone, then come back here to control playback.';
 function playerMessage(message){
   ['controlStatus','albumStatus'].forEach(function(id){deskEl(id).textContent=message;});
 }
@@ -5078,8 +5079,8 @@ async function playerRequest(action,body,rec){
         if(qvRec)controlButton('qv',qvRec);
       }
       delay=60000;
-      throw Error('Spotify '+res.status+' · '+(res.status===404 && (!reason || /device/i.test(reason))?
-        'Start a song on your Spotify device, then try again.':reason||res.statusText));
+      if(res.status===404 && (!reason || /device/i.test(reason))) throw Error(playbackHint);
+      throw Error('Spotify '+res.status+' · '+(reason||res.statusText));
     }
     if(action){
       if(rec)addPending(rec);
@@ -5095,7 +5096,7 @@ async function playerRequest(action,body,rec){
       playing:data.is_playing,duration:item.duration_ms,progress:data.progress_ms||0,at:Date.now()
     }:null;
     if(liveTrack && liveTrack.playing)delay=Math.max(2000,Math.min(15000,liveTrack.duration-liveTrack.progress+750));
-    playerMessage(!data?'Start a song in Spotify to activate a device.':'');
+    playerMessage(!data?playbackHint:'');
     drawPanel(queueAlbums(),true);
   } catch(e){
     if(valid()){
