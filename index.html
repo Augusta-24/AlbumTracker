@@ -627,6 +627,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
+<link rel="stylesheet" href="assets/dashboard.css?v=1">
 </head>
 <body>
 <!-- Background SVG -->
@@ -658,6 +659,7 @@ button{touch-action:manipulation;}
 
 <!-- ══════════ LISTEN (home) ══════════ -->
 <div id="page-listen" class="page active">
+  <div class="desk kicker" id="deskDate"></div>
   <div class="lp-top">
     <div>
       <div class="lp-greeting" id="lpGreeting">What should we <em>spin</em>?</div>
@@ -668,6 +670,7 @@ button{touch-action:manipulation;}
     </button>
   </div>
 
+  <div id="modes" class="desk modes" aria-label="Choose quick picks"></div>
   <!-- Detected listens (Spotify) -->
   <details class="home-fold" id="review"><summary>Review Spotify listens</summary><div id="promptArea"></div></details>
   <!-- Spotify connect nudge (owner, not connected) -->
@@ -1308,7 +1311,22 @@ button{touch-action:manipulation;}
 <div id="toast"></div>
 
 <!-- ══════════ NAV ══════════ -->
+<aside id="player" class="desk" aria-label="Listening panel">
+  <div class="qv-glow"><img id="deckGlow" alt=""></div>
+  <div class="deckHead"><b id="deckSource"></b><span id="deckInfo"></span></div>
+  <button id="albumDeck" aria-label="Open album details">
+    <div class="qv-sleeve"><div class="qv-record"><img id="deckLabel" alt=""></div><img class="qv-art" id="deckCover" alt=""></div>
+    <strong id="deckTitle"></strong><small id="deckArtist"></small>
+  </button>
+  <button id="deckListen">Open in Spotify</button>
+  <div class="upHead"><h2>Up next</h2><button id="queueShuffle">⇄ Shuffle</button></div>
+  <div id="queueDuration"></div>
+  <div id="queueStack"></div>
+  <button id="viewQueue" class="sec-action">Manage queue →</button>
+</aside>
 <nav id="tabBar">
+  <div class="desk" id="brand"><i></i><span>Album Journey</span></div>
+
   <button class="tab-btn active" data-page="listen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
     Listen
@@ -1329,6 +1347,8 @@ button{touch-action:manipulation;}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l4-8 4 6 3-4 4 6"/><path d="M3 20h18"/></svg>
     Journey
   </button>
+  <div id="stats" class="desk"><span class="kicker">Collection</span><section id="figures"></section>
+  </div>
 </nav>
 
 <div id="loadingOverlay" style="position:fixed;inset:0;background:#0b1520;display:flex;align-items:center;justify-content:center;z-index:9999;">
@@ -1849,6 +1869,7 @@ function forgetQueued(key) {
 }
 function refreshQueue() {
   renderShelves();
+  if (wide.matches) renderTonight();
   updateQueueControls();
 }
 function updateQueueControls() {
@@ -1922,6 +1943,7 @@ function finishQueued(rec) {
     img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
 }
 function renderQueue() {
+  if (wide.matches) renderHomeRows();
   var list = document.getElementById('dList');
   var items = queueAlbums();
   document.getElementById('queueTitle').textContent = 'Listening queue · ' + items.length;
@@ -2877,6 +2899,7 @@ var recentMode = lsGet('recentMode','unrated') === 'all' ? 'all' : 'unrated';
 var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
+  syncedTrack = null;
   recentArtist = recentArtistPick = null;
   recentAlbums = [];
   homePicks = {};
@@ -2888,6 +2911,8 @@ function clearHomeSpotify() {
 }
 
 function setRecentAlbums(items, current) {
+  syncedTrack = current && current.album && fullAlbum(current.album) ?
+    {rec:spotifyAlbumRec(current.album), title:current.name, time:new Date()} : null;
   var tracks = items.slice().sort(function(a,b) { return Date.parse(b.played_at) - Date.parse(a.played_at); })
     .map(function(item) { return item.track; });
   if (current) tracks.unshift(current);
@@ -2980,6 +3005,18 @@ function drawHomeRows() {
       } else strip.appendChild(cover);
       return strip.children.length >= 10;
     });
+    if (strip.children.length > 4) {
+      var arrows = document.createElement('div');
+      arrows.className = 'desk shelf-nav';
+      [-1,1].forEach(function(dir) {
+        var btn = document.createElement('button');
+        btn.textContent = dir < 0 ? '‹' : '›';
+        btn.setAttribute('aria-label',(dir < 0 ? 'Previous ' : 'More ') + title);
+        btn.onclick = function(){strip.scrollBy({left:dir*strip.clientWidth*.82,behavior:'smooth'});};
+        arrows.appendChild(btn);
+      });
+      section.firstChild.appendChild(arrows);
+    }
     section.hidden = !strip.children.length;
     strip.scrollLeft = left;
   }
@@ -3001,6 +3038,7 @@ function drawHomeRows() {
     return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
   });
   var queued = queueAlbums();
+  if (wide.matches) drawPanel(queued);
   row('homeQueue', 'Up next · ' + queued.length, queued.map(function(item){
     return {rec:item.rec, why:queueInfo(item)};
   }), 'View all', 'discover');
@@ -3170,9 +3208,19 @@ function renderTonight() {
     picks.push(extra);
   }
 
+  if (wide.matches && mode !== 'Mix') {
+    var saved = new Set(getSaved()), dismissed = lsGet('rec_dismissed', {}) || {};
+    var pool = CAT.filter(function(r){
+      return modes[mode](r) && !saved.has(r.key) && recommendable(r) && !dismissed[recommendationDismissKey(r)];
+    });
+    picks = seededPick(pool,rng,4).map(function(rec){
+      return {rec:rec,shelf:{id:'mode',reason:function(){return mode + ' · Quick pick';}}};
+    });
+  }
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
+  if (wide.matches && !picks.length) grid.textContent='No matching albums. Try another mix.';
   picks.forEach(function(p) {
     var why = p.shelf.reason(p.rec);
     var card = document.createElement('button');
@@ -3685,13 +3733,15 @@ function closeQuickView() { document.getElementById('qvWrap').classList.remove('
 window.closeQuickView = closeQuickView;
 
 document.getElementById('qvListen').addEventListener('click', function() {
-  if (!qvRec) return;
-  var url = qvRec.au || (qvRec.id ? 'https://open.spotify.com/album/' + qvRec.id : '');
+  if (qvRec) launchAlbum(qvRec);
+});
+function launchAlbum(rec) {
+  var url = rec.au || (rec.id ? 'https://open.spotify.com/album/' + rec.id : '');
   if (!url) { toast('No Spotify link for this one'); return; }
-  addPending(qvRec);
+  addPending(rec);
   window.open(url, '_blank', 'noopener');
   if (isOwner() && spConnected()) toast('Enjoy — I’ll ask how it was next time');
-});
+}
 document.getElementById('qvSave').addEventListener('click', function() {
   if (!qvRec) return;
   toggleSaved(qvRec);
@@ -4856,7 +4906,100 @@ document.querySelectorAll('.flyby-strip').forEach(function(strip) {
 // ════════════════════════════════════════════════════════════
 // INIT
 // ════════════════════════════════════════════════════════════
+var wide = matchMedia('(min-width:960px) and (orientation:landscape), (min-width:1200px)');
+var mode = 'Mix', modes = {
+  'Mix':function(){return true;},
+  'Favorites':function(r){return prevScoreOf(r)>=90;},
+  'Unrated':function(r){return prevScoreOf(r)==null;},
+  'Second chance':function(r){return prevScoreOf(r)!=null && prevScoreOf(r)<84;},
+  'Time machine':function(r){return Number(r.yr)>0 && Number(r.yr)<1990;}
+};
+function deskEl(id){return document.getElementById(id);}
+
+var syncedTrack = null;
+function drawPanel(items) {
+  var snapshot = syncedTrack && isOwner() && spConnected() ? syncedTrack : null;
+  var rec = snapshot ? snapshot.rec : items.length ? items[0].rec : CAT_BY_KEY[quickKeys[0]];
+  var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
+  deck.hidden = !rec;
+  listen.hidden = !rec || !(rec.id || rec.au);
+  deskEl('deckSource').textContent = snapshot ? 'Playing at last sync' : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
+  deskEl('deckInfo').textContent = snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
+  ['deckGlow','deckLabel','deckCover'].forEach(function(id){
+    var img = deskEl(id);
+    img.hidden = !rec || !rec.im;
+    if (!img.hidden && img.getAttribute('src') !== rec.im) img.src = rec.im;
+  });
+  if (rec) {
+    deskEl('deckTitle').textContent = snapshot ? snapshot.title : rec.al;
+    deskEl('deckArtist').textContent = rec.ar + (snapshot ? ' · '+rec.al : '');
+    deck.onclick = function(){ openQuickView(CAT_BY_KEY[rec.key] || rec,{source:'dashboard'}); };
+    listen.onclick = function(){ launchAlbum(rec); };
+  }
+  drawQueue(items);
+}
+function moveQueued(from,to){
+  var list=getSaved();
+  if(from<0||to<0||from>=list.length||to>=list.length||from===to)return;
+  list.splice(to,0,list.splice(from,1)[0]);
+  lsSet('queueOrder',list);
+  renderQueue();
+}
+function drawQueue(items){
+  var stack=deskEl('queueStack');
+  var minutes=items.every(function(item){return item.rec.rt>0;}) ?
+    Math.round(items.reduce(function(sum,item){return sum+Number(item.rec.rt);},0)) : 0;
+  deskEl('queueDuration').textContent=items.length?items.length+' album'+(items.length===1?'':'s')+(minutes ? ' · '+Math.floor(minutes/60)+'h '+minutes%60+'m' : ''):'Add an album to plan your next listen.';
+  deskEl('queueShuffle').disabled=items.length<2;
+  stack.innerHTML='';
+  items.forEach(function(item,idx){
+    var r=item.rec;
+    var row=document.createElement('div');
+    row.className='queueLine'; row.draggable=true;
+    row.innerHTML='<button><img alt=""><span><b>'+esc(r.al)+'</b><small>'+esc(r.ar)+'</small></span></button>';
+    if (r.im) { row.querySelector("img").loading="lazy"; row.querySelector("img").src=r.im; }
+    else row.querySelector('img').hidden=true;
+    row.querySelector('img').draggable=false;
+    row.firstChild.onclick=function(){openQuickView(r,{source:'queue',why:queueInfo(item)});};
+    [-1,1].forEach(function(dir){
+      var step=document.createElement('button');
+      step.className='step';step.textContent=dir<0?'↑':'↓';
+      step.setAttribute('aria-label','Move '+r.al+(dir<0?' up':' down'));
+      step.disabled=idx+dir<0||idx+dir>=items.length;
+      step.onclick=function(){moveQueued(idx,idx+dir);};
+      row.appendChild(step);
+    });
+    row.ondragstart=function(e){e.dataTransfer.setData('text/plain',item.key);};
+    row.ondragover=function(e){e.preventDefault();row.classList.add('dragover');};
+    row.ondragleave=function(){row.classList.remove('dragover');};
+    row.ondrop=function(e){e.preventDefault();row.classList.remove('dragover');moveQueued(getSaved().indexOf(e.dataTransfer.getData('text/plain')),idx);};
+    stack.appendChild(row);
+  });
+  var rated=CAT.filter(function(r){return prevScoreOf(r)!=null;});
+  var avg=rated.reduce(function(sum,r){return sum+Number(prevScoreOf(r));},0)/rated.length;
+  deskEl('figures').innerHTML='<div>Albums<strong>'+CAT.length+'</strong></div><div>Rated<strong>'+rated.length+'</strong></div><div>Avg. rating<strong>'+(rated.length ? avg.toFixed(1) : '—')+'</strong></div>';
+}
+
+function initDesk(){
+  deskEl('deskDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  Object.keys(modes).forEach(function(name){
+    var button=document.createElement('button');
+    button.textContent=name;button.setAttribute('aria-pressed',mode===name);
+    button.onclick=function(){
+      mode=name;
+      deskEl('modes').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===button);});
+      renderTonight();
+    };
+    deskEl('modes').appendChild(button);
+  });
+
+  deskEl('viewQueue').onclick=function(){showPage('discover');};
+  deskEl('queueShuffle').onclick=function(){deskEl('shuffleQueue').click();};
+  wide.addEventListener('change',function(){renderTonight();});
+}
+
 document.addEventListener('DOMContentLoaded', function() {
+  initDesk();
   spHandleRedirect(function() {
     fetchAllData(function(refresh) {
       renderGreeting();
