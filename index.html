@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=1">
+<link rel="stylesheet" href="assets/dashboard.css?v=2">
 </head>
 <body>
 <!-- Background SVG -->
@@ -694,28 +694,22 @@ button{touch-action:manipulation;}
 
 <!-- ══════════ LISTEN (home) ══════════ -->
 <div id="page-listen" class="page active">
-  <div class="desk kicker" id="deskDate"></div>
   <div class="lp-top">
-    <div>
-      <div class="lp-greeting" id="lpGreeting">What should we <em>spin</em>?</div>
-    </div>
+    <h1>Listen</h1>
+    <button id="queueShortcut">Queue</button>
+    <button id="picksToggle" aria-controls="quickPanel" aria-expanded="false"><span id="miniArt" aria-hidden="true"></span>Quick picks</button>
     <button class="icon-btn" id="settingsBtn" aria-label="Settings" style="position:relative;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span class="owner-dot" id="ownerDot" style="display:none;"></span>
     </button>
   </div>
 
-  <div id="modes" class="desk modes" aria-label="Choose quick picks"></div>
-  <!-- Detected listens (Spotify) -->
-  <details class="home-fold" id="review"><summary>Review Spotify listens</summary><div id="promptArea"></div></details>
-  <!-- Spotify connect nudge (owner, not connected) -->
   <div id="spotifySetupArea"></div>
-
-  <!-- Tonight's possibilities -->
-  <div class="sec-head" style="margin-top:22px;">
-    <div class="section-label">Quick picks</div>
-    <button class="sec-action" id="reshuffleTonight">&#8635; Reshuffle</button>
-  </div>
+  <section id="quickPanel" hidden>
+    <div class="pick-tools">
+      <div id="modes" class="modes" aria-label="Choose quick picks"></div>
+      <button class="sec-action" id="reshuffleTonight" aria-label="Reshuffle quick picks" title="Reshuffle">↻</button>
+    </div>
   <div class="tonight-grid" id="tonightGrid"></div>
 
   <!-- Agency -->
@@ -730,8 +724,13 @@ button{touch-action:manipulation;}
     </button>
   </div>
 
-  <!-- Shelves -->
-  <div id="homeRows"></div>
+  </section>
+  <div id="homeRows">
+    <section class="shelf" id="homeReturn" hidden></section>
+    <section class="shelf" id="homeRecent" hidden></section>
+    <details class="home-fold" id="review"><summary>Review listens</summary><div id="promptArea"></div></details>
+    <section class="shelf" id="homeLike" hidden></section>
+  </div>
   <details class="home-fold"><summary>Browse all shelves</summary><div id="shelvesArea"></div></details>
 
   <div class="listen-foot">
@@ -749,6 +748,7 @@ button{touch-action:manipulation;}
     <details class="home-fold" id="diaryReady" open><summary></summary><div></div></details>
     <details class="home-fold" id="diaryStarted"><summary></summary><div></div></details>
   </section>
+  <details id="playlistLog" class="home-fold" hidden><summary>Playlist plays</summary><div></div></details>
   <div class="seg" id="diarySeg">
     <button data-df="all" class="active">Everything</button>
     <button data-df="new">Since the Journey</button>
@@ -1927,7 +1927,7 @@ function forgetQueued(key) {
 }
 function refreshQueue() {
   renderShelves();
-  if (wide.matches) renderTonight();
+  renderTonight();
   updateQueueControls();
 }
 function updateQueueControls() {
@@ -1959,7 +1959,7 @@ function toggleSaved(rec, ownerPin) {
       }
       lsSet('queueMeta',meta);
     }
-    if (remote) { buildCatalog(); gridRendered = false; renderGreeting(); }
+    if (remote) { buildCatalog(); gridRendered = false; }
     refreshQueue();
     toast(item ? 'Removed from queue' : 'Added to queue');
   }
@@ -2001,7 +2001,7 @@ function finishQueued(rec) {
     img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
 }
 function renderQueue() {
-  if (wide.matches) renderHomeRows();
+  renderHomeRows();
   var list = document.getElementById('dList');
   var items = queueAlbums();
   document.getElementById('queueTitle').textContent = 'Listening queue · ' + items.length;
@@ -2313,6 +2313,8 @@ window.spSync = function(force) {
   restoreSavedAlbums();
 
   spApi('/me/player/currently-playing', function(nowPlaying) {
+    if(!isOwner() || !spConnected())return;
+    if(!(canControl() && wide.matches))observePlaylist(nowPlaying);
     var nowAlbum = (nowPlaying && nowPlaying.is_playing && nowPlaying.item && nowPlaying.item.album) ? nowPlaying.item.album.id : null;
 
     var qs = '/me/player/recently-played?limit=50';
@@ -2426,6 +2428,7 @@ function startedPrompts(){
 function renderPrompts() {
   if(recentMode==='started')renderHomeRows();
   var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
+  deskEl('review').querySelector('summary').textContent='Review listens · '+ready.length;
   var started=startedPrompts();
   document.getElementById('diaryReview').hidden=!isOwner() || !PROMPTS.length;
   renderPromptCards(document.getElementById('promptArea'),ready.slice(0,3),false);
@@ -2583,7 +2586,7 @@ window.logListen = function(args, cb) {
       renderPrompts();
       gridRendered = false;
       refreshQueue();
-      renderGreeting();
+
       if (cb) cb(true, ts);
     });
   });
@@ -3016,7 +3019,10 @@ var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
   refreshSuggestionSource();
+  observation=null;
+  clearTimeout(observerTimer);
   playlistPicks=[];
+  renderPlaylistLog();
   playlistLookups=new Set();
   albumMatches.clear();
   resetPlayer();
@@ -3031,7 +3037,61 @@ function clearHomeSpotify() {
   renderHomeRows();
 }
 
-// Count completed history events, not polling snapshots or distinct Diary tracks.
+// Playback samples are provisional until matched to a Spotify history event.
+// Keep one observation across pauses. Seeking ahead does not earn listening time.
+var observation=null, observerTimer;
+function observePlaylist(data){
+  var track=data && data.item, now=Date.now();
+  if (!track || !track.id || !track.album || !data.context || data.context.type!=='playlist' ||
+      data.device && data.device.is_private_session || !Number.isFinite(data.progress_ms)) {
+    observation=null;
+    return;
+  }
+  var pos=data.progress_ms;
+  var o=observation;
+  if(!o || o.id!==track.id || (pos+10000<o.pos && o.pos>track.duration_ms*.8 && pos<20000)){
+    o=observation={id:track.id,start:now-pos,heard:0};
+  } else if(o.playing && data.is_playing && now-o.at<40000){
+    var delta=pos-o.pos;
+    if(delta>0 && delta<=now-o.at+3000)o.heard+=delta;
+  }
+  o.at=now;o.pos=pos;o.playing=data.is_playing;
+  if(!o.logged && o.heard>=30000){
+    o.logged=true;
+    updatePlaylistPicks([{track:track,context:data.context,played_at:new Date(o.start).toISOString(),
+      observedUntil:now+Math.max(0,track.duration_ms-pos)}]);
+  }
+}
+function scheduleObservation(){
+  clearTimeout(observerTimer);
+  if(document.hidden || !isOwner() || !spConnected() || MOCK_SPOTIFY || (canControl() && wide.matches))return;
+  observerTimer=setTimeout(function(){
+    spApi('/me/player/currently-playing',function(data){
+      if(isOwner() && spConnected() && !document.hidden && !(canControl() && wide.matches))observePlaylist(data);
+      scheduleObservation();
+    });
+  },15000);
+}
+function renderPlaylistLog(){
+  var log=deskEl('playlistLog'), list=log.lastElementChild;
+  var rows=isOwner() && spConnected()?Array.from(new Map(lsGet('playlistPlays',[])).values())
+    .filter(function(e){return e.song || e.pick;}).sort(function(a,b){return b.times[0]-a.times[0];}):[];
+  log.hidden=!rows.length;
+  list.replaceChildren();
+  rows.slice(0,100).forEach(function(e){
+    var rec=e.pick?e.pick.rec:e.album;
+    var button=document.createElement('button');
+    var title=e.song || e.pick.playlistSong;
+    var count=e.times.length;
+    button.innerHTML=(rec && rec.im?'<img loading="lazy" src="'+esc(rec.im)+'" alt="">':'')+
+      '<span>'+esc(title)+'<small>'+esc(rec?rec.ar+' · '+rec.al:e.artist)+' · '+fmtDate(new Date(e.times[0]))+'</small></span>'+
+      '<b>'+count+(count===3?'+':'')+(count===1?' play':' plays')+'</b>';
+    if(rec)button.onclick=function(){openQuickView(CAT_BY_ID[rec.id]||rec,{source:'playlist',why:'From your playlist plays · '+title});};
+    else button.disabled=true;
+    list.appendChild(button);
+  });
+}
+
 // The latest 3 timestamps per track are sufficient to establish the threshold.
 var playlistPicks = [], playlistLookups = new Set();
 function updatePlaylistPicks(items) {
@@ -3045,16 +3105,41 @@ function updatePlaylistPicks(items) {
     var id = track.id;
     var entry = plays.get(id) || {times:[]};
     var times = entry.times;
+    if(!entry.song && track.name && !entry.pick){
+      entry.song=track.name;
+      entry.artist=((track.artists||track.album.artists||[])[0]||{}).name || '';
+      if(fullAlbum(track.album))entry.album=spotifyAlbumRec(track.album);
+      changed=true;
+    }
+    var pending=entry.observed || [];
+    if(item.observedUntil){
+      if(times.some(function(t){return Math.abs(t-at)<15000;}))return;
+      pending.push({start:at,end:item.observedUntil});
+    } else if(!times.includes(at) || pending.some(function(o){return o.start===at;})){
+      var match=pending.find(function(o){return at>=o.start-10000 && at<=o.end+20000;});
+      if(match){
+        times=times.filter(function(t){return t!==match.start;});
+        pending=pending.filter(function(o){return o!==match;});
+      }
+    }
     if (!times.includes(at)) {
       times = times.concat(at).sort(function(a,b){return b-a;}).slice(0,3);
       entry.times = times;
+      entry.observed=pending.filter(function(o){return times.includes(o.start);});
       plays.set(id,entry);
       changed = true;
     }
     if (times.length === 3 && !entry.pick) candidates.set(id,track);
   });
   function publish(){
-    if (changed) lsSet('playlistPlays',Array.from(plays));
+    if (changed) {
+      // Retain compact counts after the visible log rolls off.
+      Array.from(plays.values()).sort(function(a,b){return b.times[0]-a.times[0];}).slice(100).forEach(function(e){
+        delete e.song; delete e.album; delete e.artist;
+      });
+      lsSet('playlistPlays',Array.from(plays));
+      if(deskEl('page-diary').classList.contains('active'))renderPlaylistLog();
+    }
     playlistPicks=Array.from(plays.values()).filter(function(entry){return entry.pick;})
       .sort(function(a,b){return b.times[0]-a.times[0];})
       .map(function(entry){return entry.pick;});
@@ -3186,7 +3271,8 @@ function drawHomeRows() {
         tile.className = 'like-pick';
         var hide = document.createElement('button');
         hide.className = 'like-dismiss';
-        hide.textContent = '⊖ Not interested';
+        hide.textContent = '−';
+        hide.title='Not interested';
         hide.setAttribute('aria-label','Not interested in ' + rec.al + ' by ' + rec.ar);
         hide.onclick = function(){ dismissHomePick(rec); };
         if (pick.playlistSong) {
@@ -3242,14 +3328,7 @@ function drawHomeRows() {
   }
   var queued = queueAlbums();
   if (wide.matches) drawPanel(queued);
-  row('homeQueue', 'Up next · ' + queued.length, queued.map(function(item){
-    return {rec:item.rec, why:queueInfo(item)};
-  }), 'View all', 'discover');
-  if (!queued.length) {
-    var empty = document.getElementById('homeQueue');
-    empty.hidden = false;
-    empty.lastChild.innerHTML = '<span class="page-sub">Open an album to add it to your queue.</span>';
-  }
+  deskEl('queueShortcut').textContent='Queue'+(queued.length?' · '+queued.length:'');
   used.clear();
   row('homeRecent', hasSpotifyHistory ? 'Recent on Spotify' : 'Recently logged', recent, 'Diary', 'diary');
   if (hasSpotifyHistory) {
@@ -3431,7 +3510,7 @@ function renderTonight() {
     picks.push(extra);
   }
 
-  if (wide.matches && mode !== 'Mix') {
+  if (mode !== 'Mix') {
     var saved = new Set(getSaved()), dismissed = lsGet('rec_dismissed', {}) || {};
     var pool = CAT.filter(function(r){
       return modes[mode](r) && !saved.has(r.key) && recommendable(r) && !dismissed[recommendationDismissKey(r)];
@@ -3440,10 +3519,16 @@ function renderTonight() {
       return {rec:rec,shelf:{id:'mode',reason:function(){return mode + ' · Quick pick';}}};
     });
   }
+  var art=deskEl('miniArt');
+  art.replaceChildren();
+  picks.slice(0,3).forEach(function(p){
+    if(!p.rec.im)return;
+    var img=new Image();img.alt='';img.src=p.rec.im;art.appendChild(img);
+  });
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
-  if (wide.matches && !picks.length) grid.textContent='No matching albums. Try another mix.';
+  if (!picks.length) grid.textContent='No matching albums. Try another mix.';
   picks.forEach(function(p) {
     var why = p.shelf.reason(p.rec);
     var card = document.createElement('button');
@@ -4201,15 +4286,6 @@ document.getElementById('crateSave').addEventListener('click', function() {
   if (r) { toggleSaved(r); this.textContent = queueLabel(r); }
 });
 
-// Greeting line
-function renderGreeting() {
-  var h = new Date().getHours();
-  var word = h < 5 ? 'night owl' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'tonight';
-  var g = document.getElementById('lpGreeting');
-  if (h < 12 && h >= 5) g.innerHTML = 'What should the <em>morning</em> sound like?';
-  else if (h < 17 && h >= 12) g.innerHTML = 'What’s the <em>afternoon</em> spin?';
-  else g.innerHTML = 'What should we spin <em>tonight</em>?';
-}
 // ════════════════════════════════════════════════════════════
 // DIARY — the listening story, newest first
 // ════════════════════════════════════════════════════════════
@@ -4265,6 +4341,7 @@ var diaryDay = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'}
 function monthKey(date) { return date.getFullYear() * 12 + date.getMonth(); }
 
 function renderDiary() {
+  renderPlaylistLog();
   var list = document.getElementById('diaryList');
   if (!list) return;
   var entries = buildDiaryEntries();
@@ -5274,6 +5351,7 @@ function controlButton(prefix,rec){
   };
 }
 function schedulePlayer(delay){
+  scheduleObservation();
   clearTimeout(playerTimer);
   if(canControl() && wide.matches && !document.hidden)
     playerTimer=setTimeout(function(){playerRequest('');},Math.max(delay,retryAt-Date.now()));
@@ -5335,6 +5413,7 @@ async function playerRequest(action,body,rec){
     }
     var data=res.status===204?null:await res.json();
     if(!valid())return;
+    observePlaylist(data);
     var previousAlbum = liveTrack && liveTrack.rec.id;
     var item=data && data.item;
     liveTrack=item && item.album && item.album.id && item.duration_ms ? {
@@ -5460,7 +5539,12 @@ function initDesk(){
   document.addEventListener('visibilitychange',function(){schedulePlayer(0);});
   wide.addEventListener('change',function(){schedulePlayer(0);});
   deskEl('deckPreview').onclick = toggleDashboardPreview;
-  deskEl('deskDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  deskEl('queueShortcut').onclick=function(){showPage('discover');};
+  deskEl('picksToggle').onclick=function(){
+    var panel=deskEl('quickPanel');
+    panel.hidden=!panel.hidden;
+    this.setAttribute('aria-expanded',String(!panel.hidden));
+  };
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
     button.textContent=name;button.setAttribute('aria-pressed',mode===name);
@@ -5482,12 +5566,13 @@ document.addEventListener('DOMContentLoaded', function() {
   initDesk();
   spHandleRedirect(function() {
     fetchAllData(function(refresh) {
-      renderGreeting();
+
       renderShelves();
       renderTonight();
       updateOwnerUi();
       if (isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('diary_recent',[]).length)
         reviewRecent([],syncedTrack && syncedTrack.rec.id);
+      if(!refresh && isOwner() && spConnected() && !MOCK_SPOTIFY) updatePlaylistPicks([]);
       if (!refresh) spSync(true);
       if (document.getElementById('page-diary').classList.contains('active')) renderDiary();
       if (document.getElementById('page-library').classList.contains('active')) renderLibrary();
