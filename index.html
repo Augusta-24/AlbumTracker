@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Album Journey">
-<title>Album Journey</title>
+<meta name="apple-mobile-web-app-title" content="Spin Tracker">
+<title>Spin Tracker</title>
 <link rel="apple-touch-icon" sizes="1024x1024" href="assets/album-journey-icon.png?v=8">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=8">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png?v=8">
@@ -1381,7 +1381,7 @@ button{touch-action:manipulation;}
   <button id="viewQueue" class="sec-action">Manage queue →</button>
 </aside>
 <nav id="tabBar">
-  <div class="desk" id="brand"><i></i><span>Album Journey</span></div>
+  <div class="desk" id="brand"><i></i><span>Spin Tracker</span></div>
 
   <button class="tab-btn active" data-page="listen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
@@ -1410,7 +1410,7 @@ button{touch-action:manipulation;}
 <div id="loadingOverlay" style="position:fixed;inset:0;background:#0b1520;display:flex;align-items:center;justify-content:center;z-index:9999;">
   <div style="text-align:center;">
     <div style="font-size:36px;margin-bottom:14px;">&#9835;</div>
-    <div style="font-size:15px;color:#5B9BF8;font-weight:700;letter-spacing:.5px;">Album Journey</div>
+    <div style="font-size:15px;color:#5B9BF8;font-weight:700;letter-spacing:.5px;">Spin Tracker</div>
     <div style="font-size:12px;color:#7A9CC0;margin-top:8px;">Loading...</div>
   </div>
 </div>
@@ -2942,13 +2942,13 @@ function buildShelves() {
     }
   });
 
-  // Throwbacks: heard before Album Journey, but never rated or logged here
+  // Throwbacks: heard before Spin Tracker, but never rated or logged here
   var never = CAT.filter(isThrowback);
   shelves.push({
     id: 'never', title: 'Throwbacks',
-    why: 'Albums you heard before Album Journey but never rated here.',
+    why: 'Albums you heard before Spin Tracker but never rated here.',
     items: never,
-    reason: function() { return 'A pre-Journey listen without an Album Journey rating'; }
+    reason: function() { return 'A past listen without a Spin Tracker rating'; }
   });
 
   // Suggested by others
@@ -3743,7 +3743,7 @@ function renderTryNew() {
     return;
   }
   if (!spConnected()) {
-    renderTryNewState('<div class="setup-card"><div class="txt"><strong>Connect Spotify for recommendations.</strong> The app will combine your top artists with Album Journey ratings.</div><button class="btn-pri" id="tryConnect">Connect</button></div>');
+    renderTryNewState('<div class="setup-card"><div class="txt"><strong>Connect Spotify for recommendations.</strong> The app will combine your top artists with Spin Tracker ratings.</div><button class="btn-pri" id="tryConnect">Connect</button></div>');
     document.getElementById('tryConnect').addEventListener('click', openSpSetup);
     return;
   }
@@ -3916,7 +3916,7 @@ function loadFamiliarRecommendation() {
   if (!signals.length) { renderRecCard(areaId, null, key, loadFamiliarRecommendation); return; }
   var signal = signals[bump % signals.length];
   loadGenreCatalogPick(signal.genre, bump, function(album) {
-    renderRecCard(areaId, album ? {album:album, lane:'New artist · ' + signal.genre, why:'Your ' + signal.count + ' rated ' + signal.genre + ' albums average ' + Math.round(signal.avg) + '. This artist is not in your Album Journey history.'} : null, key, loadFamiliarRecommendation);
+    renderRecCard(areaId, album ? {album:album, lane:'New artist · ' + signal.genre, why:'Your ' + signal.count + ' rated ' + signal.genre + ' albums average ' + Math.round(signal.avg) + '. This artist is not in your Spin Tracker history.'} : null, key, loadFamiliarRecommendation);
   });
 }
 // Shared ListenBrainz session rankings. Taste signals stay on this device.
@@ -4352,7 +4352,7 @@ function crateShow() {
   document.getElementById('crateAr').textContent = a.ar + (a.yr ? ' · ' + a.yr : '');
   var bits = [];
   if (a.jsc != null) bits.push('Journey score ' + a.jsc);
-  else if (a.events.length === 0 && a.srcs.indexOf('past') !== -1) bits.push('Throwback · heard before Album Journey');
+  else if (a.events.length === 0 && a.srcs.indexOf('past') !== -1) bits.push('Throwback · heard before Spin Tracker');
   else if (a.events.length === 0) bits.push('No listen on record');
   if (a.rt) bits.push(Math.round(a.rt) + ' min');
   document.getElementById('crateWhy').textContent = bits.join(' · ');
@@ -5649,7 +5649,7 @@ function initDesk(){
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
     button.textContent=name;button.setAttribute('aria-pressed',mode===name);
-    if(name==='Throwbacks')button.title='Albums heard before Album Journey and not yet logged here';
+    if(name==='Throwbacks')button.title='Albums heard before Spin Tracker and not yet logged here';
     button.onclick=function(){
       mode=name;
       deskEl('modes').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===button);});
