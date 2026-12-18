@@ -762,7 +762,6 @@ button{touch-action:manipulation;}
 <div id="page-discover" class="page">
   <div class="page-header">
     <div class="page-title">Discover</div>
-    <div class="page-sub">New directions &middot; suggestions from friends</div>
   </div>
 
   <section aria-label="Listening queue">
@@ -822,7 +821,6 @@ button{touch-action:manipulation;}
 <div id="page-library" class="page">
   <div class="page-header">
     <div class="page-title">Library</div>
-    <div class="page-sub">Every album &middot; listened and still to hear</div>
   </div>
   <div class="seg" id="libSeg">
     <button data-view="list" class="active">List</button>
@@ -2193,7 +2191,7 @@ window.spHandleRedirect = function(cb) {
 };
 
 window.spDisconnect = function() {
-  ['diary_recent', 'sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
+  ['playlistPlays', 'diary_recent', 'sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
   clearHomeSpotify();
   toast('Spotify disconnected');
 };
@@ -2320,6 +2318,7 @@ window.spSync = function(force) {
     var qs = '/me/player/recently-played?limit=50';
     spApi(qs, function(recent) {
       if (!isOwner() || !spConnected() || !recent || !recent.items) return;
+      updatePlaylistPicks(recent.items);
       setRecentAlbums(recent.items, nowPlaying && nowPlaying.is_playing && nowPlaying.item);
       // Review the full 50-track window. Each album has its own handled key.
       reviewRecent(recent.items, nowAlbum);
@@ -3017,6 +3016,8 @@ var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
   refreshSuggestionSource();
+  playlistPicks=[];
+  playlistLookups=new Set();
   albumMatches.clear();
   resetPlayer();
   syncedTrack = null;
@@ -3028,6 +3029,74 @@ function clearHomeSpotify() {
   PROMPTS = [];
   renderPrompts();
   renderHomeRows();
+}
+
+// Count completed history events, not polling snapshots or distinct Diary tracks.
+// The latest 3 timestamps per track are sufficient to establish the threshold.
+var playlistPicks = [], playlistLookups = new Set();
+function updatePlaylistPicks(items) {
+  var plays = new Map(lsGet('playlistPlays', []));
+  var changed = false;
+  var candidates = new Map();
+  items.forEach(function(item) {
+    var track = item.track, ctx = item.context, at = Date.parse(item.played_at);
+    if (!ctx || ctx.type !== 'playlist' || !Number.isFinite(at) || !track ||
+        !track.id || !track.album || !track.album.id || track.is_local) return;
+    var id = track.id;
+    var entry = plays.get(id) || {times:[]};
+    var times = entry.times;
+    if (!times.includes(at)) {
+      times = times.concat(at).sort(function(a,b){return b-a;}).slice(0,3);
+      entry.times = times;
+      plays.set(id,entry);
+      changed = true;
+    }
+    if (times.length === 3 && !entry.pick) candidates.set(id,track);
+  });
+  function publish(){
+    if (changed) lsSet('playlistPlays',Array.from(plays));
+    playlistPicks=Array.from(plays.values()).filter(function(entry){return entry.pick;})
+      .sort(function(a,b){return b.times[0]-a.times[0];})
+      .map(function(entry){return entry.pick;});
+    renderHomeRows();
+  }
+  function remember(track, album) {
+    plays.get(track.id).pick={rec:spotifyAlbumRec(album),playlistSong:track.name,
+      why:'You played “'+track.name+'” at least 3 times from playlists. Try the full album.'};
+    changed=true;
+  }
+  candidates.forEach(function(track,id){
+    var album=track.album;
+    if (fullAlbum(album) && !albumIsAlternateEdition(album)) {
+      remember(track,album);
+      return;
+    }
+    // Playlist songs sometimes point to the standalone single. Only suggest a
+    // studio album when Spotify identifies the same song and primary artist.
+    var artist=(track.artists || album.artists || [])[0];
+    if (!artist || !artist.id || !track.name || playlistLookups.has(id) || excludedRelease(track.name)) return;
+    var pending=playlistLookups;
+    pending.add(id);
+    var query='track:"'+track.name+'" artist:"'+artist.name+'"';
+    spApi('/search?type=track&limit=10&q='+encodeURIComponent(query),function(data){
+      if (pending!==playlistLookups || !isOwner() || !spConnected()) return;
+      var results=data && data.tracks && data.tracks.items;
+      if (!results) return;
+      var match=results.find(function(t){
+        return t && t.name.toLowerCase()===track.name.toLowerCase() &&
+          t.artists && t.artists[0] && t.artists[0].id===artist.id &&
+          fullAlbum(t.album) && t.album.id && !albumIsAlternateEdition(t.album) &&
+          (!track.duration_ms || !t.duration_ms || Math.abs(t.duration_ms-track.duration_ms)<5000);
+      });
+      if (!match) return;
+      // A later sync may have completed while the track search was in flight.
+      plays=new Map(lsGet('playlistPlays',[]));
+      if (!plays.has(id)) return;
+      remember(track,match.album);
+      publish();
+    });
+  });
+  publish();
 }
 
 function setRecentAlbums(items, current) {
@@ -3120,6 +3189,13 @@ function drawHomeRows() {
         hide.textContent = '⊖ Not interested';
         hide.setAttribute('aria-label','Not interested in ' + rec.al + ' by ' + rec.ar);
         hide.onclick = function(){ dismissHomePick(rec); };
+        if (pick.playlistSong) {
+          var note=document.createElement('div');
+          note.className='cover-ar';
+          note.style.color='var(--sky)';
+          note.textContent='3+ plays · '+pick.playlistSong;
+          cover.appendChild(note);
+        }
         tile.append(cover,hide);
         strip.appendChild(tile);
       } else strip.appendChild(cover);
@@ -3211,7 +3287,8 @@ function drawHomeRows() {
   });
   used.clear();
   row('homeReturn', 'Jump back in', replay);
-  plays.forEach(function(pick){used.add(pick.rec.key);});
+  var recentKeys = new Set(plays.map(function(pick){return pick.rec.key;}));
+  used.clear();
   getSaved().forEach(function(key){used.add(key);});
   quickKeys.forEach(function(key) { used.add(key); });
   var picks = spotify ? Object.values(homePicks) : [];
@@ -3220,12 +3297,19 @@ function drawHomeRows() {
   }
   if (spotify && recentArtistPick && !albumIsDismissed(recentArtistPick.album) &&
       !albumIsKnown(recentArtistPick.album)) picks.unshift(recentArtistPick);
+  // A single repeated song is not evidence of a full album listen.
+  var albumListening = new Set(PROMPTS.filter(function(p){
+    return p.det.n >= 6 || (p.det.total && p.det.n >= 4 && p.det.n >= p.det.total*0.6);
+  }).map(function(p){return p.det.albumId;}));
+  if (spotify) picks = playlistPicks.concat(picks);
   // History is already part of the library, even without a rating or logged listen.
   // Recheck cached picks because the catalog can change after Spotify responds.
   var dismissed = lsGet('rec_dismissed', {}) || {};
   var artistsShown = new Set();
   var recommendations = picks.filter(function(pick) {
     var r = pick.rec, artist = r.ar.trim().toLowerCase();
+    if (recentKeys.has(r.key) && !pick.playlistSong) return false;
+    if (pick.playlistSong && (ignoredReviews[r.id] || albumListening.has(r.id))) return false;
     if (used.has(r.key) || albumIsKnown(r) || albumIsAlternateEdition(r) || dismissed[recommendationDismissKey(r)] || artistsShown.has(artist)) return false;
     artistsShown.add(artist);
     return true;
