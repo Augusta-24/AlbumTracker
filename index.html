@@ -3078,16 +3078,13 @@ function drawHomeRows() {
   }
   if (spotify && recentArtistPick && !albumIsDismissed(recentArtistPick.album) &&
       !albumIsKnown(recentArtistPick.album)) picks.unshift(recentArtistPick);
-  var favorites = new Set(history.filter(function(r){ return recommendable(r) && prevScoreOf(r) >= 85; }).map(function(r){ return norm(r.ar); }));
-  if (spotify && recentArtist) favorites.add(norm(recentArtist.name));
-  var matches = CAT.filter(function(r) {
-    return !r.events.length && r.srcs.includes('past') && favorites.has(norm(r.ar));
-  }).map(function(r){ return {rec:r, why:spotify && recentArtist && norm(recentArtist.name) === norm(r.ar) ? 'Recently played on Spotify: ' + r.ar : 'You rated another album by ' + r.ar + ' at least 85'}; });
+  // History is already part of the library, even without a rating or logged listen.
+  // Recheck cached picks because the catalog can change after Spotify responds.
   var dismissed = lsGet('rec_dismissed', {}) || {};
   var artistsShown = new Set();
-  var recommendations = picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')).filter(function(pick) {
+  var recommendations = picks.filter(function(pick) {
     var r = pick.rec, artist = r.ar.trim().toLowerCase();
-    if (used.has(r.key) || !recommendable(r) || dismissed[recommendationDismissKey(r)] || artistsShown.has(artist)) return false;
+    if (used.has(r.key) || albumIsKnown(r) || albumIsAlternateEdition(r) || dismissed[recommendationDismissKey(r)] || artistsShown.has(artist)) return false;
     artistsShown.add(artist);
     return true;
   });
@@ -3263,14 +3260,14 @@ function excludedRelease(title) {
 function recommendable(rec) { return !excludedRelease(rec.al); }
 
 function albumIsAlternateEdition(a) {
-  var name = String(a && a.name || '');
+  var name = String(a && (a.name || a.al) || '');
   if (/\b(super\s+deluxe|deluxe|delux|delxue|expanded|remaster(?:ed)?|anniversary\s+(?:edition|version)|special\s+(?:edition|version)|fan\s+(?:edition|version)|collector'?s?\s+(?:edition|version)|legacy\s+edition|bonus\s+(?:track|disc)|reissue|box\s+set)\b/i.test(name)) return true;
   return excludedRelease(name);
 }
 function albumIsKnown(a) {
-  var artist = a.artists && a.artists[0] ? a.artists[0].name : '';
   if (a.id && CAT_BY_ID[a.id]) return true;
-  return CAT.some(function(r) { return norm(r.ar) === norm(artist) && editionBase(r.al) === editionBase(a.name); });
+  var key = recommendationDismissKey(a);
+  return CAT.some(function(r) { return recommendationDismissKey(r) === key; });
 }
 function albumIsSaved(a) {
   var artist = a && a.artists && a.artists[0] ? a.artists[0].name : '';
