@@ -224,3 +224,42 @@ body:has(#page-listen.active),#page-listen{background:#090a13}
  #homeRows .cover-img{transition:transform .18s}
  #homeRows .cover:hover .cover-img{transform:scale(.97)}
 }
+
+.pickScore{flex:none;margin:0 12px 0 auto;padding:3px 7px;font-size:13px;line-height:1.2;font-weight:800;color:#060915;border-radius:7px}
+@media(max-width:600px){
+ #quickPanel .tonight-card{gap:5px}
+ .pickScore{font-size:10px;padding:3px 4px;margin-right:2px;border-radius:5px}
+}
+.panelSwitch{display:flex;gap:3px;padding:3px;background:#080f1c80;border-radius:12px}
+.panelSwitch button,.songRow{background:none;color:#adbbd1;border:none;cursor:pointer;font-size:13px}
+.panelSwitch button{padding:8px 10px;border-radius:9px;font-weight:700}
+.panelSwitch [aria-pressed=true]{background:#283852;color:#fff}
+#albumSongs{color:#afc0db;font-size:13px}
+.songRow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 7px;text-align:left;border-radius:8px;font-variant-numeric:tabular-nums}
+.songName{flex:1;color:#eef4ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.songRow[aria-current=true]{background:#88b7ff12}
+.songRow[aria-current=true] .songName,.meters{color:#84eac4}
+.songRow:disabled{opacity:.45;cursor:default}
+.songNum,.meters{width:20px;text-align:center}
+.meters,.playing .songNum{display:none}
+.playing .meters{display:flex;gap:2px;align-items:end;height:14px;justify-content:center}
+.meters i{background:currentColor;width:3px;height:70%;border-radius:3px}
+.meters i:nth-child(2){height:100%;animation-delay:-.4s}
+.meters i:last-child{height:55%;animation-delay:-.2s}
+.songRow:enabled:hover{background:#ffffff0d}
+.songRow:enabled:hover .songNum{font-size:0}
+.songRow:enabled:hover .songNum:before{content:"▶";font-size:12px}
+@media(prefers-reduced-motion:no-preference){
+ .meters i{animation:pulseMeter .55s ease-in-out infinite alternate;transform-origin:bottom}
+ #albumDeck.spinning .qv-record{animation:spinDisc 12s linear infinite}
+}
+@keyframes pulseMeter{to{transform:scaleY(.25)}}
+@keyframes spinDisc{to{rotate:360deg}}
+/* Keep the live transport and track selector close together. */
+#player:has(#transport:not([hidden])) #deckListen{background:none;color:#72dca7;font-size:12px;padding:7px 0;margin-top:8px}
+#player:has(#transport:not([hidden])) #deckPreview{margin-top:0!important;font-size:12px}
+#player:has(#transport:not([hidden])) .upHead{margin-top:12px;padding-top:12px}
+@media(max-height:820px){
+ #player #albumDeck .qv-sleeve{--size:min(17vh,135px);margin:14px auto}
+ #player #albumDeck strong{font-size:19px}
+}

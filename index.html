@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=7">
+<link rel="stylesheet" href="assets/dashboard.css?v=8">
 </head>
 <body>
 <!-- Background SVG -->
@@ -1375,10 +1375,17 @@ button{touch-action:manipulation;}
   <button id="deckPreview" class="sec-action" aria-expanded="false" aria-controls="deckEmbed" style="width:100%;margin-top:12px">Preview here</button>
   <div class="qv-embed" id="deckEmbed"></div>
   <a id="deckDesktop" class="desktopSpotify">Open desktop app ↗</a>
-  <div class="upHead"><h2>Up next</h2><button id="queueShuffle">⇄ Shuffle</button></div>
+  <div class="upHead">
+    <div class="panelSwitch" role="group" aria-label="Listening panel view">
+      <button id="showSongs" aria-controls="albumSongs" aria-pressed="false" hidden>Tracklist</button>
+      <button id="showQueue" aria-controls="albumQueue" aria-pressed="true">Up next</button>
+    </div><button id="queueShuffle">⇄ Shuffle</button></div>
+  <div id="albumSongs" hidden></div>
+  <div id="albumQueue">
   <div id="queueDuration"></div>
   <div id="queueStack"></div>
   <button id="viewQueue" class="sec-action">Manage queue →</button>
+  </div>
 </aside>
 <nav id="tabBar">
   <div class="desk" id="brand"><img src="assets/favicon-32.png?v=8" width="32" height="32" alt="Spin Tracker"><span aria-hidden="true">Spin Tracker</span></div>
@@ -3636,6 +3643,15 @@ function renderTonight() {
         '<div class="tonight-al">' + esc(p.rec.al) + '</div>' +
         '<div class="tonight-ar">' + esc(p.rec.ar) + '</div>' +
       '</div>';
+    var score=p.rec.latestScore != null ? p.rec.latestScore : p.rec.jsc;
+    if(score != null){
+      var badge=document.createElement('span');
+      badge.className='pickScore';
+      badge.style.background=scoreColor(score);
+      badge.textContent=score;
+      badge.setAttribute('aria-label','Score '+score);
+      card.appendChild(badge);
+    }
     // Reuse the cover for a color wash without requiring cross-origin canvas access.
     var cover = card.querySelector('img');
     if (cover) {
@@ -4196,6 +4212,7 @@ function bindSpotifyLink(link, rec) {
   resolveAlbum(rec,function(id){
     if (link.boundRecord !== rec) return;
     setSpotifyDestination(link, rec, id);
+    if(link.id==='deckListen' && wide.matches && !liveTrack)syncSongs(rec);
     if (link.id === 'qvListen' && !rec.id && rec.am) {
       controlButton('qv',Object.assign({},rec,{id:id}));
     }
@@ -5512,7 +5529,7 @@ async function playerRequest(action,body,rec){
       throw Error('Spotify '+res.status+' · '+(reason||res.statusText));
     }
     if(action){
-      if(rec)addPending(rec);
+      if(rec){addPending(rec);trackMode=true;}
       playerMessage(rec?'Playback requested for '+rec.al:'');
       delay=900;
       return;
@@ -5520,12 +5537,14 @@ async function playerRequest(action,body,rec){
     var data=res.status===204?null:await res.json();
     if(!valid())return;
     observePlaylist(data);
+
     var previousAlbum = liveTrack && liveTrack.rec.id;
     var item=data && data.item;
     liveTrack=item && item.album && item.album.id && item.duration_ms ? {
-      rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
+      trackId:item.id,rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
       playing:data.is_playing,duration:item.duration_ms,progress:data.progress_ms||0,at:Date.now()
     }:null;
+    if(liveTrack && previousAlbum!==liveTrack.rec.id)trackMode=true;
     if(previousAlbum !== (liveTrack && liveTrack.rec.id)){
       renderHomeRows();
       if(previousAlbum)spSync();
@@ -5549,6 +5568,78 @@ function resetPlayer(){
   playerMessage('');
   renderTransport();
   schedulePlayer(0);
+}
+var panelAlbum='', panelRec=null, trackMode=false, loadedAlbum='', trackVersion=0;
+function selectPanel(tracks){
+  trackMode=tracks && !!panelAlbum;
+  deskEl('showSongs').setAttribute('aria-pressed',String(trackMode));
+  deskEl('showQueue').setAttribute('aria-pressed',String(!trackMode));
+  deskEl('albumSongs').hidden=!trackMode;
+  deskEl('albumQueue').hidden=trackMode;
+  deskEl('queueShuffle').hidden=trackMode;
+  if(trackMode && loadedAlbum!==panelAlbum) loadSongs();
+}
+function syncSongs(rec){
+  var id=rec && isOwner() && spConnected() && !MOCK_SPOTIFY ?
+    (liveTrack ? liveTrack.rec.id : deskEl('deckListen').albumId) : '';
+  panelRec=rec;
+  if(id!==panelAlbum){
+    panelAlbum=id;
+    ++trackVersion;
+    loadedAlbum='';
+    deskEl('albumSongs').replaceChildren();
+  }
+  deskEl('showSongs').hidden=!id;
+  selectPanel(trackMode);
+  highlightSong();
+}
+function highlightSong(){
+  var current=liveTrack && liveTrack.rec.id===panelAlbum ? liveTrack : null;
+  deskEl('albumDeck').classList.toggle('spinning',!!(current && current.playing));
+  deskEl('albumSongs').querySelectorAll('.songRow').forEach(function(row){
+    var active=!!current && !!current.trackId && (row.dataset.id===current.trackId || row.dataset.original===current.trackId);
+    row.setAttribute('aria-current',String(active));
+    row.classList.toggle('playing',active && current.playing);
+  });
+}
+function loadSongs(){
+  var id=panelAlbum, version=++trackVersion, list=deskEl('albumSongs');
+  loadedAlbum=id;
+  list.textContent='Loading tracks…';
+  function page(offset){
+    spApi('/albums/'+id+'/tracks?limit=50&offset='+offset,function(data){
+      if(version!==trackVersion)return;
+      if(!offset)list.replaceChildren();
+      if(!data || !Array.isArray(data.items) || !data.items.length){
+        var retry=document.createElement('button');
+        retry.className='sec-action';
+        retry.textContent='Couldn’t load tracks · Retry';
+        retry.onclick=loadSongs;
+        list.appendChild(retry);
+        return;
+      }
+      data.items.forEach(function(song,i){
+        var position=offset+i;
+        if(!song)return;
+        var row=document.createElement('button');
+        row.className='songRow';
+        row.dataset.id=song.id || '';
+        row.dataset.original=song.linked_from && song.linked_from.id || '';
+        row.disabled=!song.id || song.is_playable===false || !!song.restrictions;
+        var sec=Math.floor(song.duration_ms/1000);
+        row.title=row.disabled?'Unavailable on Spotify':song.name;
+        row.innerHTML='<span class="songNum">'+(position+1)+'</span><span class="meters" aria-hidden="true"><i></i><i></i><i></i></span><span class="songName">'+esc(song.name)+'</span><small>'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'</small>';
+        row.onclick=function(){
+          if(!canControl()){spBeginAuth(spCfg().cid,true);return;}
+          playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:position}},panelRec);
+        };
+        list.appendChild(row);
+      });
+      highlightSong();
+      if(data.next)page(offset+data.items.length);
+    });
+  }
+  page(0);
 }
 function drawPanel(items,playerOnly) {
   renderTransport();
@@ -5577,6 +5668,7 @@ function drawPanel(items,playerOnly) {
     bindSpotifyLink(listen, rec);
   }
   controlButton('deck',snapshot && liveTrack ? null : rec);
+  syncSongs(rec);
   if(!playerOnly)drawQueue(items);
 }
 function moveQueued(from,to){
@@ -5638,6 +5730,8 @@ function toggleDashboardPreview(){
   button.textContent = show ? 'Close preview' : 'Preview here';
 }
 function initDesk(){
+  deskEl('showSongs').onclick=function(){selectPanel(true);};
+  deskEl('showQueue').onclick=function(){selectPanel(false);};
   deskEl('prevSong').onclick=function(){playerRequest('previous');};
   deskEl('nextSong').onclick=function(){playerRequest('next');};
   deskEl('togglePlay').onclick=function(){if(liveTrack)playerRequest(liveTrack.playing?'pause':'play');};
