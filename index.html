@@ -167,6 +167,13 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .tonight-ar{font-size:11px;color:var(--muted);margin-top:3px;}
 .home-fold{margin-top:18px;border-top:1px solid var(--border);}
 .home-fold summary{cursor:pointer;color:var(--pale);font-size:13px;font-weight:700;padding:14px 0;}
+#diaryReview{margin-bottom:20px}
+#diaryReview details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin:10px 0}
+#diaryReview .prompt-card{margin:0;box-shadow:none}
+#diaryReview .prompt-main{padding-right:30px}
+#diaryReview .prompt-src{display:block;line-height:1.55}
+#diaryReview .chip{cursor:pointer}
+#diaryStarted .prompt-card{border-color:var(--border-mid);background:var(--surface)}
 #review:has(#promptArea:empty){display:none;}
 #homeRows .shelf{margin-top:18px;}
 #homeRows .shelf-strip{padding-bottom:4px;}
@@ -323,7 +330,19 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #transport>div{display:flex;justify-content:space-between;gap:6px;color:var(--pale);font-size:12px}
 #transport button{flex:1;border-radius:18px;background:#ffffff10;color:white;padding:10px 4px;border:0}
 #songProgress{width:100%;height:7px;accent-color:var(--spotify);margin:8px 0 12px}
-#deckPlay:not([hidden]) ~ #deckListen,#qvPlay:not([hidden]) ~ .qv-primary #qvListen{background:#ffffff10;color:var(--pale)}
+#deckPlay:not([hidden]) ~ #deckListen,#qvPlay:not([hidden]) ~ .qv-primary #suggestSources:not([hidden]){display:flex;gap:5px;margin-bottom:12px;background:#ffffff08;border-radius:12px;padding:4px}
+#suggestSources button{flex:1;background:none;border:0;border-radius:9px;padding:10px;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+#suggestSources [aria-pressed=true]{background:#23314a;color:#ff9aa4}
+#suggestSources [data-service=spotify][aria-pressed=true]{color:#64e699}
+#suggestResults{max-height:45vh;overflow-y:auto!important}
+#suggestResults button{background:none;width:100%;text-align:left;border:0}
+#qvListen{background:#ffffff10;color:var(--pale)}
+#suggestSources:not([hidden]){display:flex;gap:5px;margin-bottom:12px;background:#ffffff08;border-radius:12px;padding:4px}
+#suggestSources button{flex:1;background:none;border:0;border-radius:9px;padding:10px;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
+#suggestSources [aria-pressed=true]{background:#23314a;color:#ff9aa4}
+#suggestSources [data-service=spotify][aria-pressed=true]{color:#64e699}
+#suggestResults{max-height:45vh;overflow-y:auto!important}
+#suggestResults button{background:none;width:100%;text-align:left;border:0}
 #qvListen{background:var(--spotify);}
 #qvLogChips{padding:0;display:block;}
 #qvLog .rd-save{background:#edf3ff;}
@@ -724,6 +743,10 @@ button{touch-action:manipulation;}
     <div class="page-title">Diary</div>
     <div class="page-sub" id="diarySub">Every listen, remembered</div>
   </div>
+  <section id="diaryReview" hidden>
+    <details class="home-fold" id="diaryReady" open><summary></summary><div></div></details>
+    <details class="home-fold" id="diaryStarted"><summary></summary><div></div></details>
+  </section>
   <div class="seg" id="diarySeg">
     <button data-df="all" class="active">Everything</button>
     <button data-df="new">Since the Journey</button>
@@ -770,8 +793,12 @@ button{touch-action:manipulation;}
   <!-- Public suggestion form -->
   <div style="background:rgba(8,15,26,0.92);border:1px solid rgba(91,155,248,0.18);border-radius:18px;padding:16px 16px 14px;box-shadow:0 6px 32px rgba(0,0,0,0.5);">
     <div style="font-size:10px;font-weight:700;color:var(--sky);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;opacity:0.75;">Suggest an Album</div>
+    <div id="suggestSources" role="group" aria-label="Album search service" hidden>
+      <button data-service="spotify">Spotify</button>
+      <button data-service="apple">Apple Music</button>
+    </div>
     <div style="position:relative;">
-      <input type="text" id="suggestSearch" placeholder="Search artist or album..." autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.05);border:1px solid rgba(91,155,248,0.2);border-radius:10px;padding:10px 13px;color:var(--text);font-size:16px;outline:none;">
+      <input type="text" aria-label="Search artist or album" id="suggestSearch" placeholder="Search artist or album..." autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.05);border:1px solid rgba(91,155,248,0.2);border-radius:10px;padding:10px 13px;color:var(--text);font-size:16px;outline:none;">
       <div id="suggestResults" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface2);border:1px solid var(--border-mid);border-radius:10px;z-index:50;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.4);"></div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;margin:11px 0;">
@@ -779,10 +806,11 @@ button{touch-action:manipulation;}
       <span style="font-size:10px;color:var(--dim);font-weight:600;">or</span>
       <div style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></div>
     </div>
-    <button id="suggestRandomBtn" style="width:100%;background:rgba(200,110,105,0.08);border:1px solid rgba(200,110,105,0.2);border-radius:10px;padding:10px 13px;color:#c98480;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;">&#127922; Random from Apple Music</button>
+    <button id="suggestRandomBtn" style="width:100%;background:rgba(200,110,105,0.08);border:1px solid rgba(200,110,105,0.2);border-radius:10px;padding:10px 13px;color:#c98480;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;">&#127922; Surprise me</button>
+    <div id="suggestStatus" role="status" class="playStatus"></div>
     <div id="suggestSelected" style="display:none;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(91,155,248,0.12);"></div>
     <div id="suggestEmbedWrap" style="display:none;margin-top:10px;border-radius:12px;overflow:hidden;">
-      <iframe id="suggestEmbedFrame" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;border-radius:12px;display:block;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src=""></iframe>
+      <iframe title="Album preview" id="suggestEmbedFrame" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;border-radius:12px;display:block;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src=""></iframe>
     </div>
     <button id="suggestSubmitBtn" disabled style="width:100%;margin-top:12px;background:var(--sky);border:none;border-radius:10px;padding:11px;color:#000;font-size:13px;font-weight:700;cursor:pointer;opacity:0.35;letter-spacing:0.02em;">Suggest Album</button>
   </div>
@@ -1736,6 +1764,7 @@ function withOwner(fn) {
   else askPin(fn);
 }
 function updateOwnerUi() {
+  refreshSuggestionSource();
   schedulePlayer(0);
   document.getElementById('ownerDot').style.display = isOwner() ? 'block' : 'none';
   renderSpotifySetup();
@@ -2162,7 +2191,7 @@ window.spHandleRedirect = function(cb) {
 };
 
 window.spDisconnect = function() {
-  ['sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
+  ['diary_recent', 'sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
   clearHomeSpotify();
   toast('Spotify disconnected');
 };
@@ -2222,7 +2251,7 @@ function fullAlbum(a) {
     !/(?:^|\s[-–—:]?\s*|[([])(?:E\.?P\.?|Single)[)\]]?$/i.test(a.name || '');
 }
 
-function inferListens(recentItems, nowPlayingAlbumId) {
+function inferListens(recentItems, nowPlayingAlbumId, includeStarted) {
   var groups = {};
   (recentItems || []).forEach(function(item) {
     var tr = item.track;
@@ -2239,14 +2268,14 @@ function inferListens(recentItems, nowPlayingAlbumId) {
         plays: []
       };
     }
-    g.plays.push({tn: tr.track_number || 0, at: new Date(item.played_at)});
+    g.plays.push({tn: tr.id || (tr.disc_number || 1) + '-' + (tr.track_number || tr.name || 0), at: new Date(item.played_at)});
   });
 
   var pending = getPending();
   var out = [];
   Object.keys(groups).forEach(function(id) {
     var g = groups[id];
-    if (id === nowPlayingAlbumId) return; // still in progress — don't prompt yet
+    if (id === nowPlayingAlbumId && !includeStarted) return;
     var distinct = {};
     g.plays.forEach(function(p) { distinct[p.tn] = true; });
     var n = Object.keys(distinct).length;
@@ -2257,7 +2286,8 @@ function inferListens(recentItems, nowPlayingAlbumId) {
     var conf = null;
     if ((pct >= 0.6 && n >= 4) || n >= 6 || (isPending && n >= 2)) conf = 'high';
     else if (n >= 3 || (pct >= 0.5 && n >= 2)) conf = 'medium';
-    if (!conf) return;
+    if (!conf && !includeStarted) return;
+    if (!conf || id === nowPlayingAlbumId) conf='started';
     g.plays.sort(function(a, b) { return a.at - b.at; });
     out.push({
       albumId: id, name: g.name, artist: g.artist, img: g.img, year: g.year,
@@ -2283,16 +2313,14 @@ window.spSync = function(force) {
   restoreSavedAlbums();
 
   spApi('/me/player/currently-playing', function(nowPlaying) {
-    var nowAlbum = (nowPlaying && nowPlaying.item && nowPlaying.item.album) ? nowPlaying.item.album.id : null;
-    var after = lsGet('sp_after', 0);
+    var nowAlbum = (nowPlaying && nowPlaying.is_playing && nowPlaying.item && nowPlaying.item.album) ? nowPlaying.item.album.id : null;
+
     var qs = '/me/player/recently-played?limit=50';
     spApi(qs, function(recent) {
       if (!isOwner() || !spConnected() || !recent || !recent.items) return;
       setRecentAlbums(recent.items, nowPlaying && nowPlaying.is_playing && nowPlaying.item);
-      if (recent.cursors && Number(recent.cursors.after) > Number(after)) lsSet('sp_after_next', recent.cursors.after);
-      handleDetections(inferListens(recent.items.filter(function(item) {
-        return !after || Date.parse(item.played_at) > Number(after);
-      }), nowAlbum));
+      // Review the full 50-track window. Each album has its own handled key.
+      reviewRecent(recent.items, nowAlbum);
     });
   });
 };
@@ -2317,13 +2345,37 @@ function mockSync() {
   plays(a, 8, 3);   // high confidence
   plays(b, 3, 26);  // medium confidence
   setRecentAlbums(items, null);
-  handleDetections(inferListens(items, null));
+  reviewRecent(items,null);
 }
 
 // ════════════════════════════════════════════════════════════
 // DETECTED-LISTEN PROMPTS
 // ════════════════════════════════════════════════════════════
 var PROMPTS = [];
+function reviewRecent(items, current){
+  var stored=MOCK_SPOTIFY ? [] : lsGet('diary_recent',[]);
+  var unique=new Map();
+  items.forEach(function(item){
+    var track=item.track, a=track && track.album;
+    if (!fullAlbum(a) || !a.id || !Number.isFinite(Date.parse(item.played_at))) return;
+    var key=track.id || [track.disc_number,track.track_number,track.name].join('-');
+    var previous=unique.get(a.id+'|'+key);
+    if(previous && Date.parse(previous.played_at)>=Date.parse(item.played_at))return;
+    unique.set(a.id+'|'+key,{played_at:item.played_at,track:{id:key,album:{
+      id:a.id,name:a.name,album_type:'album',artists:(a.artists||[]).slice(0,1).map(function(x){return {name:x.name};}),
+      images:(a.images||[]).slice(0,1),release_date:a.release_date,total_tracks:a.total_tracks
+    }}});
+  });
+  stored.forEach(function(item){
+    var key=item.track.album.id+'|'+item.track.id;
+    if(!unique.has(key) || Date.parse(item.played_at)>Date.parse(unique.get(key).played_at))unique.set(key,item);
+  });
+  var recent=Array.from(unique.values()).filter(function(item){
+    return Date.now()-Date.parse(item.played_at)<14*864e5;
+  }).sort(function(a,b){return Date.parse(b.played_at)-Date.parse(a.played_at);}).slice(0,500);
+  if(!MOCK_SPOTIFY)lsSet('diary_recent',recent);
+  handleDetections(inferListens(recent,current,true));
+}
 
 function promptKeyOf(det) {
   var day = det.lastAt.toISOString().substring(0, 10);
@@ -2348,10 +2400,10 @@ function hasReachedRatingLimit(rec) {
 }
 
 function handleDetections(dets) {
-  var handled = getHandled();
+  var handled = getHandled(), ignored=lsGet('reviewIgnored',{});
   PROMPTS = [];
   dets.forEach(function(det) {
-    if (PROMPTS.length >= 3) return;
+    if (ignored[det.albumId]) return;
     var pk = promptKeyOf(det);
     if (handled[pk]) return;
     var rec = CAT_BY_ID[det.albumId] || CAT_BY_KEY['nm:' + norm(det.artist) + '|' + norm(det.name)];
@@ -2368,9 +2420,22 @@ function handleDetections(dets) {
 }
 
 function renderPrompts() {
-  var area = document.getElementById('promptArea');
+  var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
+  var started=PROMPTS.filter(function(p){return p.det.conf==='started';});
+  document.getElementById('diaryReview').hidden=!isOwner() || !PROMPTS.length;
+  renderPromptCards(document.getElementById('promptArea'),ready.slice(0,3),false);
+  function group(id,title,items){
+    var fold=document.getElementById(id);
+    fold.hidden=!items.length;
+    fold.querySelector('summary').textContent=title+' · '+items.length;
+    renderPromptCards(fold.lastElementChild,items,true);
+  }
+  group('diaryReady','Recent listens to rate',ready);
+  group('diaryStarted','Started',started);
+}
+function renderPromptCards(area,items,diary) {
   area.innerHTML = '';
-  PROMPTS.forEach(function(p) {
+  items.forEach(function(p) {
     var det = p.det, rec = p.rec;
     var name = rec ? rec.al : det.name;
     var artist = rec ? rec.ar : det.artist;
@@ -2380,6 +2445,10 @@ function renderPrompts() {
       ? 'You listened to <strong>' + esc(name) + '</strong>. How did it land?'
       : 'Were you listening to <strong>' + esc(name) + '</strong>?';
     var srcBits = det.n + ' track' + (det.n === 1 ? '' : 's') + (det.total ? ' of ' + det.total : '') + ' · via Spotify';
+    if(diary){
+      q='<strong>'+esc(name)+'</strong>';
+      srcBits=srcBits.replace('via Spotify',fmtDate(det.lastAt));
+    }
     if (prev != null) srcBits += ' · previously ' + prev;
 
     var card = document.createElement('div');
@@ -2397,30 +2466,42 @@ function renderPrompts() {
     var rate = document.createElement('button');
     rate.className = 'chip';
     rate.textContent = prev != null ? 'Rate this listen · starts at ' + prev : 'Rate this listen';
-    rate.addEventListener('click', function() { reactToPrompt(p, '', card); });
+    rate.addEventListener('click', function() { reactToPrompt(p, ''); });
     chipsEl.appendChild(rate);
-    if (det.conf !== 'high') {
+    if (diary) {
+      var ignore=document.createElement('button');
+      ignore.className='chip';
+      ignore.textContent='Not interested';
+      ignore.onclick=function(){
+        var ignored=lsGet('reviewIgnored',{});
+        ignored[det.albumId]=true;
+        lsSet('reviewIgnored',ignored);
+        dismissRecommendedAlbum({ar:det.artist,al:det.name});
+        dismissPrompt(p);
+        renderHomeRows();
+        toast('Hidden from future reviews and recommendations');
+      };
+      chipsEl.appendChild(ignore);
+    } else if (det.conf !== 'high') {
       var no = document.createElement('button');
       no.className = 'chip';
       no.style.opacity = '0.65';
       no.textContent = 'No, not really';
-      no.addEventListener('click', function() { dismissPrompt(p, card); });
+      no.addEventListener('click', function() { dismissPrompt(p); });
       chipsEl.appendChild(no);
     }
-    card.querySelector('.prompt-dismiss').addEventListener('click', function() { dismissPrompt(p, card); });
+    card.querySelector('.prompt-dismiss').addEventListener('click', function() { dismissPrompt(p); });
     area.appendChild(card);
   });
 }
 
-function dismissPrompt(p, card) {
+function dismissPrompt(p) {
   markHandled(p.pk);
-  card.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
-  card.style.opacity = '0'; card.style.transform = 'translateY(-8px)';
-  setTimeout(function() { card.remove(); }, 260);
-  PROMPTS = PROMPTS.filter(function(x) { return x !== p; });
+  PROMPTS = PROMPTS.filter(function(x){return x.pk!==p.pk;});
+  renderPrompts();
 }
 
-function reactToPrompt(p, rx, card) {
+function reactToPrompt(p, rx) {
   var det = p.det, rec = p.rec;
   var prev = rec ? prevScoreBefore(rec, det.lastAt) : null;
   openReactionSheet({
@@ -2429,33 +2510,14 @@ function reactToPrompt(p, rx, card) {
     albumId: det.albumId,
     artist: rec ? rec.ar : det.artist,
     album: rec ? rec.al : det.name,
+    img: (rec && rec.im) || det.img,
     artUrl: (rec && rec.im) || det.img,
     year: (rec && rec.yr) || det.year,
     reaction: rx,
     prevScore: prev,
     source: 'spotify',
-    confidence: det.conf,
-    onSaved: function(ts) {
-      markHandled(p.pk);
-      // advance the recently-played cursor once a scored detection is saved
-      var next = lsGet('sp_after_next', 0);
-      if (next) lsSet('sp_after', next);
-      showPromptDone(card, p, rx, ts);
-    }
+    confidence: det.conf
   });
-}
-
-function showPromptDone(card, p, rx, ts) {
-  card.innerHTML =
-    '<div class="prompt-done">' +
-      '<span style="color:var(--green);font-weight:800;">&#10003; Scored</span>' +
-      '<span style="color:var(--muted);font-size:11px;">logged to your diary</span>' +
-    '</div>';
-  setTimeout(function() {
-    card.style.transition = 'opacity 0.4s ease';
-    card.style.opacity = '0';
-    setTimeout(function() { card.remove(); }, 420);
-  }, 6000);
 }
 
 // ════════════════════════════════════════════════════════════
@@ -2508,6 +2570,12 @@ window.logListen = function(args, cb) {
           rec.srcs = rec.srcs.filter(function(src){return src !== 'discover';});
         }
       }
+      PROMPTS=PROMPTS.filter(function(p){
+        if(p.det.albumId!==args.albumId && p.rec!==rec)return true;
+        markHandled(p.pk);
+        return false;
+      });
+      renderPrompts();
       gridRendered = false;
       refreshQueue();
       renderGreeting();
@@ -2823,6 +2891,9 @@ function hasPostJourneyListen(rec) {
   return rec.events.some(function(e) { return e.type !== 'journey'; });
 }
 
+function isThrowback(rec) {
+  return rec.srcs.includes('past') && !rec.events.length;
+}
 function buildShelves() {
   var shelves = [];
   // Forgotten favorites
@@ -2856,9 +2927,7 @@ function buildShelves() {
   });
 
   // Throwbacks: heard before Album Journey, but never rated or logged here
-  var never = CAT.filter(function(r) {
-    return r.srcs.indexOf('past') !== -1 && r.events.length === 0;
-  });
+  var never = CAT.filter(isThrowback);
   shelves.push({
     id: 'never', title: 'Throwbacks',
     why: 'Albums you heard before Album Journey but never rated here.',
@@ -2940,6 +3009,7 @@ var recentMode = lsGet('recentMode','unrated') === 'all' ? 'all' : 'unrated';
 var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
+  refreshSuggestionSource();
   albumMatches.clear();
   resetPlayer();
   syncedTrack = null;
@@ -3070,13 +3140,14 @@ function drawHomeRows() {
     return shelf ? shelf.items.slice(0,20).map(function(r){ return {rec:r, why:shelf.reason(r)}; }) : [];
   }
   var hasSpotifyHistory = spotify && recentAlbums.length > 0;
+  var ignoredReviews=lsGet('reviewIgnored',{});
   // Match scores before applying the ten-cover display limit.
   var recent = hasSpotifyHistory ? recentAlbums.map(function(pick) {
     var a = pick.rec;
     var known = CAT_BY_ID[a.id] || CAT_BY_KEY[recKey('', a.ar, a.al)];
     return {rec:known || a, why:pick.why};
   }).filter(function(pick) {
-    return recentMode === 'all' || prevScoreOf(pick.rec) == null;
+    return recentMode === 'all' || (!ignoredReviews[pick.rec.id] && prevScoreOf(pick.rec) == null);
   }) : history.slice(0,8).map(function(r) {
     return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
   });
@@ -3820,7 +3891,11 @@ function bindSpotifyLink(link, rec) {
   setSpotifyDestination(link, rec, rec && spotifyAlbumId(rec));
   if (!rec || link.id === 'crateListen') return;
   resolveAlbum(rec,function(id){
-    if (link.boundRecord === rec) setSpotifyDestination(link, rec, id);
+    if (link.boundRecord !== rec) return;
+    setSpotifyDestination(link, rec, id);
+    if (link.id === 'qvListen' && !rec.id && rec.am) {
+      controlButton('qv',Object.assign({},rec,{id:id}));
+    }
   });
 }
 function setSpotifyDestination(link, rec, id) {
@@ -4177,6 +4252,7 @@ function makeQCard(a, badgeScore) {
 }
 
 function renderDiscoverPage() {
+  refreshSuggestionSource();
   // Pending suggestions
   var section = document.getElementById('suggestionsSection');
   var list = document.getElementById('suggestList');
@@ -4231,7 +4307,8 @@ function renderDiscoverPage() {
   renderQueue();
 }
 
-// ── Public suggestion form (iTunes search — ported) ──
+// Public suggestions use Apple Music without sign-in.
+var refreshSuggestionSource;
 (function() {
   var searchEl = document.getElementById('suggestSearch');
   var resultsEl = document.getElementById('suggestResults');
@@ -4241,13 +4318,13 @@ function renderDiscoverPage() {
   var timer = null;
   var picked = null;
 
-  function showSuggestEmbed(amUrl) {
+  function showSuggestEmbed(record) {
     var wrap = document.getElementById('suggestEmbedWrap');
     var frame = document.getElementById('suggestEmbedFrame');
-    if (amUrl) {
-      frame.src = amUrl.replace('https://music.apple.com/', 'https://embed.music.apple.com/');
+    if (record && (record.id || record.amUrl)) {
+      frame.src = record.id ? 'https://open.spotify.com/embed/album/'+record.id : record.amUrl.replace('https://music.apple.com/', 'https://embed.music.apple.com/');
       wrap.style.display = 'block';
-    } else { frame.src = ''; wrap.style.display = 'none'; }
+    } else { frame.removeAttribute('src'); wrap.style.display = 'none'; }
   }
   function setSubmitEnabled(on) {
     submitEl.disabled = !on;
@@ -4255,9 +4332,9 @@ function renderDiscoverPage() {
     submitEl.style.cursor = on ? 'pointer' : 'default';
   }
   function pick(r) {
-    var art = (r.artworkUrl100 || '').replace('100x100bb', '300x300bb');
-    var year = (r.releaseDate || '').substring(0, 4);
-    picked = {artist: r.artistName || '', album: r.collectionName || '', artUrl: art, year: year, amUrl: r.collectionViewUrl || ''};
+    cancel();
+    picked = r;
+    var art = r.artUrl;
     resultsEl.style.display = 'none';
     searchEl.value = '';
     selectedEl.style.display = 'flex';
@@ -4271,87 +4348,143 @@ function renderDiscoverPage() {
     document.getElementById('suggestClear').addEventListener('click', function() {
       picked = null; selectedEl.style.display = 'none'; setSubmitEnabled(false); showSuggestEmbed(null);
     });
+    if (r.id && isOwner()) {
+      var details = document.createElement('button');
+      details.className='sec-action';
+      details.textContent='Details';
+      details.onclick=function(){
+        openQuickView(CAT_BY_ID[r.id] || spotifyAlbumRec(r.raw),{source:'search'});
+      };
+      selectedEl.insertBefore(details,selectedEl.lastChild);
+    }
+    submitEl.textContent='Suggest Album';
     setSubmitEnabled(true);
-    showSuggestEmbed(picked.amUrl);
+    showSuggestEmbed(picked);
   }
 
-  searchEl.addEventListener('input', function() {
-    var q = this.value.trim();
+  var sources=document.getElementById('suggestSources');
+  var status=document.getElementById('suggestStatus');
+  var randomBtn=document.getElementById('suggestRandomBtn');
+  var service, generation=0;
+  function cancel(){
+    generation++;
     clearTimeout(timer);
-    if (q.length < 2) { resultsEl.style.display = 'none'; return; }
-    timer = setTimeout(function() {
-      fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(q) + '&entity=album&limit=7')
-        .then(function(r) { return r.json(); })
-        .then(function(data) {
-          resultsEl.innerHTML = '';
-          if (!data.results || !data.results.length) {
-            resultsEl.innerHTML = '<div style="padding:10px 12px;font-size:11px;color:var(--muted);">No results found</div>';
-            resultsEl.style.display = 'block'; return;
-          }
-          data.results.forEach(function(r) {
-            var year = (r.releaseDate || '').substring(0, 4);
-            var item = document.createElement('div');
-            item.style.cssText = 'display:flex;align-items:center;gap:9px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);';
-            item.innerHTML =
-              '<img src="' + esc(r.artworkUrl100 || '') + '" style="width:38px;height:38px;border-radius:5px;object-fit:cover;flex-shrink:0;">' +
-              '<div style="min-width:0;">' +
-                '<div style="font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(r.collectionName || '') + '</div>' +
-                '<div style="font-size:10px;color:var(--muted);">' + esc(r.artistName || '') + (year ? ' · ' + year : '') + '</div>' +
-              '</div>';
-            item.addEventListener('mouseover', function() { this.style.background = 'rgba(91,155,248,0.07)'; });
-            item.addEventListener('mouseout', function() { this.style.background = ''; });
-            item.addEventListener('click', function() { pick(r); });
-            resultsEl.appendChild(item);
-          });
-          resultsEl.style.display = 'block';
-        })
-        .catch(function() {
-          resultsEl.innerHTML = '<div style="padding:10px 12px;font-size:11px;color:var(--red);">Search unavailable</div>';
-          resultsEl.style.display = 'block';
+    resultsEl.style.display='none';
+    randomBtn.disabled=false;
+    randomBtn.textContent='🎲 Surprise me';
+    status.textContent='';
+  }
+  function selectService(next){
+    if(service===next)return;
+    cancel();
+    service=next;
+    sources.querySelectorAll('button').forEach(function(btn){
+      btn.setAttribute('aria-pressed',btn.dataset.service===next);
+    });
+    if(picked)document.getElementById('suggestClear').click();
+    submitEl.textContent='Suggest Album';
+    if(searchEl.value.trim())search();
+  }
+  refreshSuggestionSource=function(){
+    var connected=isOwner() && spConnected();
+    var wasHidden=sources.hidden;
+    sources.hidden=!connected;
+    if(!connected)selectService('apple');
+    else if(wasHidden || !service)selectService(lsGet('suggestService','spotify')==='apple'?'apple':'spotify');
+  };
+  sources.onclick=function(e){
+    var next=e.target.dataset.service;
+    if(!next)return;
+    lsSet('suggestService',next);
+    selectService(next);
+  };
+  function lookup(term,random){
+    if(service==='spotify'){
+      return new Promise(function(resolve,reject){
+        spApi('/search?type=album&limit=10&q='+encodeURIComponent(term),function(data){
+          if(!data || !data.albums || !isOwner() || !spConnected())return reject();
+          resolve(data.albums.items.filter(fullAlbum).map(function(a){
+            var rec=spotifyAlbumRec(a);
+            return {id:a.id,artist:rec.ar,album:rec.al,year:rec.yr,artUrl:rec.im,raw:a};
+          }));
         });
-    }, 320);
-  });
-
-  document.addEventListener('click', function(e) {
-    if (!searchEl.contains(e.target) && !resultsEl.contains(e.target)) resultsEl.style.display = 'none';
-  });
-
-  var randomBtn = document.getElementById('suggestRandomBtn');
-  randomBtn.addEventListener('click', function() {
-    var letters = 'abcdefghijklmnopqrstuvwxyz';
-    var term = letters[Math.floor(Math.random() * letters.length)];
-    randomBtn.textContent = 'Finding something...';
-    randomBtn.disabled = true;
-    fetch('https://itunes.apple.com/search?term=' + encodeURIComponent(term) + '&entity=album&limit=50')
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        randomBtn.innerHTML = '&#127922; Random from Apple Music';
-        randomBtn.disabled = false;
-        if (!data.results || !data.results.length) return;
-        pick(data.results[Math.floor(Math.random() * data.results.length)]);
-      })
-      .catch(function() {
-        randomBtn.innerHTML = '&#127922; Random from Apple Music';
-        randomBtn.disabled = false;
       });
+    }
+    return fetch('https://itunes.apple.com/search?term='+encodeURIComponent(term)+'&entity=album&limit='+(random?50:7))
+      .then(function(res){if(!res.ok)throw Error();return res.json();})
+      .then(function(data){return data.results.map(function(a){
+        return {artist:a.artistName,album:a.collectionName,artUrl:(a.artworkUrl100||'').replace('100x100bb','300x300bb'),
+          year:(a.releaseDate||'').slice(0,4),amUrl:a.collectionViewUrl,tracks:a.trackCount};
+      });});
+  }
+  async function load(term,random){
+    var current=generation;
+    try {
+      var records=await lookup(term,random);
+      if(current!==generation)return;
+      if(random){
+        records=records.filter(function(r){
+          var rec={id:r.id,ar:r.artist,al:r.album};
+          return (r.id || (r.tracks>1 && fullAlbum({album_type:'album',name:r.album}))) &&
+            !excludedRelease(r.album) && !albumIsKnown(rec) && !albumIsSaved(r.raw || {name:r.album,artists:[{name:r.artist}]}) && !albumIsDismissed(rec);
+        });
+        if(records.length)pick(records[Math.floor(Math.random()*records.length)]);
+        else status.textContent='No fresh albums this time. Try again.';
+        return;
+      }
+      resultsEl.replaceChildren();
+      if(!records.length){status.textContent='No albums found.';return;}
+      records.forEach(function(r){
+        var item=document.createElement('button');
+        item.style.cssText='display:flex;align-items:center;gap:9px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);';
+        item.innerHTML='<img alt="" src="'+esc(r.artUrl)+'" style="width:38px;height:38px;border-radius:5px">'+
+          '<span style="color:var(--text);font-size:13px">'+esc(r.album)+'<br><small style="color:var(--muted)">'+esc(r.artist)+' · '+esc(r.year)+'</small></span>';
+        item.onclick=function(){pick(r);};
+        resultsEl.appendChild(item);
+      });
+      resultsEl.style.display='block';
+    } catch(e) {
+      if(current===generation)status.textContent=service==='spotify'?'Spotify search is unavailable. Try Apple Music.':'Apple Music search is unavailable. Try again.';
+    } finally {
+      if(current===generation){randomBtn.disabled=false;randomBtn.textContent='🎲 Surprise me';}
+    }
+  }
+  function search(){
+    cancel();
+    var q=searchEl.value.trim();
+    if(q.length>=2)timer=setTimeout(function(){load(q,false);},320);
+  }
+  searchEl.oninput=search;
+  document.addEventListener('click',function(e){
+    if(!searchEl.contains(e.target) && !resultsEl.contains(e.target) && !sources.contains(e.target))
+      resultsEl.style.display='none';
   });
+  randomBtn.onclick=function(){
+    cancel();
+    randomBtn.disabled=true;
+    randomBtn.textContent='Finding an album…';
+    var terms=['love','sky','light','blue','night','dream','heart','time','ocean','gold','fire','home'];
+    load(terms[Math.floor(Math.random()*terms.length)],true);
+  };
 
   submitEl.addEventListener('click', function() {
     if (!picked) return;
     var btn = this;
+    var submitted = picked;
     btn.disabled = true; btn.style.opacity = '0.5'; btn.textContent = 'Sending...';
     apiPost({
       action: 'suggest',
       artist: picked.artist, album: picked.album,
       artUrl: picked.artUrl, year: picked.year,
-      spotifyUrl: '', amUrl: picked.amUrl || '', notes: ''
+      spotifyUrl: picked.id ? 'https://open.spotify.com/album/'+picked.id : '', amUrl: picked.amUrl || '', notes: ''
     }, function(res) {
+      if (submitted !== picked) return;
       if (res.ok) {
         selectedEl.style.display = 'none';
         showSuggestEmbed(null);
         picked = null; setSubmitEnabled(false);
         btn.style.opacity = '1'; btn.textContent = 'Suggested — thanks!';
-        setTimeout(function() { btn.textContent = 'Suggest Album'; }, 3000);
+        setTimeout(function() { if (!picked) btn.textContent = 'Suggest Album'; }, 3000);
       } else {
         btn.style.opacity = '1'; btn.disabled = false;
         btn.textContent = 'Failed — try again';
@@ -5005,7 +5138,7 @@ var mode = 'Mix', modes = {
   'Favorites':function(r){return prevScoreOf(r)>=90;},
   'Unrated':function(r){return prevScoreOf(r)==null;},
   'Second chance':function(r){return prevScoreOf(r)!=null && prevScoreOf(r)<84;},
-  'Time machine':function(r){return Number(r.yr)>0 && Number(r.yr)<1990;}
+  'Throwbacks':isThrowback
 };
 function deskEl(id){return document.getElementById(id);}
 
@@ -5214,6 +5347,7 @@ function initDesk(){
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
     button.textContent=name;button.setAttribute('aria-pressed',mode===name);
+    if(name==='Throwbacks')button.title='Albums heard before Album Journey and not yet logged here';
     button.onclick=function(){
       mode=name;
       deskEl('modes').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===button);});
@@ -5235,6 +5369,8 @@ document.addEventListener('DOMContentLoaded', function() {
       renderShelves();
       renderTonight();
       updateOwnerUi();
+      if (isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('diary_recent',[]).length)
+        reviewRecent([],syncedTrack && syncedTrack.rec.id);
       if (!refresh) spSync(true);
       if (document.getElementById('page-diary').classList.contains('active')) renderDiary();
       if (document.getElementById('page-library').classList.contains('active')) renderLibrary();
