@@ -180,6 +180,8 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #homeRows .cover{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;}
 #homeRows .shelf-head{cursor:default;margin-bottom:7px;}
 #homeRecent .shelf-head{flex-wrap:wrap;}
+#homeRecent .recent-tools{display:flex;align-items:center;gap:12px;margin-left:auto;}
+#homeRecent .recent-tools .sec-action{margin-left:0;}
 #recentFilter{background:var(--surface);border:1px solid var(--border-mid);color:var(--pale);border-radius:9px;font-size:12px;padding:6px;}
 #homeRows .sec-action{margin-left:auto;}
 .try-card{display:flex;gap:13px;align-items:center;background:linear-gradient(145deg,rgba(167,139,250,0.13),rgba(20,31,46,0.96));border:1px solid rgba(167,139,250,0.3);border-radius:16px;padding:12px;min-height:112px;}
@@ -2419,9 +2421,13 @@ function handleDetections(dets) {
   renderPrompts();
 }
 
+function startedPrompts(){
+  return PROMPTS.filter(function(p){return p.det.conf==='started';});
+}
 function renderPrompts() {
+  if(recentMode==='started')renderHomeRows();
   var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
-  var started=PROMPTS.filter(function(p){return p.det.conf==='started';});
+  var started=startedPrompts();
   document.getElementById('diaryReview').hidden=!isOwner() || !PROMPTS.length;
   renderPromptCards(document.getElementById('promptArea'),ready.slice(0,3),false);
   function group(id,title,items){
@@ -3005,7 +3011,8 @@ var CURRENT_SHELVES = [];
 var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 
 var recentArtist = null, recentArtistPick = null;
-var recentMode = lsGet('recentMode','unrated') === 'all' ? 'all' : 'unrated';
+var recentMode = lsGet('recentMode','unrated');
+if (!['all','started','unrated'].includes(recentMode)) recentMode='unrated';
 var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
@@ -3135,7 +3142,8 @@ function drawHomeRows() {
   }
   var history = CAT.filter(function(r) { return r.lastListen; })
     .sort(function(a,b) { return b.lastListen - a.lastListen; });
-  var hasSpotifyHistory = spotify && recentAlbums.length > 0;
+  var started = spotify ? startedPrompts() : [];
+  var hasSpotifyHistory = spotify && (recentAlbums.length > 0 || started.length > 0);
   var ignoredReviews=lsGet('reviewIgnored',{});
   // Match scores before applying the ten-cover display limit.
   var plays = hasSpotifyHistory ? recentAlbums.map(function(pick) {
@@ -3148,6 +3156,14 @@ function drawHomeRows() {
   }) : history.slice(0,8).map(function(r) {
     return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
   });
+  if (hasSpotifyHistory && recentMode==='started') {
+    recent = started.map(function(p){
+      var d=p.det;
+      var rec=p.rec || spotifyAlbumRec({id:d.albumId,name:d.name,artists:[{name:d.artist}],
+        images:[{url:d.img}],release_date:d.year,total_tracks:d.total});
+      return {rec:rec,why:'Started · '+d.n+(d.total?' of '+d.total:'')+' tracks played'};
+    });
+  }
   var queued = queueAlbums();
   if (wide.matches) drawPanel(queued);
   row('homeQueue', 'Up next · ' + queued.length, queued.map(function(item){
@@ -3165,7 +3181,7 @@ function drawHomeRows() {
     var filter = document.createElement('select');
     filter.id = 'recentFilter';
     filter.setAttribute('aria-label','Filter recent Spotify albums');
-    filter.innerHTML = '<option value="unrated">Unrated</option><option value="all">All</option>';
+    filter.innerHTML = '<option value="unrated">Unrated</option><option value="started">Started</option><option value="all">All</option>';
     filter.value = recentMode;
     filter.onchange = function() {
       recentMode = filter.value;
@@ -3174,10 +3190,17 @@ function drawHomeRows() {
       drawHomeRows();
       document.getElementById('recentFilter').focus({preventScroll:true});
     };
-    section.firstChild.insertBefore(filter, section.firstChild.lastChild);
+    var tools=document.createElement('div');
+    tools.className='recent-tools';
+    tools.append(filter,section.querySelector('.sec-action'));
+    section.firstChild.appendChild(tools);
     if (!recent.length) {
       section.hidden = false;
-      section.lastChild.innerHTML = '<span class="page-sub">No unrated albums in your recent Spotify plays.</span>';
+      var emptyText=document.createElement('span');
+      emptyText.className='page-sub';
+      emptyText.textContent=recentMode==='started'?'No albums in Started right now.':
+        recentMode==='all'?'No recent Spotify plays.':'No unrated albums in your recent Spotify plays.';
+      section.lastChild.replaceChildren(emptyText);
     }
   }
   // The rating filter and queue must not change Spotify playback order.
