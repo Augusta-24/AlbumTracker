@@ -3135,19 +3135,16 @@ function drawHomeRows() {
   }
   var history = CAT.filter(function(r) { return r.lastListen; })
     .sort(function(a,b) { return b.lastListen - a.lastListen; });
-  function fromShelf(id) {
-    var shelf = CURRENT_SHELVES.find(function(s) { return s.id === id; });
-    return shelf ? shelf.items.slice(0,20).map(function(r){ return {rec:r, why:shelf.reason(r)}; }) : [];
-  }
   var hasSpotifyHistory = spotify && recentAlbums.length > 0;
   var ignoredReviews=lsGet('reviewIgnored',{});
   // Match scores before applying the ten-cover display limit.
-  var recent = hasSpotifyHistory ? recentAlbums.map(function(pick) {
+  var plays = hasSpotifyHistory ? recentAlbums.map(function(pick) {
     var a = pick.rec;
     var known = CAT_BY_ID[a.id] || CAT_BY_KEY[recKey('', a.ar, a.al)];
-    return {rec:known || a, why:pick.why};
-  }).filter(function(pick) {
-    return recentMode === 'all' || (!ignoredReviews[pick.rec.id] && prevScoreOf(pick.rec) == null);
+    return {rec:known || a, why:pick.why, spotifyId:a.id};
+  }) : [];
+  var recent = hasSpotifyHistory ? plays.filter(function(pick) {
+    return recentMode === 'all' || (!ignoredReviews[pick.spotifyId] && prevScoreOf(pick.rec) == null);
   }) : history.slice(0,8).map(function(r) {
     return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
   });
@@ -3183,9 +3180,17 @@ function drawHomeRows() {
       section.lastChild.innerHTML = '<span class="page-sub">No unrated albums in your recent Spotify plays.</span>';
     }
   }
+  // The rating filter and queue must not change Spotify playback order.
+  var current = canControl() && wide.matches ? liveTrack : syncedTrack;
+  var playingId = current && current.playing !== false && current.rec.id;
+  var replay = plays.filter(function(pick){
+    return pick.spotifyId !== playingId && !ignoredReviews[pick.spotifyId];
+  });
+  used.clear();
+  row('homeReturn', 'Jump back in', replay);
+  plays.forEach(function(pick){used.add(pick.rec.key);});
   getSaved().forEach(function(key){used.add(key);});
   quickKeys.forEach(function(key) { used.add(key); });
-  row('homeReturn', 'Jump back in', [].concat(fromShelf('forgotten').slice(0,5), fromShelf('another'), fromShelf('never')));
   var picks = spotify ? Object.values(homePicks) : [];
   if (spotify && homePicks.recSessions) {
     picks = [homePicks.recSessions].concat(picks.filter(function(p){return p !== homePicks.recSessions;}));
@@ -5223,11 +5228,16 @@ async function playerRequest(action,body,rec){
     }
     var data=res.status===204?null:await res.json();
     if(!valid())return;
+    var previousAlbum = liveTrack && liveTrack.rec.id;
     var item=data && data.item;
     liveTrack=item && item.album && item.album.id && item.duration_ms ? {
       rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
       playing:data.is_playing,duration:item.duration_ms,progress:data.progress_ms||0,at:Date.now()
     }:null;
+    if(previousAlbum !== (liveTrack && liveTrack.rec.id)){
+      renderHomeRows();
+      if(previousAlbum)spSync();
+    }
     if(liveTrack && liveTrack.playing)delay=Math.max(2000,Math.min(15000,liveTrack.duration-liveTrack.progress+750));
     playerMessage(!data?playbackHint:'');
     drawPanel(queueAlbums(),true);
