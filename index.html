@@ -316,6 +316,14 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 @media (hover:hover) and (pointer:fine){
   .desktopSpotify[href]{display:block;text-align:center;font-size:12px;padding:10px 0}
 }
+.directPlay{background:var(--spotify);color:#07160e;font-size:14px;font-weight:700;border:0;border-radius:14px;cursor:pointer;width:100%;padding:13px;margin-top:14px}
+.playStatus{font-size:12px;color:var(--pale);margin-top:8px;overflow-wrap:anywhere}
+.playStatus:empty{display:none}
+#transport{margin-top:16px}
+#transport>div{display:flex;justify-content:space-between;gap:6px;color:var(--pale);font-size:12px}
+#transport button{flex:1;border-radius:18px;background:#ffffff10;color:white;padding:10px 4px;border:0}
+#songProgress{width:100%;height:7px;accent-color:var(--spotify);margin:8px 0 12px}
+#deckPlay:not([hidden]) ~ #deckListen,#qvPlay:not([hidden]) ~ .qv-primary #qvListen{background:#ffffff10;color:var(--pale)}
 #qvListen{background:var(--spotify);}
 #qvLogChips{padding:0;display:block;}
 #qvLog .rd-save{background:#edf3ff;}
@@ -1132,6 +1140,8 @@ button{touch-action:manipulation;}
         <div id="qvScore" hidden></div>
       </div>
       <div class="qv-why" id="qvWhy" style="display:none;"></div>
+      <button class="directPlay" id="qvPlay" hidden></button>
+      <div id="albumStatus" class="playStatus" role="status"></div>
       <div class="qv-primary">
         <a target="_blank" rel="noopener noreferrer" class="btn-listen" id="qvListen">
           <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M8 5v14l11-7z"/></svg>
@@ -1326,6 +1336,13 @@ button{touch-action:manipulation;}
     <div class="qv-sleeve"><div class="qv-record"><img id="deckLabel" alt=""></div><img class="qv-art" id="deckCover" alt=""></div>
     <strong id="deckTitle"></strong><small id="deckArtist"></small>
   </button>
+  <div id="transport" hidden>
+    <div><span id="deviceName"></span><span id="songTime"></span></div>
+    <progress id="songProgress" aria-label="Track progress"></progress>
+    <div><button id="prevSong">Previous</button><button id="togglePlay">Pause</button><button id="nextSong">Next</button></div>
+  </div>
+  <button class="directPlay" id="deckPlay" hidden></button>
+  <div id="controlStatus" class="playStatus" role="status"></div>
   <a target="_blank" rel="noopener noreferrer" id="deckListen">Open in Spotify</a>
   <button id="deckPreview" class="sec-action" aria-expanded="false" aria-controls="deckEmbed" style="width:100%;margin-top:12px">Preview here</button>
   <div class="qv-embed" id="deckEmbed"></div>
@@ -1719,6 +1736,7 @@ function withOwner(fn) {
   else askPin(fn);
 }
 function updateOwnerUi() {
+  schedulePlayer(0);
   document.getElementById('ownerDot').style.display = isOwner() ? 'block' : 'none';
   renderSpotifySetup();
   renderTryNew();
@@ -2040,7 +2058,7 @@ function sha256(str) {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
 }
 
-window.spBeginAuth = function(clientId) {
+window.spBeginAuth = function(clientId, playback) {
   if (location.protocol === 'file:') {
     toast('Spotify connect needs the site served over https (not a local file)');
     return;
@@ -2057,7 +2075,7 @@ window.spBeginAuth = function(clientId) {
       '?client_id=' + encodeURIComponent(clientId) +
       '&response_type=code' +
       '&redirect_uri=' + encodeURIComponent(redirectUri()) +
-      '&scope=' + encodeURIComponent(SP_SCOPES) +
+      '&scope=' + encodeURIComponent(SP_SCOPES + (playback ? ' user-read-playback-state user-modify-playback-state' : '')) +
       '&state=' + encodeURIComponent(state) +
       '&code_challenge_method=S256' +
       '&code_challenge=' + b64url(digest);
@@ -2126,6 +2144,8 @@ window.spHandleRedirect = function(cb) {
       sessionStorage.removeItem('aj4_sp_verifier');
       history.replaceState({}, '', location.pathname + location.hash);
       storeTokens(t);
+      var scopes = (t.scope || '').split(' ');
+      lsSet('sp_controls', scopes.includes('user-read-playback-state') && scopes.includes('user-modify-playback-state'));
       lsSet('sp_scope_version', SP_SCOPE_VERSION);
       toast('Spotify connected');
       cb(true);
@@ -2142,7 +2162,7 @@ window.spHandleRedirect = function(cb) {
 };
 
 window.spDisconnect = function() {
-  ['sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_auth'].forEach(lsDel);
+  ['sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
   clearHomeSpotify();
   toast('Spotify disconnected');
 };
@@ -2740,6 +2760,7 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
     rows += '<div class="set-row"><div>Owner mode<div class="sub">Reactions save without a PIN</div></div><button class="btn-ghost" id="setForgetPin">Sign out</button></div>';
     if (spConnected()) {
       rows += '<div class="set-row"><div>Spotify<div class="sub">Connected — syncs when you open the site</div></div><button class="btn-ghost" id="setSpBtn">Disconnect</button></div>';
+      rows += '<div class="set-row"><div>Spotify Premium<div class="sub">Read playback and control your active device</div></div><button class="btn-ghost" id="setPlayback">'+(canControl()?'Disable controls':'Enable playback')+'</button></div>';
       rows += '<div class="set-row"><div>Sync now<div class="sub">Check recent listening</div></div><button class="btn-ghost" id="setSyncBtn">Sync</button></div>';
     } else {
       rows += '<div class="set-row"><div>Spotify<div class="sub">Not connected</div></div><button class="btn-ghost" id="setSpBtn">Connect</button></div>';
@@ -2749,6 +2770,15 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   }
   body.innerHTML = rows;
   body.appendChild(queueCheck());
+  var playback = document.getElementById('setPlayback');
+  if (playback) playback.onclick=function(){
+    if (!canControl()) { spBeginAuth(spCfg().cid,true); return; }
+    lsDel('sp_controls');
+    resetPlayer();
+    renderHomeRows();
+    playback.textContent='Enable playback';
+    toast('Playback controls disabled on this device');
+  };
   var forget = document.getElementById('setForgetPin');
   if (forget) forget.addEventListener('click', function() {
     OWNER.pin = null; lsDel('pin');
@@ -2911,6 +2941,7 @@ var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
   albumMatches.clear();
+  resetPlayer();
   syncedTrack = null;
   recentArtist = recentArtistPick = null;
   recentAlbums = [];
@@ -3687,6 +3718,8 @@ function openQuickView(rec, opts) {
 
   // links
   bindSpotifyLink(document.getElementById('qvListen'), rec);
+  deskEl('albumStatus').textContent='';
+  controlButton('qv',rec);
   var search = document.getElementById('spotifySearch');
   search.hidden = !spotifyAlbumId(rec) || rec.unresolved;
   search.href = spotifySearchUrl(rec);
@@ -4977,8 +5010,113 @@ var mode = 'Mix', modes = {
 function deskEl(id){return document.getElementById(id);}
 
 var syncedTrack = null;
-function drawPanel(items) {
-  var snapshot = syncedTrack && isOwner() && spConnected() ? syncedTrack : null;
+var liveTrack = null, playerTimer, playerVersion = 0, playerBusy = false, retryAt = 0;
+function canControl(){
+  return isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('sp_controls',false);
+}
+function playerMessage(message){
+  ['controlStatus','albumStatus'].forEach(function(id){deskEl(id).textContent=message;});
+}
+function controlButton(prefix,rec){
+  var btn=deskEl(prefix+'Play');
+  btn.hidden=!isOwner() || !spConnected() || MOCK_SPOTIFY || !rec || !spotifyAlbumId(rec);
+  btn.textContent=canControl()?'▶ Play album on Spotify':'Enable playback';
+  btn.onclick=function(){
+    if (!canControl()) { spBeginAuth(spCfg().cid,true); return; }
+    var id=deskEl(prefix+'Listen').albumId;
+    if(id) playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},rec);
+  };
+}
+function schedulePlayer(delay){
+  clearTimeout(playerTimer);
+  if(canControl() && wide.matches && !document.hidden)
+    playerTimer=setTimeout(function(){playerRequest('');},Math.max(delay,retryAt-Date.now()));
+}
+function progressTick(){
+  if(!liveTrack || document.hidden || !wide.matches)return;
+  var t=liveTrack;
+  var pos=Math.min(t.duration,t.progress+(t.playing?Date.now()-t.at:0));
+  deskEl('songProgress').value=pos;
+  function clock(ms){return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');}
+  deskEl('songTime').textContent=clock(pos)+' / '+clock(t.duration);
+}
+function renderTransport(){
+  var t=canControl() && liveTrack;
+  deskEl('transport').hidden=!t;
+  if(!t)return;
+  deskEl('songProgress').max=t.duration;
+  deskEl('deviceName').textContent=t.device;
+  deskEl('togglePlay').textContent=t.playing?'Pause':'Resume';
+  progressTick();
+}
+async function playerRequest(action,body,rec){
+  if(!canControl() || playerBusy)return;
+  if(Date.now()<retryAt){playerMessage('Spotify rate limit. Try again shortly.');return;}
+  clearTimeout(playerTimer);
+  var version=++playerVersion, delay=15000;
+  playerBusy=!!action;
+  var valid=function(){return version===playerVersion && canControl();};
+  try {
+    var token=await new Promise(function(resolve){ensureToken(resolve);});
+    if(!valid())return;
+    if(!token)throw Error('Reconnect Spotify in Settings.');
+    var options={method:!action?'GET':action==='next'||action==='previous'?'POST':'PUT',
+      headers:{Authorization:'Bearer '+token}};
+    if(body){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
+    var res=await fetch('https://api.spotify.com/v1/me/player'+(action?'/'+action:''),options);
+    if(!valid())return;
+    if(!res.ok){
+      var err=await res.json().catch(function(){return {};});
+      if(!valid())return;
+      var reason=err.error && (err.error.reason || err.error.message);
+      if(res.status===429)retryAt=Date.now()+1000*(Number(res.headers.get('Retry-After'))||60);
+      if(res.status===401)lsSet('sp_exp',0);
+      if(res.status===403 && /scope/i.test(reason||'')){
+        lsDel('sp_controls');
+        liveTrack=null;
+        renderHomeRows();
+        if(qvRec)controlButton('qv',qvRec);
+      }
+      delay=60000;
+      throw Error('Spotify '+res.status+' · '+(res.status===404 && (!reason || /device/i.test(reason))?
+        'Start a song on your Spotify device, then try again.':reason||res.statusText));
+    }
+    if(action){
+      if(rec)addPending(rec);
+      playerMessage(rec?'Playback requested for '+rec.al:'');
+      delay=900;
+      return;
+    }
+    var data=res.status===204?null:await res.json();
+    if(!valid())return;
+    var item=data && data.item;
+    liveTrack=item && item.album && item.album.id && item.duration_ms ? {
+      rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
+      playing:data.is_playing,duration:item.duration_ms,progress:data.progress_ms||0,at:Date.now()
+    }:null;
+    if(liveTrack && liveTrack.playing)delay=Math.max(2000,Math.min(15000,liveTrack.duration-liveTrack.progress+750));
+    playerMessage(!data?'Start a song in Spotify to activate a device.':'');
+    drawPanel(queueAlbums(),true);
+  } catch(e){
+    if(valid()){
+      playerMessage(e.message || 'Spotify connection failed');
+      if(!action){liveTrack=null;drawPanel(queueAlbums(),true);}
+    }
+  } finally {
+    if(version===playerVersion){playerBusy=false;schedulePlayer(delay);}
+  }
+}
+function resetPlayer(){
+  ++playerVersion;
+  playerBusy=false;
+  liveTrack=null;
+  playerMessage('');
+  renderTransport();
+  schedulePlayer(0);
+}
+function drawPanel(items,playerOnly) {
+  renderTransport();
+  var snapshot = canControl() ? liveTrack : syncedTrack && isOwner() && spConnected() ? syncedTrack : null;
   var rec = snapshot ? snapshot.rec : items.length ? items[0].rec : CAT_BY_KEY[quickKeys[0]];
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
@@ -4989,8 +5127,8 @@ function drawPanel(items) {
     bindSpotifyLink(listen,null);
     deskEl('deckDesktop').removeAttribute('href');
   }
-  deskEl('deckSource').textContent = snapshot ? 'Playing at last sync' : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
-  deskEl('deckInfo').textContent = snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
+  deskEl('deckSource').textContent = snapshot ? (liveTrack ? (liveTrack.playing?'Now playing':'Paused') : 'Playing at last sync') : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
+  deskEl('deckInfo').textContent = liveTrack && snapshot ? 'Spotify' : snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
   ['deckGlow','deckLabel','deckCover'].forEach(function(id){
     var img = deskEl(id);
     img.hidden = !rec || !rec.im;
@@ -5002,7 +5140,8 @@ function drawPanel(items) {
     deck.onclick = function(){ openQuickView(CAT_BY_KEY[rec.key] || rec,{source:'dashboard'}); };
     bindSpotifyLink(listen, rec);
   }
-  drawQueue(items);
+  controlButton('deck',snapshot && liveTrack ? null : rec);
+  if(!playerOnly)drawQueue(items);
 }
 function moveQueued(from,to){
   var list=getSaved();
@@ -5063,6 +5202,12 @@ function toggleDashboardPreview(){
   button.textContent = show ? 'Close preview' : 'Preview here';
 }
 function initDesk(){
+  deskEl('prevSong').onclick=function(){playerRequest('previous');};
+  deskEl('nextSong').onclick=function(){playerRequest('next');};
+  deskEl('togglePlay').onclick=function(){if(liveTrack)playerRequest(liveTrack.playing?'pause':'play');};
+  setInterval(progressTick,1000);
+  document.addEventListener('visibilitychange',function(){schedulePlayer(0);});
+  wide.addEventListener('change',function(){schedulePlayer(0);});
   deskEl('deckPreview').onclick = toggleDashboardPreview;
   deskEl('deskDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   Object.keys(modes).forEach(function(name){
