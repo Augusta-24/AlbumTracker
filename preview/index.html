@@ -621,6 +621,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
+<link rel="stylesheet" href="desk.css?v=1">
 </head>
 <body>
 <!-- Background SVG -->
@@ -653,6 +654,7 @@ button{touch-action:manipulation;}
 <!-- ══════════ LISTEN (home) ══════════ -->
 <div id="page-listen" class="page active">
   <div style="font-size:12px;color:var(--pale);margin-bottom:12px">Demo · Queue saved on this device · <a style="color:var(--sky)" href="../">Live site</a></div>
+  <div class="desk kicker" id="deskDate"></div>
   <div class="lp-top">
     <div>
       <div class="lp-greeting" id="lpGreeting">What should we <em>spin</em>?</div>
@@ -664,6 +666,7 @@ button{touch-action:manipulation;}
     </button>
   </div>
 
+  <div id="modes" class="desk modes" aria-label="Choose quick picks"></div>
   <!-- Detected listens (Spotify) -->
   <details class="home-fold" id="review"><summary>Review Spotify listens</summary><div id="promptArea"></div></details>
   <!-- Spotify connect nudge (owner, not connected) -->
@@ -1009,7 +1012,24 @@ button{touch-action:manipulation;}
 <div id="toast"></div>
 
 <!-- ══════════ NAV ══════════ -->
+<aside id="player" class="desk" aria-label="Listening panel">
+  <div class="qv-glow"><img id="deckGlow" alt=""></div>
+  <div class="deckHead">Now playing <span>Simulated</span></div>
+  <button id="albumDeck" aria-label="Open current album">
+    <div class="qv-sleeve"><div class="qv-record"><img id="deckLabel" alt=""></div><img class="qv-art" id="deckCover" alt=""></div>
+    <strong id="deckTitle"></strong><small id="deckArtist"></small>
+  </button>
+  <div id="timeline"><div></div></div>
+  <div class="timeLine"><span id="elapsed"></span><span id="duration"></span></div>
+  <button id="trackList" aria-expanded="false" aria-controls="trackRows"></button>
+  <div id="trackRows" hidden></div>
+  <div class="upHead"><h2>Up next</h2><button id="queueShuffle">⇄ Shuffle</button></div>
+  <div id="queueDuration"></div>
+  <div id="queueStack"></div>
+  <button id="viewQueue" class="sec-action">Manage queue →</button>
+</aside>
 <nav id="tabBar">
+  <div class="desk" id="brand"><i></i><span>Album Journey</span></div>
   <button class="tab-btn active" data-page="listen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
     Listen
@@ -1030,6 +1050,8 @@ button{touch-action:manipulation;}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l4-8 4 6 3-4 4 6"/><path d="M3 20h18"/></svg>
     Journey
   </button>
+  <div id="stats" class="desk"><span class="kicker">Collection</span><section id="figures"></section>
+    <a href="../">Open live site ↗</a><small>Demo · sample albums</small></div>
 </nav>
 
 <div id="loadingOverlay" style="position:fixed;inset:0;background:#0b1520;display:flex;align-items:center;justify-content:center;z-index:9999;">
@@ -1151,6 +1173,9 @@ function fetchAllData(cb) {
 
   function display(data, refresh) {
     Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
+    DB.journey.concat(DB.past).forEach(function(album) {
+      album.im = artUrl(Number(album.id.slice(4)));
+    });
     DB.listens = DB.listens.concat(queueState.listens);
     window.ALBUMS = DB.journey;
     buildCatalog();
@@ -1471,6 +1496,7 @@ function refreshQueue() {
   lsSet('queue_v1', queueState);
   renderShelves();
   renderQueue();
+  drawQueue();
 }
 function toggleSaved(rec) {
   var i = getSaved().indexOf(rec.key);
@@ -1514,6 +1540,7 @@ function renderQueue() {
 }
 document.getElementById('shuffleQueue').onclick = function() {
   var items = queueState.items;
+  if(items.length < 2) return;
   var before = items[0];
   for (var i=items.length-1;i>0;i--) {
     var j = Math.floor(Math.random()*(i+1));
@@ -2370,6 +2397,18 @@ function drawHomeRows() {
       strip.appendChild(cover);
       return strip.children.length >= 10;
     });
+    if (strip.children.length > 4) {
+      var arrows = document.createElement('div');
+      arrows.className = 'desk shelf-nav';
+      [-1,1].forEach(function(dir) {
+        var btn = document.createElement('button');
+        btn.textContent = dir < 0 ? '‹' : '›';
+        btn.setAttribute('aria-label',(dir < 0 ? 'Previous ' : 'More ') + title);
+        btn.onclick = function(){strip.scrollBy({left:dir*strip.clientWidth*.82,behavior:'smooth'});};
+        arrows.appendChild(btn);
+      });
+      section.firstChild.appendChild(arrows);
+    }
     section.hidden = !strip.children.length;
     strip.scrollLeft = left;
   }
@@ -2382,6 +2421,9 @@ function drawHomeRows() {
   var recent = spotify && recentAlbums.length ? recentAlbums : history.slice(0,8).map(function(r) {
     return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
   });
+  if (wide.matches) {
+    recent = [14, 37, 20, 40, 10, 23, 11, 28].map(function(n){return {rec:CAT_BY_ID['demo'+n],why:'Recently played in the demo'};});
+  }
   var queued = queueAlbums();
   row('homeQueue', 'Up next · ' + queued.length, queued.map(function(item){
     return {rec:CAT_BY_KEY[item.key], why:queueInfo(item)};
@@ -2401,7 +2443,13 @@ function drawHomeRows() {
   var matches = CAT.filter(function(r) {
     return !r.events.length && r.srcs.includes('past') && favorites.has(norm(r.ar));
   }).map(function(r){ return {rec:r, why:'You rated another album by ' + r.ar + ' at least 85'}; });
-  row('homeLike', 'You might like', picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested')), 'Discover', 'discover');
+  var suggestions = picks.concat(matches, fromShelf('recentAdd'), fromShelf('suggested'));
+  if (wide.matches) {
+    suggestions = [54,55,56,57,58,59,48,49,50,51,52,53].map(function(n){
+      return {rec:CAT_BY_ID['demo'+n],why:'A demo pick from your unrated collection'};
+    });
+  }
+  row('homeLike', 'You might like', suggestions, 'Discover', 'discover');
 }
 
 function renderShelves() {
@@ -2517,6 +2565,10 @@ function renderTonight() {
     picks.push(extra);
   }
 
+  if (wide.matches && mode !== 'Mix') {
+    var pool = CAT.filter(function(r){return modes[mode](r) && !isSaved(r);});
+    picks = seededPick(pool,rng,4).map(function(rec){return {rec:rec,shelf:{id:'mode',reason:function(){return mode + ' · Quick pick';}}};});
+  }
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
@@ -2804,6 +2856,7 @@ var qvRec = null, qvSource = '';
 function openQuickView(rec, opts) {
   opts = opts || {};
   qvRec = rec;
+  document.getElementById('qvListen').lastChild.textContent = wide.matches ? 'Show in player' : 'Listen on Spotify';
   qvSource = opts.source || '';
   ['qvArt','qvLabel','qvBackdrop'].forEach(function(id) {
     var img = document.getElementById(id);
@@ -2913,6 +2966,7 @@ function closeQuickView() { document.getElementById('qvWrap').classList.remove('
 window.closeQuickView = closeQuickView;
 
 document.getElementById('qvListen').addEventListener('click', function() {
+  if (qvRec && wide.matches) { setDeck(qvRec); closeQuickView(); toast('Showing this album in the simulated player'); return; }
   if (qvRec && /^demo/.test(qvRec.id)) { toast('Audio is unavailable for demo albums'); return; }
   if (!qvRec) return;
   var url = qvRec.au || (qvRec.id ? 'https://open.spotify.com/album/' + qvRec.id : '');
@@ -4098,9 +4152,116 @@ document.querySelectorAll('.flyby-strip').forEach(function(strip) {
 // ════════════════════════════════════════════════════════════
 // INIT
 // ════════════════════════════════════════════════════════════
+// Widescreen demo. No player-control requests or external account data.
+var wide = matchMedia('(min-width:960px) and (orientation:landscape), (min-width:1200px)');
+var mode = 'Mix', modes = {
+  'Mix':function(){return true;},
+  'Favorites':function(r){return r.latestScore>=90;},
+  'Unrated':function(r){return r.latestScore==null;},
+  'Second chance':function(r){return r.latestScore!=null && r.latestScore<84;},
+  'Time machine':function(r){return Number(r.yr)<1990;}
+};
+function deskEl(id){return document.getElementById(id);}
+// The generated cover sheet is a 4x4 CSS sprite.
+function artUrl(n) {
+  return 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=#art'+(n%16);
+}
+var artStyles = document.createElement('style');
+for(var tile=0;tile<16;tile++){
+  artStyles.textContent+='img[src$="#art'+tile+'"]{background:url("covers.png") '+((tile%4)*33+0.5)+'% '+(Math.floor(tile/4)*33+0.5)+'% / 405% 405% no-repeat!important;}';
+}
+document.head.appendChild(artStyles);
+var playing, start, trackIndex=2;
+var demoTracks=['All the While','Infinite Blue','Above the Divide','Static Bloom','Chasing Satellites','Faint Lines','The Crossing','Last Train','Coast to Coast','Afterimage'];
+var lengths=[214,185,263,227,194,282,178,247,210,296];
+function clockText(t){return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');}
+function tickDeck(){
+  if (!playing || !wide.matches || document.hidden) return;
+  var elapsed = Math.floor((Date.now()-start)/1000);
+  while(elapsed>=lengths[trackIndex]){
+    start+=lengths[trackIndex]*1000;
+    elapsed-=lengths[trackIndex];
+    trackIndex=(trackIndex+1)%demoTracks.length;
+  }
+  deskEl('deckTitle').textContent=demoTracks[trackIndex];
+  deskEl('elapsed').textContent=clockText(elapsed);
+  deskEl('duration').textContent=clockText(lengths[trackIndex]);
+  deskEl('timeline').firstChild.style.width=100*elapsed/lengths[trackIndex]+'%';
+  deskEl('trackList').innerHTML='<span>Track '+(trackIndex+1)+' of 10</span><span>Tracklist '+(deskEl('trackRows').hidden?'⌄':'⌃')+'</span>';
+  deskEl('trackRows').querySelectorAll('.trackRow').forEach(function(row,i){row.classList.toggle('active',i===trackIndex);});
+}
+function setDeck(r,initial){
+  playing=r; start=Date.now()-(initial?91000:0);trackIndex=initial?2:0;
+  ['deckGlow','deckLabel','deckCover'].forEach(function(id){deskEl(id).src=r.im;});
+  deskEl('deckArtist').textContent=r.ar+' · '+r.al;
+  tickDeck();
+}
+function moveQueued(from,to){
+  var list=queueState.items;
+  if(from<0||to<0||from>=list.length||to>=list.length||from===to)return;
+  list.splice(to,0,list.splice(from,1)[0]);
+  refreshQueue();
+}
+function drawQueue(){
+  var items=queueAlbums(), stack=deskEl('queueStack');
+  var minutes=items.reduce(function(sum,item){return sum+(CAT_BY_KEY[item.key].rt||0);},0);
+  deskEl('queueDuration').textContent=items.length?items.length+' album'+(items.length===1?'':'s')+(minutes ? ' · '+Math.floor(minutes/60)+'h '+minutes%60+'m' : ''):'Add an album to plan your next listen.';
+  deskEl('queueShuffle').disabled=items.length<2;
+  stack.innerHTML='';
+  items.forEach(function(item){
+    var r=CAT_BY_KEY[item.key], idx=queueState.items.indexOf(item);
+    var row=document.createElement('div');
+    row.className='queueLine'; row.draggable=true;
+    row.innerHTML='<button><img alt=""><span><b>'+esc(r.al)+'</b><small>'+esc(r.ar)+'</small></span></button>';
+    row.querySelector('img').src=r.im;
+    row.querySelector('img').draggable=false;
+    row.firstChild.onclick=function(){openQuickView(r,{source:'queue',why:queueInfo(item)});};
+    [-1,1].forEach(function(dir){
+      var step=document.createElement('button');
+      step.className='step';step.textContent=dir<0?'↑':'↓';
+      step.setAttribute('aria-label','Move '+r.al+(dir<0?' up':' down'));
+      step.disabled=idx+dir<0||idx+dir>=queueState.items.length;
+      step.onclick=function(){moveQueued(idx,idx+dir);};
+      row.appendChild(step);
+    });
+    row.ondragstart=function(e){e.dataTransfer.setData('text/plain',item.key);};
+    row.ondragover=function(e){e.preventDefault();row.classList.add('dragover');};
+    row.ondragleave=function(){row.classList.remove('dragover');};
+    row.ondrop=function(e){e.preventDefault();row.classList.remove('dragover');moveQueued(getSaved().indexOf(e.dataTransfer.getData('text/plain')),idx);};
+    stack.appendChild(row);
+  });
+  var rated=CAT.filter(function(r){return r.latestScore!=null;});
+  var avg=rated.reduce(function(sum,r){return sum+r.latestScore;},0)/rated.length;
+  deskEl('figures').innerHTML='<div>Albums<strong>'+CAT.length+'</strong></div><div>Rated<strong>'+rated.length+'</strong></div><div>Avg. rating<strong>'+avg.toFixed(1)+'</strong></div>';
+}
+function initDesk(){
+  drawQueue();
+  if(playing)return;
+  deskEl('deskDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
+  Object.keys(modes).forEach(function(name){
+    var button=document.createElement('button');
+    button.textContent=name;button.setAttribute('aria-pressed',mode===name);
+    button.onclick=function(){
+      mode=name;
+      deskEl('modes').querySelectorAll('button').forEach(function(b){b.setAttribute('aria-pressed',b===button);});
+      renderTonight();
+    };
+    deskEl('modes').appendChild(button);
+  });
+  deskEl('trackRows').innerHTML=demoTracks.map(function(name,i){return '<div class="trackRow"><span>'+(i+1)+'. '+name+'</span>'+clockText(lengths[i])+'</div>';}).join('');
+  deskEl('trackList').onclick=function(){var list=deskEl('trackRows');list.hidden=!list.hidden;this.setAttribute('aria-expanded',!list.hidden);tickDeck();};
+  deskEl('albumDeck').onclick=function(){openQuickView(playing,{why:'Simulated playback',source:'preview'});};
+  deskEl('viewQueue').onclick=function(){showPage('discover');};
+  deskEl('queueShuffle').onclick=function(){deskEl('shuffleQueue').click();};
+  wide.addEventListener('change',function(){tickDeck();renderTonight();});
+  setDeck(CAT_BY_ID.demo0,true);
+  setInterval(tickDeck,1000);
+}
+
 document.addEventListener('DOMContentLoaded', function() {
   spHandleRedirect(function() {
     fetchAllData(function(refresh) {
+      initDesk();
       renderGreeting();
       renderShelves();
       renderTonight();
