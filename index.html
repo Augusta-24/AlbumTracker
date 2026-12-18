@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=2">
+<link rel="stylesheet" href="assets/dashboard.css?v=3">
 </head>
 <body>
 <!-- Background SVG -->
@@ -697,7 +697,6 @@ button{touch-action:manipulation;}
   <div class="lp-top">
     <h1>Listen</h1>
     <button id="queueShortcut">Queue</button>
-    <button id="picksToggle" aria-controls="quickPanel" aria-expanded="false"><span id="miniArt" aria-hidden="true"></span>Quick picks</button>
     <button class="icon-btn" id="settingsBtn" aria-label="Settings" style="position:relative;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span class="owner-dot" id="ownerDot" style="display:none;"></span>
@@ -705,7 +704,7 @@ button{touch-action:manipulation;}
   </div>
 
   <div id="spotifySetupArea"></div>
-  <section id="quickPanel" hidden>
+  <section id="quickPanel" aria-label="Quick picks">
     <div class="pick-tools">
       <div id="modes" class="modes" aria-label="Choose quick picks"></div>
       <button class="sec-action" id="reshuffleTonight" aria-label="Reshuffle quick picks" title="Reshuffle">↻</button>
@@ -3618,12 +3617,6 @@ function renderTonight() {
       return {rec:rec,shelf:{id:'mode',reason:function(){return mode + ' · Quick pick';}}};
     });
   }
-  var art=deskEl('miniArt');
-  art.replaceChildren();
-  picks.slice(0,3).forEach(function(p){
-    if(!p.rec.im)return;
-    var img=new Image();img.alt='';img.src=p.rec.im;art.appendChild(img);
-  });
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
@@ -3639,6 +3632,14 @@ function renderTonight() {
         '<div class="tonight-al">' + esc(p.rec.al) + '</div>' +
         '<div class="tonight-ar">' + esc(p.rec.ar) + '</div>' +
       '</div>';
+    // Reuse the cover for a color wash without requiring cross-origin canvas access.
+    var cover = card.querySelector('img');
+    if (cover) {
+      var wash = cover.cloneNode(false);
+      wash.className = 'pick-wash';
+      wash.setAttribute('aria-hidden','true');
+      card.appendChild(wash);
+    }
     card.addEventListener('click', function() { openQuickView(p.rec, {why: why, source: p.shelf.id}); });
     grid.appendChild(card);
   });
@@ -5640,11 +5641,6 @@ function initDesk(){
   wide.addEventListener('change',function(){schedulePlayer(0);});
   deskEl('deckPreview').onclick = toggleDashboardPreview;
   deskEl('queueShortcut').onclick=function(){showPage('discover');};
-  deskEl('picksToggle').onclick=function(){
-    var panel=deskEl('quickPanel');
-    panel.hidden=!panel.hidden;
-    this.setAttribute('aria-expanded',String(!panel.hidden));
-  };
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
     button.textContent=name;button.setAttribute('aria-pressed',mode===name);
