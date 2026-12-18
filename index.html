@@ -1327,6 +1327,8 @@ button{touch-action:manipulation;}
     <strong id="deckTitle"></strong><small id="deckArtist"></small>
   </button>
   <a target="_blank" rel="noopener noreferrer" id="deckListen">Open in Spotify</a>
+  <button id="deckPreview" class="sec-action" aria-expanded="false" aria-controls="deckEmbed" style="width:100%;margin-top:12px">Preview here</button>
+  <div class="qv-embed" id="deckEmbed"></div>
   <a id="deckDesktop" class="desktopSpotify">Open desktop app ↗</a>
   <div class="upHead"><h2>Up next</h2><button id="queueShuffle">⇄ Shuffle</button></div>
   <div id="queueDuration"></div>
@@ -2908,6 +2910,7 @@ var recentMode = lsGet('recentMode','unrated') === 'all' ? 'all' : 'unrated';
 var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
+  albumMatches.clear();
   syncedTrack = null;
   recentArtist = recentArtistPick = null;
   recentAlbums = [];
@@ -3751,11 +3754,47 @@ function spotifyAlbumId(rec) {
 function spotifySearchUrl(rec) {
   return 'https://open.spotify.com/search/' + encodeURIComponent([rec.ar,rec.al].filter(Boolean).join(' ')) + '/albums';
 }
+// Use the connected listener's Spotify search ranking without rewriting their history.
+var albumMatches = new Map();
+function resolveAlbum(rec, done) {
+  if (!isOwner() || !spConnected() || rec.unresolved || !rec.ar || !rec.al || MOCK_SPOTIFY) return;
+  var key = JSON.stringify([rec.ar,rec.al,rec.yr,rec.tc]);
+  var existing = albumMatches.get(key);
+  if (existing && Date.now() - existing.time < 300000) {
+    if (existing.waiters) existing.waiters.push(done);
+    else if (existing.id) done(existing.id);
+    return;
+  }
+  var entry = {time:Date.now(),waiters:[done]};
+  albumMatches.set(key,entry);
+  var query = 'album:"' + rec.al + '" artist:"' + rec.ar + '"';
+  spApi('/search?type=album&limit=10&q=' + encodeURIComponent(query),function(data) {
+    if (albumMatches.get(key) !== entry || !isOwner() || !spConnected()) return;
+    var results = data && data.albums && data.albums.items || [];
+    var match = results.find(function(a) {
+      return a && a.album_type === 'album' && !a.restrictions && /^[a-zA-Z0-9]{22}$/.test(a.id)
+        && norm(a.name) === norm(rec.al) && (a.artists || []).some(function(ar){return norm(ar.name) === norm(rec.ar);})
+        && (!rec.tc || !a.total_tracks || Number(rec.tc) === a.total_tracks);
+    });
+    entry.id = match && match.id;
+    var callbacks = entry.waiters;
+    entry.waiters = null;
+    if (entry.id) callbacks.forEach(function(cb){cb(entry.id);});
+  });
+}
 function bindSpotifyLink(link, rec) {
+  link.boundRecord = rec;
+  setSpotifyDestination(link, rec, rec && spotifyAlbumId(rec));
+  if (!rec || link.id === 'crateListen') return;
+  resolveAlbum(rec,function(id){
+    if (link.boundRecord === rec) setSpotifyDestination(link, rec, id);
+  });
+}
+function setSpotifyDestination(link, rec, id) {
+  link.albumId = id;
   link.removeAttribute('href');
   link.onclick = null;
   if (!rec) return;
-  var id = spotifyAlbumId(rec);
   var desktop = document.getElementById(link.id.replace('Listen','Desktop'));
   if (desktop) {
     if (id) desktop.href = 'spotify:album:' + id;
@@ -3804,7 +3843,7 @@ document.getElementById('qvSimilar').addEventListener('click', function() {
 document.getElementById('qvPreviewBtn').addEventListener('click', function() {
   var box = document.getElementById('qvEmbed');
   if (box.style.display === 'block') { box.style.display = 'none'; box.innerHTML = ''; return; }
-  var id = spotifyAlbumId(qvRec);
+  var id = document.getElementById("qvListen").albumId;
   if (id) {
     box.innerHTML = '<iframe src="https://open.spotify.com/embed/album/' + id + '?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
   } else if (qvRec.am) {
@@ -4944,7 +4983,12 @@ function drawPanel(items) {
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
   listen.hidden = !rec;
-  if (!rec) deskEl('deckDesktop').removeAttribute('href');
+  if (deskEl('deckEmbed').firstChild && (!rec || listen.boundRecord.key !== rec.key)) toggleDashboardPreview();
+  deskEl('deckPreview').hidden = !rec || !spotifyAlbumId(rec);
+  if (!rec) {
+    bindSpotifyLink(listen,null);
+    deskEl('deckDesktop').removeAttribute('href');
+  }
   deskEl('deckSource').textContent = snapshot ? 'Playing at last sync' : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
   deskEl('deckInfo').textContent = snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
   ['deckGlow','deckLabel','deckCover'].forEach(function(id){
@@ -5002,7 +5046,24 @@ function drawQueue(items){
   deskEl('figures').innerHTML='<div>Albums<strong>'+CAT.length+'</strong></div><div>Rated<strong>'+rated.length+'</strong></div><div>Avg. rating<strong>'+(rated.length ? avg.toFixed(1) : '—')+'</strong></div>';
 }
 
+function toggleDashboardPreview(){
+  var box = deskEl('deckEmbed'), button = deskEl('deckPreview');
+  var show = !box.firstChild;
+  if (show) {
+    var id = deskEl('deckListen').albumId;
+    if (!id) return;
+    var frame = document.createElement('iframe');
+    frame.title = 'Spotify · ' + deskEl('deckListen').boundRecord.al;
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.src = 'https://open.spotify.com/embed/album/' + id + '?theme=0';
+    box.appendChild(frame);
+  } else box.replaceChildren();
+  box.style.display = show ? 'block' : 'none';
+  button.setAttribute('aria-expanded',show);
+  button.textContent = show ? 'Close preview' : 'Preview here';
+}
 function initDesk(){
+  deskEl('deckPreview').onclick = toggleDashboardPreview;
   deskEl('deskDate').textContent=new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
