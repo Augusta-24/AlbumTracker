@@ -1,7 +1,8 @@
 // ============================================================
 //  Album Journey — Google Apps Script Backend
 //  Paste this entire file into your Sheet's Apps Script editor.
-//  After pasting: run setOwnerPin() once, then Deploy > New deployment.
+//  Existing installation: keep OWNER_PIN and deploy a new version of the same deployment.
+//  New installation: configure OWNER_PIN in Script Properties before deploying.
 // ============================================================
 
 // SS_ID removed — using getActiveSpreadsheet() instead
@@ -40,6 +41,7 @@ function doPost(e) {
     else if (action === 'removeDiscover')   result = removeFromDiscover(data);
     else if (action === 'updateSuggestion') result = updateSuggestionStatus(data);
     else if (action === 'verifyPin')        result = verifyPin(data);
+    else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
     else if (action === 'logListen')        result = logListen(data);
     else if (action === 'updateListen')     result = updateListen(data);
     else                                    result = {error: 'Unknown action'};
@@ -613,4 +615,107 @@ function enrichJourneyWithAppleMusic() {
 // Fills AppleMusicURL + Album Art URL for all Past Albums
 function enrichPastAlbumsWithAppleMusic() {
   enrichSheet_('Past Albums', 'Artist', 'Album', 'Album Art URL');
+}
+
+// Owner-only. Never include playlist history in the public GET or catalog cache.
+var DISCOVERY_COLUMNS = ['Track ID','Song','Artist','Album','Spotify album ID','Artwork',
+  'Plays','First observed','Last observed','Status','Events (internal)'];
+
+function discoveryText_(value) {
+  var text = String(value || '').slice(0,500);
+  return /^\s*[=+@-]/.test(text) ? "'" + text : text;
+}
+
+// Merge exact history timestamps first. A live observation is a provisional
+// [start,end] interval; reconcile overlapping devices and later history imports.
+function mergeDiscoveryEvents_(oldEvents, incoming) {
+  var exact = new Set(), live = [];
+  oldEvents.concat(incoming).forEach(function(pair) {
+    var t = pair[0], end = pair[1];
+    if (!Number.isSafeInteger(t) || t <= 0 || t > Date.now()+60000) throw Error('Invalid discovery date');
+    if (!end) exact.add(t);
+    else if (Number.isSafeInteger(end) && end >= t && end-t <= 86400000) live.push(pair);
+    else throw Error('Invalid playback interval');
+  });
+  var events = Array.from(exact).map(function(t){return [t];});
+  live.sort(function(a,b){return a[0]-b[0];});
+  var last;
+  live.forEach(function(pair){
+    if (last && pair[0]-last[0]<15000) return;
+    last=pair;
+    if (!events.some(function(e){return e.length===1 && e[0]>=pair[0]-10000 && e[0]<=pair[1]+20000;}))
+      events.push(pair);
+  });
+  return events.sort(function(a,b){return b[0]-a[0];});
+}
+
+function syncDiscoveries_(data) {
+  if (!checkPin(data.pin)) return {error:'Unauthorized'};
+  if (!Array.isArray(data.rows)) return {error:'Invalid discoveries'};
+  var lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss=SpreadsheetApp.getActiveSpreadsheet();
+    var sheet=ss.getSheetByName('Playlist Discoveries');
+    if (!sheet) {
+      sheet=ss.insertSheet('Playlist Discoveries');
+      sheet.appendRow(DISCOVERY_COLUMNS);
+      sheet.setFrozenRows(1);
+      sheet.hideColumns(11);
+    }
+    var values=sheet.getDataRange().getValues();
+    if (JSON.stringify(values.shift())!==JSON.stringify(DISCOVERY_COLUMNS))
+      return {error:'Unexpected Playlist Discoveries columns'};
+    var rows=new Map(), dismissed=new Set(), changed=false;
+    values.forEach(function(row) {
+      if(!row[0] || rows.has(String(row[0])))throw Error('Check Playlist Discoveries track IDs');
+      rows.set(String(row[0]),row);
+      if(row[9]==='Dismissed')dismissed.add(row[4]);
+    });
+    data.rows.forEach(function(d){
+      if(!/^[a-zA-Z0-9]{22}$/.test(d.track) || !/^[a-zA-Z0-9]{22}$/.test(d.albumId) ||
+         !Array.isArray(d.events) || !d.song || !d.album) throw Error('Invalid discovery');
+      var row=rows.get(d.track);
+      var events=mergeDiscoveryEvents_(row ? JSON.parse(row[10]) : [], d.events);
+      if(!row && events.length<3)return;
+      if(!row){
+        row=[d.track,discoveryText_(d.song),discoveryText_(d.artist),discoveryText_(d.album),
+          d.albumId,/^https:\/\/i\.scdn\.co\//.test(d.art)?d.art:''];
+        rows.set(d.track,row);
+      }
+      if(d.dismissed) dismissed.add(row[4]);
+      var json=JSON.stringify(events);
+      if(row[10]!==json){
+        row[6]=events.length;
+        row[7]=new Date(events[events.length-1][0]);
+        row[8]=new Date(events[0][0]);
+        row[10]=json;
+        changed=true;
+      }
+    });
+    var queued=new Set(getDiscover().map(function(r){return r.id;}));
+    var rated=new Set(getListens().filter(function(r){return r.sc!=null;}).map(function(r){return r.id;}));
+    getJourney().forEach(function(r){if(r.sc!=='' && r.sc!=null)rated.add(r.id);});
+    getRevisit().forEach(function(r){if(r.rs!=='' && r.rs!=null)rated.add(r.id);});
+    var output=[];
+    rows.forEach(function(row){
+      var id=row[4];
+      var status=rated.has(id)||row[9]==='Rated'?'Rated':dismissed.has(id)?'Dismissed':queued.has(id)?'Queued':'Suggested';
+      if(row[9]!==status){row[9]=status;changed=true;}
+      output.push({track:row[0],song:row[1],artist:row[2],album:row[3],albumId:id,
+        art:row[5],status:status,events:JSON.parse(row[10])});
+    });
+    if(changed){
+      var out=Array.from(rows.values()).map(function(row){
+        // Sheets strips a leading apostrophe when reading a text cell back.
+        [1,2,3].forEach(function(col){row[col]=discoveryText_(row[col]);});
+        return row;
+      });
+      if(out.length+1>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),out.length+1-sheet.getMaxRows());
+      sheet.getRange(2,1,out.length,DISCOVERY_COLUMNS.length).setValues(out);
+      sheet.getRange(2,8,out.length,2).setNumberFormat('yyyy-mm-dd hh:mm');
+      SpreadsheetApp.flush();
+    }
+    return {ok:true,discoveries:output};
+  } finally { lock.releaseLock(); }
 }

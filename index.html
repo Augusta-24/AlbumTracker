@@ -1508,7 +1508,7 @@ function invalidateCatalog() {
 
 function apiPost(body, cb) {
   // A GET already in flight may predate this edit.
-  var writing = body.action !== 'verifyPin';
+  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries';
   if (writing) invalidateCatalog();
   // Dev harness: with #mock=spotify, owner writes succeed locally and
   // never touch the real spreadsheet.
@@ -1961,6 +1961,7 @@ function toggleSaved(rec, ownerPin) {
     }
     if (remote) { buildCatalog(); gridRendered = false; }
     refreshQueue();
+    queueDiscoverySync(true);
     toast(item ? 'Removed from queue' : 'Added to queue');
   }
   if (item ? !item.remote : !isOwner() && !ownerPin) { commit(false); return; }
@@ -2310,6 +2311,7 @@ window.spSync = function(force) {
   var now = Date.now();
   if (!force && now - lastSyncAt < 60000) return;
   lastSyncAt = now;
+  queueDiscoverySync(!!force);
   restoreSavedAlbums();
 
   spApi('/me/player/currently-playing', function(nowPlaying) {
@@ -2578,6 +2580,7 @@ window.logListen = function(args, cb) {
           rec.srcs = rec.srcs.filter(function(src){return src !== 'discover';});
         }
       }
+      queueDiscoverySync(true);
       PROMPTS=PROMPTS.filter(function(p){
         if(p.det.albumId!==args.albumId && p.rec!==rec)return true;
         markHandled(p.pk);
@@ -2844,7 +2847,12 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   } else {
     rows += '<div class="set-row"><div>Owner mode<div class="sub">Enter the PIN to log listens &amp; manage queues</div></div><button class="btn-ghost" id="setPinBtn">Enter PIN</button></div>';
   }
+  if(isOwner() && spConnected())rows+='<div class="set-row"><div>Playlist Discoveries<div id="discoveryStatus" class="sub" role="status"></div></div><button class="btn-ghost" id="syncDiscoveriesBtn">Sync</button></div>';
   body.innerHTML = rows;
+  if(deskEl('syncDiscoveriesBtn')){
+    showDiscoveryStatus(discoveryStatus);
+    deskEl('syncDiscoveriesBtn').onclick=function(){queueDiscoverySync(true);};
+  }
   body.appendChild(queueCheck());
   var playback = document.getElementById('setPlayback');
   if (playback) playback.onclick=function(){
@@ -3019,6 +3027,11 @@ var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
   refreshSuggestionSource();
+  discoverySession++;
+  clearTimeout(discoveryTimer);
+  discoveryInFlight=discoveryAgain=false;
+  discoveryLastSync=0;
+  showDiscoveryStatus('Stored on this device');
   observation=null;
   clearTimeout(observerTimer);
   playlistPicks=[];
@@ -3084,15 +3097,94 @@ function renderPlaylistLog(){
     var title=e.song || e.pick.playlistSong;
     var count=e.times.length;
     button.innerHTML=(rec && rec.im?'<img loading="lazy" src="'+esc(rec.im)+'" alt="">':'')+
-      '<span>'+esc(title)+'<small>'+esc(rec?rec.ar+' · '+rec.al:e.artist)+' · '+fmtDate(new Date(e.times[0]))+'</small></span>'+
-      '<b>'+count+(count===3?'+':'')+(count===1?' play':' plays')+'</b>';
+      '<span>'+esc(title)+'<small>'+esc(rec?rec.ar+' · '+rec.al:e.artist)+(e.status?' · '+esc(e.status):'')+' · '+fmtDate(new Date(e.times[0]))+'</small></span>'+
+      '<b>'+count+(count>=3?'+':'')+(count===1?' play':' plays')+'</b>';
     if(rec)button.onclick=function(){openQuickView(CAT_BY_ID[rec.id]||rec,{source:'playlist',why:'From your playlist plays · '+title});};
     else button.disabled=true;
     list.appendChild(button);
   });
 }
 
-// The latest 3 timestamps per track are sufficient to establish the threshold.
+// Only qualified album discoveries leave this device. The separate owner
+// request never sends tokens, playlist names, or the public catalog cache.
+var discoveryTimer, discoveryInFlight=false, discoveryAgain=false, discoverySession=0;
+var discoveryStatus='Stored on this device', discoveryLastSync=0;
+function showDiscoveryStatus(text){
+  discoveryStatus=text;
+  var node=deskEl('discoveryStatus');
+  if(node)node.textContent=text;
+}
+function queueDiscoverySync(force){
+  if(!isOwner() || !spConnected() || MOCK_SPOTIFY)return;
+  if(!force && Date.now()-discoveryLastSync<300000)return;
+  clearTimeout(discoveryTimer);
+  discoveryTimer=setTimeout(syncDiscoveries,800);
+}
+function syncDiscoveries(){
+  if(!isOwner() || !spConnected() || MOCK_SPOTIFY)return;
+  if(discoveryInFlight){discoveryAgain=true;return;}
+  var session=discoverySession, rows=[], dismissed=lsGet('rec_dismissed',{}) || {};
+  var local=lsGet('playlistPlays',[]);
+  local.forEach(function(pair){
+    var track=pair[0], e=pair[1];
+    if(!e.pick || e.times.length<3)return;
+    var r=e.pick.rec;
+    if(!/^[a-zA-Z0-9]{22}$/.test(track) || !spotifyAlbumId(r))return;
+    rows.push({track:track,albumId:r.id,song:e.pick.playlistSong,artist:r.ar,album:r.al,art:r.im,
+      dismissed:!!dismissed[recommendationDismissKey(r)],
+      events:e.times.map(function(t){
+        var live=(e.observed||[]).find(function(o){return o.start===t;});
+        return live?[t,live.end]:[t];
+      })});
+  });
+  discoveryInFlight=true;
+  discoveryLastSync=Date.now();
+  showDiscoveryStatus('Syncing playlist discoveries…');
+  apiPost({action:'syncDiscoveries',pin:OWNER.pin,rows:rows},function(result){
+    if(session!==discoverySession)return;
+    discoveryInFlight=false;
+    if(!isOwner() || !spConnected())return;
+    if(!result || !result.ok || !Array.isArray(result.discoveries)){
+      showDiscoveryStatus(result && /unknown action/i.test(result.error)?
+        'Local only · Update Apps Script to enable Sheets sync':'Local changes pending · Retry sync');
+      return;
+    }
+    // Never replace a play that arrived while the network request was pending.
+    if(JSON.stringify(local)!==JSON.stringify(lsGet('playlistPlays',[])) || discoveryAgain){
+      discoveryAgain=false;
+      queueDiscoverySync(true);
+      return;
+    }
+    var plays=new Map(local);
+    var hidden=lsGet('rec_dismissed',{}) || {};
+    result.discoveries.forEach(function(d){
+      var entry=plays.get(d.track)||{};
+      var rec=entry.pick && entry.pick.rec.id===d.albumId ? entry.pick.rec :
+        spotifyAlbumRec({id:d.albumId,name:d.album,artists:[{name:d.artist}],images:[{url:d.art}]});
+      if(d.status==='Dismissed')hidden[recommendationDismissKey(rec)]=Date.now();
+      // Include local first/second plays when another device already qualified.
+      var extra=(entry.times||[]).filter(function(t){
+        return !entry.pick && !d.events.some(function(pair){return pair[0]===t;});
+      });
+      entry.times=d.events.map(function(pair){return pair[0];}).concat(extra).sort(function(a,b){return b-a;});
+      entry.observed=d.events.filter(function(pair){return pair.length>1;}).map(function(pair){
+        return {start:pair[0],end:pair[1]};
+      }).concat((entry.observed||[]).filter(function(o){return extra.includes(o.start);}));
+      entry.pick={rec:rec,playlistSong:d.song};
+      entry.status=d.status;
+      plays.set(d.track,entry);
+      if(extra.length)discoveryAgain=true;
+    });
+    lsSet('rec_dismissed',hidden);
+    lsSet('playlistPlays',Array.from(plays));
+    updatePlaylistPicks([]);
+    if(deskEl('page-diary').classList.contains('active'))renderPlaylistLog();
+    showDiscoveryStatus('Google Sheets · '+result.discoveries.length+(result.discoveries.length===1?' discovery':' discoveries')+' synced');
+    if(discoveryAgain){discoveryAgain=false;queueDiscoverySync(true);}
+  });
+}
+function discoveryTier(n){return n>=20?3:n>=10?2:n>=5?1:0;}
+
 var playlistPicks = [], playlistLookups = new Set();
 function updatePlaylistPicks(items) {
   var plays = new Map(lsGet('playlistPlays', []));
@@ -3123,13 +3215,13 @@ function updatePlaylistPicks(items) {
       }
     }
     if (!times.includes(at)) {
-      times = times.concat(at).sort(function(a,b){return b-a;}).slice(0,3);
+      times = times.concat(at).sort(function(a,b){return b-a;});
       entry.times = times;
       entry.observed=pending.filter(function(o){return times.includes(o.start);});
       plays.set(id,entry);
       changed = true;
     }
-    if (times.length === 3 && !entry.pick) candidates.set(id,track);
+    if (times.length >= 3 && !entry.pick) candidates.set(id,track);
   });
   function publish(){
     if (changed) {
@@ -3138,11 +3230,18 @@ function updatePlaylistPicks(items) {
         delete e.song; delete e.album; delete e.artist;
       });
       lsSet('playlistPlays',Array.from(plays));
+      if(candidates.size || Array.from(plays.values()).some(function(e){return e.pick;}))queueDiscoverySync(true);
       if(deskEl('page-diary').classList.contains('active'))renderPlaylistLog();
     }
-    playlistPicks=Array.from(plays.values()).filter(function(entry){return entry.pick;})
-      .sort(function(a,b){return b.times[0]-a.times[0];})
-      .map(function(entry){return entry.pick;});
+    playlistPicks=Array.from(plays.values()).filter(function(entry){
+      return entry.pick && entry.status!=='Dismissed' && entry.status!=='Rated' && entry.status!=='Queued';
+    }).sort(function(a,b){
+      return discoveryTier(b.times.length)-discoveryTier(a.times.length) || b.times[0]-a.times[0];
+    }).map(function(entry){
+      var pick=entry.pick, n=entry.times.length;
+      return {rec:pick.rec,playlistSong:pick.playlistSong,count:n,
+        why:'You played “'+pick.playlistSong+'” at least '+n+' times from playlists. Try the full album.'};
+    });
     renderHomeRows();
   }
   function remember(track, album) {
@@ -3279,7 +3378,7 @@ function drawHomeRows() {
           var note=document.createElement('div');
           note.className='cover-ar';
           note.style.color='var(--sky)';
-          note.textContent='3+ plays · '+pick.playlistSong;
+          note.textContent=pick.count+'+ plays · '+pick.playlistSong;
           cover.appendChild(note);
         }
         tile.append(cover,hide);
@@ -3598,6 +3697,7 @@ function dismissRecommendedAlbum(a) {
   var dismissed = lsGet('rec_dismissed', {}) || {};
   dismissed[recommendationDismissKey(a)] = Date.now();
   lsSet('rec_dismissed', dismissed);
+  queueDiscoverySync(true);
 }
 function dismissHomePick(rec) {
   dismissRecommendedAlbum(rec);
