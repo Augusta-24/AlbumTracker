@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=8">
+<link rel="stylesheet" href="assets/dashboard.css?v=9">
 </head>
 <body>
 <!-- Background SVG -->
@@ -3658,7 +3658,10 @@ function renderTonight() {
       var wash = cover.cloneNode(false);
       wash.className = 'pick-wash';
       wash.setAttribute('aria-hidden','true');
-      card.appendChild(wash);
+      var tint = document.createElement('span');
+      tint.className = 'pick-tint';
+      tint.appendChild(wash);
+      card.appendChild(tint);
       glow.appendChild(cover.cloneNode(false));
     }
     card.addEventListener('click', function() { openQuickView(p.rec, {why: why, source: p.shelf.id}); });

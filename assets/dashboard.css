@@ -72,7 +72,10 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 .queueLine>button:first-child{display:flex;gap:10px;align-items:center;text-align:left;flex:1;min-width:0;background:none;border:none;color:white}
 .queueLine img{width:43px;height:43px;border-radius:6px}
 .queueLine span{min-width:0}
-.queueLine b,.queueLine small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px}
+.queueLine img{flex:none}
+.upHead{flex-wrap:wrap}
+#player{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.queueLine b,.queueLine small{display:block;white-space:normal;overflow-wrap:anywhere;font-size:13px}
 .queueLine small{color:var(--quiet);font-size:12px;margin-top:3px}
 .queueLine .step{border:0;background:none;padding:7px 6px;font-size:16px}
 .step:disabled{opacity:.2}
@@ -157,15 +160,18 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #homeRecent .shelf-strip{scroll-snap-type:x proximity}
 #homeRecent .cover{scroll-snap-align:start}
 @media(min-width:960px) and (orientation:landscape),(min-width:1200px){
- #homeRecent .shelf-nav{margin-left:auto}
+ #homeRecent .shelf-head:has(.recent-tools) .shelf-nav{margin-left:auto}
  #homeRecent .shelf-nav + .recent-tools{margin-left:4px}
 
 }
 @media(min-width:1200px){
  #homeRows .shelf:not(#homeRecent):not(:has(.shelf-strip>:nth-child(6))) .shelf-nav{display:none}
 }
-#quickPanel .tonight-card{position:relative;isolation:isolate;overflow:hidden;background:#1c293b;border:0}
-.pick-wash{position:absolute;inset:-15%;width:130%;height:130%;object-fit:cover;max-width:none;filter:blur(10px) saturate(170%);opacity:.86;z-index:-2;pointer-events:none}
+/* Keep WebKit's composited artwork inside the button corners. */
+#quickPanel .tonight-card{-webkit-appearance:none;appearance:none;position:relative;isolation:isolate;overflow:hidden;background:#1c293b;border:0}
+#quickPanel .tonight-card::after{border-radius:inherit}
+.pick-tint{position:absolute;inset:0;clip-path:inset(0 round 10px);z-index:-2;pointer-events:none}
+.pick-wash{position:absolute;inset:-15%;width:130%;height:130%;object-fit:cover;max-width:none;filter:blur(10px) saturate(170%);opacity:.86;pointer-events:none}
 #quickPanel .tonight-card:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#070713c9 15%,#08081899 52%,#08061352 84%,#08061394);z-index:-1;pointer-events:none}
 #quickPanel .tonight-card,#homeRows #homeRecent .cover{
  position:relative;
@@ -204,15 +210,15 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 
 /* Artwork lighting stays clipped to the Listen header. */
 body:has(#page-listen.active),#page-listen{background:#090a13}
-#listenGlow{position:absolute;inset:0 0 auto;height:clamp(185px,22vw,350px);overflow:hidden;pointer-events:none;z-index:-1;display:flex;justify-content:flex-end;background:radial-gradient(ellipse at 73% 0%,#873057aa,transparent 50%),radial-gradient(ellipse at 38% 0%,#40308c99,transparent 51%);mask-image:linear-gradient(black,transparent)}
-#listenGlow img{width:21%;height:70%;object-fit:cover;filter:blur(42px) saturate(190%);opacity:.42;transform:translateY(-38%)}
+#listenGlow{position:absolute;inset:0 0 auto;height:clamp(185px,22vw,350px);overflow:hidden;pointer-events:none;z-index:-1;display:flex;justify-content:flex-end;background:radial-gradient(ellipse at 73% 0%,#873057aa,transparent 50%),radial-gradient(ellipse at 38% 0%,#40308c99,transparent 51%);-webkit-mask-image:linear-gradient(black,transparent 78%);mask-image:linear-gradient(black,transparent 78%)}
+#listenGlow img{width:21%;height:100%;object-fit:cover;filter:blur(42px) saturate(190%);opacity:.42}
 #quickPanel .tonight-meta{text-shadow:0 1px 5px #0009}
 #chooseForMeBtn{--ink:#ffcf80;--edge:#975536;--core:#452216;--base:#321c17;--groove:#ff955436}
 #crateBtn{--ink:#e3b1ff;--edge:#764599;--core:#31173f;--base:#261036;--groove:#c578ff38}
 #quickPanel .agency-btn:hover,#quickPanel .tonight-card:hover{filter:brightness(1.16)}
 #homeRows .sec-action{color:#d5b6ff}
 #reshuffleTonight{color:white}
-#recentFilter{background:#ffffff0a;border:0;color:white}
+#recentFilter{color-scheme:dark;background:#212437;border:0;color:white}
 #recentFilter option{background:#141221}
 #homeRows #homeRecent .cover:hover{background:#ffffff0e}
 .spotify-history .shelf-title:before{content:"";display:inline-block;vertical-align:-.14em;width:1em;height:1em;margin-right:.38em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='%231ed760'/%3E%3Cg stroke='%23090a13' fill='none' stroke-linecap='round'%3E%3Cpath d='M4.4 8.1Q12 5.8 20 10' stroke-width='2.2'/%3E%3Cpath d='M5.5 12Q12 10 18.4 13.6' stroke-width='1.8'/%3E%3Cpath d='M6.4 15.6Q12 14 17 16.8' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat}
