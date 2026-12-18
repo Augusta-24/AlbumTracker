@@ -165,7 +165,26 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #quickPanel .tonight-card{position:relative;isolation:isolate;overflow:hidden;background:#1c293b;border:0}
 .pick-wash{position:absolute;inset:-15%;width:130%;height:130%;object-fit:cover;max-width:none;filter:blur(10px) saturate(170%);opacity:.86;z-index:-2;pointer-events:none}
 #quickPanel .tonight-card:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#070713c9 15%,#08081899 52%,#08061352 84%,#08061394);z-index:-1;pointer-events:none}
-#quickPanel .tonight-card,#homeRows #homeRecent .cover{box-shadow:0 0 2px #d9dcff47,0 0 9px #babeff17}
+#quickPanel .tonight-card,#homeRows #homeRecent .cover{
+ position:relative;
+ box-shadow:0 0 5px #cbd3ff29,0 0 12px #babeff12;
+}
+/* A feathered highlight follows the rounded perimeter at constant speed. */
+@media (prefers-reduced-motion:no-preference){
+ @supports (offset-path:inset(0 round 10px)){
+  :is(#quickPanel .tonight-card,#homeRecent .cover)::before{
+   content:"";position:absolute;top:0;left:0;pointer-events:none;z-index:1;
+   width:clamp(82px,42%,158px);height:22px;
+   background:radial-gradient(ellipse,#e2e5ff36, #cedaff12 38%,transparent 72%);
+   offset-path:inset(0 round 10px);
+   animation:tile-orbit 24s linear infinite;
+  }
+  :is(#quickPanel .tonight-card,#homeRecent .cover):nth-child(even)::before{animation-delay:-13s}
+  :is(#quickPanel .tonight-card,#homeRecent .cover):nth-child(4n+3)::before{animation-delay:-7s}
+  :is(#quickPanel .tonight-card,#homeRecent .cover):nth-child(4n)::before{animation-delay:-19s}
+ }
+}
+@keyframes tile-orbit{to{offset-distance:100%}}
 /* Leave room for the glow inside the scrolling strip. */
 #homeRows #homeRecent .shelf-strip{padding:8px 8px 11px;margin:-8px;scroll-padding-inline:8px}
 #quickPanel .tonight-ar{color:#d1d9e6}
