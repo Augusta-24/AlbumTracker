@@ -308,8 +308,10 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .qv-primary,.qv-actions,.qv-sub{display:flex;align-items:center;gap:9px;}
 .qv-primary{margin-top:18px;}
 .qv-primary>*{flex:1;}
-.qv-primary button,.qv-actions button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:700;}
-.qv-primary button{min-height:46px;border-radius:24px;font-size:13px;margin:0;padding:8px;border:0;color:#09111c;}
+.qv-primary :is(button,a),.qv-actions button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:700;}
+.qv-primary :is(button,a){min-height:46px;border-radius:24px;font-size:13px;margin:0;padding:8px;border:0;color:#09111c;}
+.btn-listen,#deckListen{text-decoration:none}
+#deckListen:not([hidden]){display:block;text-align:center;font-size:14px}
 #qvListen{background:var(--spotify);}
 #qvLogChips{padding:0;display:block;}
 #qvLog .rd-save{background:#edf3ff;}
@@ -317,7 +319,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .qv-actions button{background:none;border:0;color:#c7d6ea;font-size:12px;min-height:42px;padding:0 2px;}
 .qv-actions button.saved{color:var(--gold);}
 .qv-actions svg{width:16px;height:16px;flex-shrink:0;}
-.qv-sub{justify-content:center;gap:20px;font-size:12px;}
+.qv-sub{justify-content:center;flex-wrap:wrap;gap:0 16px;font-size:12px;}
 .qv-sub a{text-decoration:none;padding:8px 0;}
 .qv-embed{width:100%;margin-top:10px;border-radius:12px;overflow:hidden;display:none;}
 .qv-embed iframe{width:100%;height:152px;border:none;display:block;}
@@ -1127,10 +1129,10 @@ button{touch-action:manipulation;}
       </div>
       <div class="qv-why" id="qvWhy" style="display:none;"></div>
       <div class="qv-primary">
-        <button class="btn-listen" id="qvListen">
+        <a target="_blank" rel="noopener noreferrer" class="btn-listen" id="qvListen">
           <svg viewBox="0 0 24 24" fill="currentColor" style="width:16px;height:16px;"><path d="M8 5v14l11-7z"/></svg>
           Listen on Spotify
-        </button>
+        </a>
         <div id="qvLog" style="display:none;"><div id="qvLogChips"></div></div>
       </div>
       <div class="qv-actions">
@@ -1145,6 +1147,7 @@ button{touch-action:manipulation;}
         <button id="qvPreviewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m5-8v12m5-15v18m5-14v10m4-7v4"/></svg>Preview</button>
       </div>
       <div class="qv-sub">
+        <a id="spotifySearch" target="_blank" rel="noopener noreferrer" style="color:var(--sky)">Search Spotify</a>
         <a id="qvAmLink" href="#" target="_blank" rel="noopener" style="color:#fc3c44;display:none;">&#9835; Apple Music</a>
         <a id="qvYtLink" href="#" target="_blank" rel="noopener" style="color:#e07070;display:none;">&#9654; YouTube</a>
       </div>
@@ -1242,10 +1245,10 @@ button{touch-action:manipulation;}
       </div>
       <div class="crate-actions" style="width:100%;">
         <button class="btn-sec" id="crateDetails">Details</button>
-        <button class="btn-listen" id="crateListen">
+        <a target="_blank" rel="noopener noreferrer" class="btn-listen" id="crateListen">
           <svg viewBox="0 0 24 24" fill="currentColor" style="width:15px;height:15px;"><path d="M8 5v14l11-7z"/></svg>
           Listen
-        </button>
+        </a>
         <button class="btn-sec" id="crateSave">+ Add to queue</button>
       </div>
       <div class="crate-hint">Tap the cover (or swipe it away) to flip to the next record</div>
@@ -1318,7 +1321,7 @@ button{touch-action:manipulation;}
     <div class="qv-sleeve"><div class="qv-record"><img id="deckLabel" alt=""></div><img class="qv-art" id="deckCover" alt=""></div>
     <strong id="deckTitle"></strong><small id="deckArtist"></small>
   </button>
-  <button id="deckListen">Open in Spotify</button>
+  <a target="_blank" rel="noopener noreferrer" id="deckListen">Open in Spotify</a>
   <div class="upHead"><h2>Up next</h2><button id="queueShuffle">⇄ Shuffle</button></div>
   <div id="queueDuration"></div>
   <div id="queueStack"></div>
@@ -3674,11 +3677,15 @@ function openQuickView(rec, opts) {
   document.getElementById('qvSaveTxt').textContent = queueLabel(rec);
 
   // links
+  bindSpotifyLink(document.getElementById('qvListen'), rec);
+  var search = document.getElementById('spotifySearch');
+  search.hidden = !spotifyAlbumId(rec) || rec.unresolved;
+  search.href = spotifySearchUrl(rec);
   var am = document.getElementById('qvAmLink');
   if (rec.am) { am.href = rec.am; am.style.display = 'inline'; } else am.style.display = 'none';
   var yt = document.getElementById('qvYtLink');
   if (rec.yt) { yt.href = rec.yt; yt.style.display = 'inline'; } else yt.style.display = 'none';
-  document.getElementById('qvPreviewBtn').style.display = (rec.id || rec.am) ? 'inline' : 'none';
+  document.getElementById('qvPreviewBtn').style.display = (spotifyAlbumId(rec) || rec.am) ? 'inline' : 'none';
   document.getElementById('qvEmbed').style.display = 'none';
   document.getElementById('qvEmbed').innerHTML = '';
 
@@ -3729,15 +3736,26 @@ function addHistRow(container, label, date, sc, rx) {
 function closeQuickView() { document.getElementById('qvWrap').classList.remove('open'); }
 window.closeQuickView = closeQuickView;
 
-document.getElementById('qvListen').addEventListener('click', function() {
-  if (qvRec) launchAlbum(qvRec);
-});
-function launchAlbum(rec) {
-  var url = rec.au || (rec.id ? 'https://open.spotify.com/album/' + rec.id : '');
-  if (!url) { toast('No Spotify link for this one'); return; }
-  addPending(rec);
-  window.open(url, '_blank', 'noopener');
-  if (isOwner() && spConnected()) toast('Enjoy — I’ll ask how it was next time');
+function spotifyAlbumId(rec) {
+  var id = String(rec.id || '').trim();
+  if (/^[a-zA-Z0-9]{22}$/.test(id)) return id;
+  var match = String(rec.au || id).trim().match(/^(?:spotify:album:|https?:\/\/open\.spotify\.com\/(?:intl-[\w-]+\/)?album\/)([a-zA-Z0-9]{22})(?:[/?#]|$)/);
+  return match ? match[1] : '';
+}
+function spotifySearchUrl(rec) {
+  return 'https://open.spotify.com/search/' + encodeURIComponent([rec.ar,rec.al].filter(Boolean).join(' ')) + '/albums';
+}
+function bindSpotifyLink(link, rec) {
+  link.removeAttribute('href');
+  link.onclick = null;
+  if (!rec) return;
+  var id = spotifyAlbumId(rec);
+  link.href = id ? 'https://open.spotify.com/album/' + id : spotifySearchUrl(rec);
+  link.onclick = function() {
+    if (!id) return;
+    addPending(rec);
+    if (isOwner() && spConnected()) toast('Enjoy — I’ll ask how it was next time');
+  };
 }
 document.getElementById('qvSave').addEventListener('click', function() {
   if (!qvRec) return;
@@ -3774,8 +3792,9 @@ document.getElementById('qvSimilar').addEventListener('click', function() {
 document.getElementById('qvPreviewBtn').addEventListener('click', function() {
   var box = document.getElementById('qvEmbed');
   if (box.style.display === 'block') { box.style.display = 'none'; box.innerHTML = ''; return; }
-  if (qvRec.id) {
-    box.innerHTML = '<iframe src="https://open.spotify.com/embed/album/' + esc(qvRec.id) + '?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
+  var id = spotifyAlbumId(qvRec);
+  if (id) {
+    box.innerHTML = '<iframe src="https://open.spotify.com/embed/album/' + id + '?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
   } else if (qvRec.am) {
     box.innerHTML = '<iframe src="' + esc(qvRec.am.replace('https://music.apple.com/', 'https://embed.music.apple.com/')) + '" allow="autoplay *; encrypted-media *;" style="height:175px;" loading="lazy"></iframe>';
   }
@@ -3853,6 +3872,7 @@ function crateRec(offset) {
 
 function crateShow() {
   var a = crateRec(0), b = crateRec(1), c = crateRec(2);
+  bindSpotifyLink(document.getElementById('crateListen'), a);
   var cardA = document.getElementById('crateCardA');
   cardA.classList.remove('flipping');
   if (!a) {
@@ -3904,14 +3924,6 @@ function crateFlip() {
 document.getElementById('crateDetails').addEventListener('click', function() {
   var r = crateRec(0);
   if (r) openQuickView(r, {why: 'Pulled from the crate', source: 'crate'});
-});
-document.getElementById('crateListen').addEventListener('click', function() {
-  var r = crateRec(0);
-  if (!r) return;
-  var url = r.au || (r.id ? 'https://open.spotify.com/album/' + r.id : '');
-  if (!url) { toast('No Spotify link for this one'); return; }
-  addPending(r);
-  window.open(url, '_blank', 'noopener');
 });
 document.getElementById('crateSave').addEventListener('click', function() {
   var r = crateRec(0);
@@ -4919,7 +4931,7 @@ function drawPanel(items) {
   var rec = snapshot ? snapshot.rec : items.length ? items[0].rec : CAT_BY_KEY[quickKeys[0]];
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
-  listen.hidden = !rec || !(rec.id || rec.au);
+  listen.hidden = !rec;
   deskEl('deckSource').textContent = snapshot ? 'Playing at last sync' : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
   deskEl('deckInfo').textContent = snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
   ['deckGlow','deckLabel','deckCover'].forEach(function(id){
@@ -4931,7 +4943,7 @@ function drawPanel(items) {
     deskEl('deckTitle').textContent = snapshot ? snapshot.title : rec.al;
     deskEl('deckArtist').textContent = rec.ar + (snapshot ? ' · '+rec.al : '');
     deck.onclick = function(){ openQuickView(CAT_BY_KEY[rec.key] || rec,{source:'dashboard'}); };
-    listen.onclick = function(){ launchAlbum(rec); };
+    bindSpotifyLink(listen, rec);
   }
   drawQueue(items);
 }
