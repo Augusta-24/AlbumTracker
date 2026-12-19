@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=9">
+<link rel="stylesheet" href="assets/dashboard.css?v=10">
 </head>
 <body>
 <!-- Background SVG -->
@@ -768,6 +768,7 @@ button{touch-action:manipulation;}
     <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
+    <button class="sec-action" id="syncQueue" style="margin-bottom:12px">Refresh shared queue</button>
     <div id="dList" class="q-album-list" style="margin-bottom:24px;"></div>
   </section>
   <div class="discover-recs" id="discoverRecommendations">
@@ -1799,7 +1800,7 @@ function showPage(name) {
   }
   if (name === 'library') renderLibrary();
   if (name === 'diary') renderDiary();
-  if (name === 'discover') renderDiscoverPage();
+  if (name === 'discover') { renderDiscoverPage(); syncSharedQueue(null,false); }
 }
 tabs.forEach(function(t) {
   t.addEventListener('click', function() { showPage(this.getAttribute('data-page')); });
@@ -1888,6 +1889,76 @@ function restoreSavedAlbums() {
   next();
 }
 
+// Read the spreadsheet before importing device saves, including after an interrupted upload.
+var queueSyncBusy=false, queueReady=false, lastQueueRead=0;
+function queueSyncLabel(){
+  var n=lsGet('saved',[]).length;
+  var btn=deskEl('syncQueue');
+  btn.disabled=queueSyncBusy;
+  btn.textContent=queueSyncBusy?'Syncing queue…':n?'Sync '+n+' device save'+(n===1?'':'s')+' to shared queue':'Refresh shared queue';
+}
+function matchingQueueRow(rec,row){
+  if(rec.id && row.id && String(rec.id)===String(row.id))return true;
+  if(rec.unresolved)return false;
+  function clean(s){return String(s||'').trim().toLowerCase();}
+  return clean(rec.ar)===clean(row.ar) && clean(rec.al)===clean(row.al);
+}
+async function syncSharedQueue(pin,manual){
+  if(!queueReady || queueSyncBusy || MOCK_SPOTIFY || (!manual && Date.now()-lastQueueRead<15000))return;
+  if(pendingQueue.size){if(manual)toast('Finish saving first, then try again.');return;}
+  queueSyncBusy=true;
+  queueSyncLabel();
+  var revision=catalogRevision, changed=false;
+  try{
+    var response=await fetch(SCRIPT_URL+'?action=discover',{cache:'no-store'});
+    var rows=await response.json();
+    if(!response.ok || !Array.isArray(rows) || rows.some(function(r){return !r || !r.ar;}) ||
+       revision!==catalogRevision || pendingQueue.size)throw Error('Refresh the queue and try again.');
+    lastQueueRead=Date.now();
+    if(JSON.stringify(rows)!==JSON.stringify(DB.discover)){
+      DB.discover=rows;
+      changed=true;
+      invalidateCatalog();
+      buildCatalog();
+    }
+    if(pin){
+      var keys=lsGet('saved',[]);
+      for(var key of keys){
+        if(!lsGet('saved',[]).includes(key))continue;
+        var rec=savedRecord(key,lsGet('queueMeta',{}));
+        if(!DB.discover.some(function(row){return matchingQueueRow(rec,row);})){
+          if(rec.unresolved || !rec.ar || !rec.al)continue;
+          var row={ar:rec.ar,al:rec.al,id:rec.id||'',im:rec.im||'',yr:rec.yr||''};
+          pendingQueue.set(rec.key,{rec:rec,removing:false});
+          updateQueueControls();
+          var result=await new Promise(function(done){
+            apiPost({action:'addDiscover',artist:row.ar,album:row.al,id:row.id,im:row.im,yr:row.yr,pin:pin},done);
+          });
+          pendingQueue.delete(rec.key);
+          if(!result || !result.ok)throw Error('Sync stopped. Unsynced albums are still on this device.');
+          DB.discover.push(row);
+        }
+        // Retain metadata and custom order. Only retire the confirmed local save.
+        lsSet('saved',lsGet('saved',[]).filter(function(k){return k!==key;}));
+        changed=true;
+      }
+      queueDiscoverySync(true);
+    }
+    if(manual)toast(lsGet('saved',[]).length?'Some saves need album details. Connect Spotify and retry.':'Shared queue up to date');
+  }catch(err){
+    if(manual)toast(err.message || 'Could not sync. Please retry.');
+  }finally{
+    queueSyncBusy=false;
+    queueSyncLabel();
+    if(changed){buildCatalog();gridRendered=false;refreshQueue();}
+    else if(pin)updateQueueControls();
+  }
+}
+deskEl('syncQueue').onclick=function(){
+  if(lsGet('saved',[]).length)withOwner(function(pin){syncSharedQueue(pin,true);});
+  else syncSharedQueue(null,true);
+};
+
 function queueAlbums() {
   var items = new Map(), meta = lsGet('queueMeta', {});
   function add(a, remote) {
@@ -1921,7 +1992,7 @@ function queueLabel(rec) {
 function queueInfo(item) {
   if (item.pending) return 'Saving…';
   if (item.rec.unresolved) return item.rec.id ? 'Open in Spotify · Connect to restore details' : 'Saved on this device';
-  var label = item.by || (item.remote ? 'Listening queue' : 'Saved on this device');
+  var label = item.remote ? (item.by || 'Shared queue') : 'Saved on this device';
   return label + (item.added ? ' · ' + fmtDate(new Date(item.added)) : '');
 }
 function forgetQueued(key) {
@@ -1969,7 +2040,7 @@ function toggleSaved(rec, ownerPin) {
     if (remote) { buildCatalog(); gridRendered = false; }
     refreshQueue();
     queueDiscoverySync(true);
-    toast(item ? 'Removed from queue' : 'Added to queue');
+    toast(item ? 'Removed from queue' : remote ? 'Added to shared queue' : 'Saved on this device · Sync from Discover');
   }
   if (item ? !item.remote : !isOwner() && !ownerPin) { commit(false); return; }
   function writeQueue(pin) {
@@ -2009,6 +2080,7 @@ function finishQueued(rec) {
     img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
 }
 function renderQueue() {
+  queueSyncLabel();
   renderHomeRows();
   var list = document.getElementById('dList');
   var items = queueAlbums();
@@ -5764,6 +5836,7 @@ document.addEventListener('DOMContentLoaded', function() {
   initDesk();
   spHandleRedirect(function() {
     fetchAllData(function(refresh) {
+      queueReady=true;
 
       renderShelves();
       renderTonight();
@@ -5780,7 +5853,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 document.addEventListener('visibilitychange', function() {
-  if (!document.hidden) spSync();
+  if (!document.hidden) { spSync(); syncSharedQueue(null,false); }
 });
 
 })();

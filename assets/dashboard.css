@@ -180,7 +180,8 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 /* A feathered highlight follows the rounded perimeter at constant speed. */
 @media (prefers-reduced-motion:no-preference){
  @supports (offset-path:inset(0 round 10px)){
-  :is(#quickPanel .tonight-card,#homeRecent .cover)::before{
+  :is(#quickPanel .tonight-card,#homeRecent .cover)::before,
+  #homeRows .shelf:not(#homeRecent) .cover-img::before{
    content:"";position:absolute;top:0;left:0;pointer-events:none;z-index:1;
    width:clamp(82px,42%,158px);height:22px;
    background:radial-gradient(ellipse,#e2e5ff36, #cedaff12 38%,transparent 72%);
@@ -192,6 +193,8 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
   :is(#quickPanel .tonight-card,#homeRecent .cover):nth-child(4n)::before{animation-delay:-19s}
  }
 }
+#homeRows :is(.cover,.like-pick):nth-child(even) .cover-img::before{animation-delay:-13s}
+#homeRows :is(.cover,.like-pick):nth-child(4n+3) .cover-img::before{animation-delay:-7s}
 @keyframes tile-orbit{to{offset-distance:100%}}
 /* Leave room for the glow inside the scrolling strip. */
 #homeRows #homeRecent .shelf-strip{padding:8px 8px 11px;margin:-8px;scroll-padding-inline:8px}
@@ -269,3 +272,8 @@ body:has(#page-listen.active),#page-listen{background:#090a13}
  #player #albumDeck .qv-sleeve{--size:min(17vh,135px);margin:14px auto}
  #player #albumDeck strong{font-size:19px}
 }
+
+/* Give artwork the same edge light as Quick Picks, including room at the strip ends. */
+#homeRows .shelf:not(#homeRecent) .shelf-strip{padding:9px 9px 12px;margin:-9px;scroll-padding-inline:9px}
+#homeRows .shelf:not(#homeRecent) .cover-img{box-shadow:0 0 5px #cbd3ff35,0 0 12px #babeff24}
+#syncQueue:disabled{opacity:.7}
