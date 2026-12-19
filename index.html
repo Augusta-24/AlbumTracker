@@ -662,7 +662,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=10">
+<link rel="stylesheet" href="assets/dashboard.css?v=11">
 </head>
 <body>
 <!-- Background SVG -->
@@ -768,7 +768,7 @@ button{touch-action:manipulation;}
     <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
-    <button class="sec-action" id="syncQueue" style="margin-bottom:12px">Refresh shared queue</button>
+    <div class="queue-sync-row"><button id="syncQueue">Sync queue</button><span id="queueCounts" role="status"></span></div>
     <div id="dList" class="q-album-list" style="margin-bottom:24px;"></div>
   </section>
   <div class="discover-recs" id="discoverRecommendations">
@@ -1786,7 +1786,7 @@ var tabs = document.querySelectorAll('.tab-btn');
 var pages = document.querySelectorAll('.page');
 var journeyDrawn = false;
 
-function showPage(name) {
+function showPage(name, skipQueueRead) {
   pages.forEach(function(p) { p.classList.remove('active'); });
   tabs.forEach(function(t) { t.classList.remove('active'); });
   var pg = document.getElementById('page-' + name);
@@ -1800,7 +1800,7 @@ function showPage(name) {
   }
   if (name === 'library') renderLibrary();
   if (name === 'diary') renderDiary();
-  if (name === 'discover') { renderDiscoverPage(); syncSharedQueue(null,false); }
+  if (name === 'discover') { renderDiscoverPage(); if(!skipQueueRead)syncSharedQueue(null,false); }
 }
 tabs.forEach(function(t) {
   t.addEventListener('click', function() { showPage(this.getAttribute('data-page')); });
@@ -1893,9 +1893,14 @@ function restoreSavedAlbums() {
 var queueSyncBusy=false, queueReady=false, lastQueueRead=0;
 function queueSyncLabel(){
   var n=lsGet('saved',[]).length;
-  var btn=deskEl('syncQueue');
-  btn.disabled=queueSyncBusy;
-  btn.textContent=queueSyncBusy?'Syncing queue…':n?'Sync '+n+' device save'+(n===1?'':'s')+' to shared queue':'Refresh shared queue';
+  var counts=n+' device save'+(n===1?'':'s')+' · '+DB.discover.length+' in Sheets';
+  ['syncQueue','settingsQueueSync'].forEach(function(id){
+    var btn=deskEl(id);
+    if(!btn)return;
+    btn.disabled=queueSyncBusy;
+    btn.textContent=queueSyncBusy?'Syncing…':'Sync queue';
+    btn.nextElementSibling.textContent=counts;
+  });
 }
 function matchingQueueRow(rec,row){
   if(rec.id && row.id && String(rec.id)===String(row.id))return true;
@@ -1944,7 +1949,7 @@ async function syncSharedQueue(pin,manual){
       }
       queueDiscoverySync(true);
     }
-    if(manual)toast(lsGet('saved',[]).length?'Some saves need album details. Connect Spotify and retry.':'Shared queue up to date');
+    if(manual)toast(lsGet('saved',[]).length?'Some saves need album details. Connect Spotify and retry.':'Queue synced · '+DB.discover.length+' in Sheets');
   }catch(err){
     if(manual)toast(err.message || 'Could not sync. Please retry.');
   }finally{
@@ -2927,7 +2932,13 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
     rows += '<div class="set-row"><div>Owner mode<div class="sub">Enter the PIN to log listens &amp; manage queues</div></div><button class="btn-ghost" id="setPinBtn">Enter PIN</button></div>';
   }
   if(isOwner() && spConnected())rows+='<div class="set-row"><div>Playlist Discoveries<div id="discoveryStatus" class="sub" role="status"></div></div><button class="btn-ghost" id="syncDiscoveriesBtn">Sync</button></div>';
-  body.innerHTML = rows;
+  body.innerHTML = '<div class="queue-sync-row"><button id="settingsQueueSync">Sync queue</button><span role="status"></span></div>'+rows;
+  queueSyncLabel();
+  deskEl('settingsQueueSync').onclick=function(){
+    deskEl('settingsModal').classList.remove('open');
+    showPage('discover',true);
+    deskEl('syncQueue').click();
+  };
   if(deskEl('syncDiscoveriesBtn')){
     showDiscoveryStatus(discoveryStatus);
     deskEl('syncDiscoveriesBtn').onclick=function(){queueDiscoverySync(true);};

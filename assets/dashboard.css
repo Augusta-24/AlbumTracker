@@ -275,5 +275,10 @@ body:has(#page-listen.active),#page-listen{background:#090a13}
 
 /* Give artwork the same edge light as Quick Picks, including room at the strip ends. */
 #homeRows .shelf:not(#homeRecent) .shelf-strip{padding:9px 9px 12px;margin:-9px;scroll-padding-inline:9px}
-#homeRows .shelf:not(#homeRecent) .cover-img{box-shadow:0 0 5px #cbd3ff35,0 0 12px #babeff24}
-#syncQueue:disabled{opacity:.7}
+#page-listen .shelf:not(#homeRecent) .cover-img, #homeRows .shelf:not(#homeRecent) .cover-img{box-shadow:0 0 0 1px #dfebff42,0 0 6px #b8d4ff55,0 0 14px #948aff38}
+#page-listen #homeRecent .cover-img,#quickPanel .tonight-card>:first-child{box-shadow:0 0 7px #c2d7ff55,0 0 14px #aa9cff38}
+#quickPanel .tonight-card,#homeRows #homeRecent .cover{box-shadow:0 0 5px #cbd3ff42,0 0 12px #babeff26}
+#shelvesArea .shelf-strip{padding-block:10px}
+.queue-sync-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 15px;color:#b6c8df;font-size:12px}
+.queue-sync-row button{border:1px solid #94bbff55;border-radius:10px;background:#213657;color:#e1edff;padding:11px 15px;font-weight:700;cursor:pointer}
+.queue-sync-row button:disabled{opacity:.7}
