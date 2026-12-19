@@ -768,7 +768,6 @@ button{touch-action:manipulation;}
     <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
-    <div class="queue-sync-row"><button id="syncQueue">Sync queue</button><span id="queueCounts" role="status"></span></div>
     <div id="dList" class="q-album-list" style="margin-bottom:24px;"></div>
   </section>
   <div class="discover-recs" id="discoverRecommendations">
@@ -1786,7 +1785,7 @@ var tabs = document.querySelectorAll('.tab-btn');
 var pages = document.querySelectorAll('.page');
 var journeyDrawn = false;
 
-function showPage(name, skipQueueRead) {
+function showPage(name) {
   pages.forEach(function(p) { p.classList.remove('active'); });
   tabs.forEach(function(t) { t.classList.remove('active'); });
   var pg = document.getElementById('page-' + name);
@@ -1800,7 +1799,7 @@ function showPage(name, skipQueueRead) {
   }
   if (name === 'library') renderLibrary();
   if (name === 'diary') renderDiary();
-  if (name === 'discover') { renderDiscoverPage(); if(!skipQueueRead)syncSharedQueue(null,false); }
+  if (name === 'discover') { renderDiscoverPage(); syncSharedQueue(null,false); }
 }
 tabs.forEach(function(t) {
   t.addEventListener('click', function() { showPage(this.getAttribute('data-page')); });
@@ -1894,13 +1893,11 @@ var queueSyncBusy=false, queueReady=false, lastQueueRead=0;
 function queueSyncLabel(){
   var n=lsGet('saved',[]).length;
   var counts=n+' device save'+(n===1?'':'s')+' · '+DB.discover.length+' in Sheets';
-  ['syncQueue','settingsQueueSync'].forEach(function(id){
-    var btn=deskEl(id);
-    if(!btn)return;
-    btn.disabled=queueSyncBusy;
-    btn.textContent=queueSyncBusy?'Syncing…':'Sync queue';
-    btn.nextElementSibling.textContent=counts;
-  });
+  var btn=deskEl('settingsQueueSync');
+  if(!btn)return;
+  btn.disabled=queueSyncBusy;
+  btn.textContent=queueSyncBusy?'Syncing…':'Sync queue';
+  btn.nextElementSibling.textContent=counts;
 }
 function matchingQueueRow(rec,row){
   if(rec.id && row.id && String(rec.id)===String(row.id))return true;
@@ -1959,11 +1956,6 @@ async function syncSharedQueue(pin,manual){
     else if(pin)updateQueueControls();
   }
 }
-deskEl('syncQueue').onclick=function(){
-  if(lsGet('saved',[]).length)withOwner(function(pin){syncSharedQueue(pin,true);});
-  else syncSharedQueue(null,true);
-};
-
 function queueAlbums() {
   var items = new Map(), meta = lsGet('queueMeta', {});
   function add(a, remote) {
@@ -2045,7 +2037,7 @@ function toggleSaved(rec, ownerPin) {
     if (remote) { buildCatalog(); gridRendered = false; }
     refreshQueue();
     queueDiscoverySync(true);
-    toast(item ? 'Removed from queue' : remote ? 'Added to shared queue' : 'Saved on this device · Sync from Discover');
+    toast(item ? 'Removed from queue' : remote ? 'Added to shared queue' : 'Saved on this device · Sync from Settings');
   }
   if (item ? !item.remote : !isOwner() && !ownerPin) { commit(false); return; }
   function writeQueue(pin) {
@@ -2935,9 +2927,8 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   body.innerHTML = '<div class="queue-sync-row"><button id="settingsQueueSync">Sync queue</button><span role="status"></span></div>'+rows;
   queueSyncLabel();
   deskEl('settingsQueueSync').onclick=function(){
-    deskEl('settingsModal').classList.remove('open');
-    showPage('discover',true);
-    deskEl('syncQueue').click();
+    if(lsGet('saved',[]).length)withOwner(function(pin){syncSharedQueue(pin,true);});
+    else syncSharedQueue(null,true);
   };
   if(deskEl('syncDiscoveriesBtn')){
     showDiscoveryStatus(discoveryStatus);
