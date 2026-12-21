@@ -325,6 +325,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   .desktopSpotify[href]{display:block;text-align:center;font-size:12px;padding:10px 0}
 }
 .directPlay{background:var(--spotify);color:#07160e;font-size:14px;font-weight:700;border:0;border-radius:14px;cursor:pointer;width:100%;padding:13px;margin-top:14px}
+#qvPlay{background:#2861d6;color:#fff}
 .playStatus{font-size:12px;color:var(--pale);margin-top:8px;overflow-wrap:anywhere}
 .playStatus:empty{display:none}
 #transport{margin-top:16px}
@@ -4180,6 +4181,31 @@ function loadKnownArtistPick(artists, bump, cb) {
 // QUICK VIEW SHEET
 // ════════════════════════════════════════════════════════════
 var qvRec = null, qvSource = '';
+var albumTimes = new Map();
+function showAlbumMeta(rec,id) {
+  var timing=albumTimes.get(id);
+  var count=timing ? timing.count : rec.tc;
+  var minutes=rec.rt>0 ? Math.round(rec.rt) : timing && timing.minutes;
+  var meta=[rec.yr,count && count+(Number(count)===1?' track':' tracks'),
+    minutes && minutes+' min',(rec.gn || []).slice(0,2).join(', ')];
+  deskEl('qvMeta').textContent=meta.filter(Boolean).join(' · ');
+  if(minutes || !id || !isOwner() || !spConnected() || MOCK_SPOTIFY)return;
+
+  // Sum all discs, and never show a partial duration or update a different album.
+  function load(offset,total){
+    spApi('/albums/'+id+'/tracks?limit=50&offset='+offset,function(page){
+      if(qvRec!==rec || deskEl('qvListen').albumId!==id || !page || !page.items ||
+         !page.items.length || !page.items.every(t=>t && Number.isFinite(t.duration_ms)))return;
+      total+=page.items.reduce((sum,t)=>sum+t.duration_ms,0);
+      offset+=page.items.length;
+      if(page.next){load(offset,total);return;}
+      if(!total || (page.total && page.total!==offset))return;
+      albumTimes.set(id,{count:offset,minutes:Math.max(1,Math.round(total/60000))});
+      showAlbumMeta(rec,id);
+    });
+  }
+  load(0,0);
+}
 function openQuickView(rec, opts) {
   opts = opts || {};
   qvRec = rec;
@@ -4199,13 +4225,6 @@ function openQuickView(rec, opts) {
   badge.setAttribute('aria-label', 'Your rating ' + score + ' out of 100');
   document.getElementById('qvAl').textContent = rec.al;
   document.getElementById('qvAr').textContent = rec.ar;
-
-  var meta = [];
-  if (rec.yr) meta.push(rec.yr);
-  if (rec.rt) meta.push(Math.round(rec.rt) + ' min');
-  if (rec.tc) meta.push(rec.tc + ' tracks');
-  if (rec.gn.length) meta.push(rec.gn.slice(0, 2).join(', '));
-  document.getElementById('qvMeta').textContent = meta.join(' · ');
 
   var whyEl = document.getElementById('qvWhy');
   var why = opts.why || SHELF_REASONS[rec.key] || '';
@@ -4238,7 +4257,8 @@ function openQuickView(rec, opts) {
   document.getElementById('qvSaveTxt').textContent = queueLabel(rec);
 
   // links
-  bindSpotifyLink(document.getElementById('qvListen'), rec);
+  bindSpotifyLink(deskEl('qvListen'), rec);
+  showAlbumMeta(rec,deskEl('qvListen').albumId);
   deskEl('albumStatus').textContent='';
   controlButton('qv',rec);
   var search = document.getElementById('spotifySearch');
@@ -4342,6 +4362,7 @@ function bindSpotifyLink(link, rec) {
   if (!rec || link.id === 'crateListen') return;
   resolveAlbum(rec,function(id){
     if (link.boundRecord !== rec) return;
+    if(link.id==='qvListen' && link.albumId!==id)showAlbumMeta(rec,id);
     setSpotifyDestination(link, rec, id);
     if(link.id==='deckListen' && wide.matches && !liveTrack)syncSongs(rec);
     if (link.id === 'qvListen' && !rec.id && rec.am) {
@@ -5598,7 +5619,7 @@ function playerMessage(message){
 function controlButton(prefix,rec){
   var btn=deskEl(prefix+'Play');
   btn.hidden=!isOwner() || !spConnected() || MOCK_SPOTIFY || !rec || !spotifyAlbumId(rec);
-  btn.textContent=canControl()?'▶ Play album on Spotify':'Enable playback';
+  btn.textContent=canControl()?(prefix==='qv'?'▶︎ Listen on Spin Tracker':'▶ Play album on Spotify'):'Enable playback';
   btn.onclick=function(){
     if (!canControl()) { spBeginAuth(spCfg().cid,true); return; }
     var id=deskEl(prefix+'Listen').albumId;
