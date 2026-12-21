@@ -1,6 +1,6 @@
 #page-listen{--mist:#9763ff,#ff599c}
 #page-listen .lp-top{padding:0 0 14px}
-#page-listen #listenGlow{height:clamp(112px,11vw,154px);opacity:.5}
+#page-listen #listenGlow{height:clamp(112px,11vw,154px);opacity:.34}
 #page-diary{--mist:#0ccbd5,#964eff}
 #page-discover{--mist:#ff6348,#ff197b}
 #page-library{--mist:#5446f4,#248cff}
@@ -13,7 +13,7 @@
  content:"";position:absolute;inset:-8% -6%;
  background:linear-gradient(95deg,transparent 1%,var(--mist) 77%,transparent 100%);
  -webkit-mask:url(header-mist.svg) center/100% 100% no-repeat;
- mask:url(header-mist.svg) center/100% 100% no-repeat;opacity:.7
+ mask:url(header-mist.svg) center/100% 100% no-repeat;opacity:.46
 }
 @media(prefers-reduced-motion:no-preference){
  .page-mist::before{animation:header-drift 24s ease-in-out infinite alternate}
