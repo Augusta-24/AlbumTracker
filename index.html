@@ -320,7 +320,6 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .qv-primary :is(button,a),.qv-actions button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-weight:700;}
 .qv-primary :is(button,a){min-height:46px;border-radius:24px;font-size:13px;margin:0;padding:8px;border:0;color:#09111c;}
 .btn-listen,#deckListen{text-decoration:none}
-#deckListen:not([hidden]){display:block;text-align:center;font-size:14px}
 .desktopSpotify{display:none;color:var(--sky);text-decoration:none}
 @media (hover:hover) and (pointer:fine){
   .desktopSpotify[href]{display:block;text-align:center;font-size:12px;padding:10px 0}
@@ -339,7 +338,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #togglePlay .play-icon,#togglePlay.paused .pause-icon{display:none}
 #togglePlay.paused .play-icon{display:block}
 #songProgress{width:100%;height:7px;accent-color:var(--spotify);margin:8px 0 12px}
-#deckPlay:not([hidden]) ~ #deckListen,#qvPlay:not([hidden]) ~ .qv-primary #suggestSources:not([hidden]){display:flex;gap:5px;margin-bottom:12px;background:#ffffff08;border-radius:12px;padding:4px}
+#qvPlay:not([hidden]) ~ .qv-primary #suggestSources:not([hidden]){display:flex;gap:5px;margin-bottom:12px;background:#ffffff08;border-radius:12px;padding:4px}
 #suggestSources button{flex:1;background:none;border:0;border-radius:9px;padding:10px;color:var(--muted);font-size:13px;font-weight:700;cursor:pointer}
 #suggestSources [aria-pressed=true]{background:#23314a;color:#ff9aa4}
 #suggestSources [data-service=spotify][aria-pressed=true]{color:#64e699}
@@ -669,7 +668,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=12">
+<link rel="stylesheet" href="assets/dashboard.css?v=13">
 </head>
 <body>
 <!-- Background SVG -->
@@ -1391,10 +1390,13 @@ button{touch-action:manipulation;}
   </div>
   <button class="directPlay" id="deckPlay" hidden></button>
   <div id="controlStatus" class="playStatus" role="status"></div>
-  <a target="_blank" rel="noopener noreferrer" id="deckListen">Open in Spotify</a>
-  <button id="deckPreview" class="sec-action" aria-expanded="false" aria-controls="deckEmbed" style="width:100%;margin-top:12px">Preview here</button>
+  <div class="deck-links">
+    <span>Open in:</span>
+    <a target="_blank" rel="noopener noreferrer" id="deckListen">Spotify</a>
+    <a id="deckDesktop" class="desktopSpotify">Desktop</a>
+    <button id="deckPreview" class="sec-action" aria-expanded="false" aria-controls="deckEmbed">Preview</button>
+  </div>
   <div class="qv-embed" id="deckEmbed"></div>
-  <a id="deckDesktop" class="desktopSpotify">Open desktop app ↗</a>
   <div class="upHead">
     <div class="panelSwitch" role="group" aria-label="Listening panel view">
       <button id="showSongs" aria-controls="albumSongs" aria-pressed="false" hidden>Tracklist</button>
@@ -4317,6 +4319,7 @@ function bindSpotifyLink(link, rec) {
 }
 function setSpotifyDestination(link, rec, id) {
   link.albumId = id;
+  if(link.id==='deckListen')deskEl('deckPreview').hidden=!id;
   link.removeAttribute('href');
   link.onclick = null;
   if (!rec) return;
@@ -5827,7 +5830,7 @@ function toggleDashboardPreview(){
   } else box.replaceChildren();
   box.style.display = show ? 'block' : 'none';
   button.setAttribute('aria-expanded',show);
-  button.textContent = show ? 'Close preview' : 'Preview here';
+  button.textContent = show ? 'Close' : 'Preview';
 }
 function initDesk(){
   deskEl('showSongs').onclick=function(){selectPanel(true);};
