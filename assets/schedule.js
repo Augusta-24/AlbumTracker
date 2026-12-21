@@ -59,7 +59,15 @@ function createSchedule(a){
       else if(e.date>=since && e.date<midnight)prior.add(identity(r));
     }
     const heard=logged.sort((x,y)=>x.date-y.date).map(x=>x.r).concat(a.detected(today));
-    const done=heard[0];
+    // A shared daily pick applies only in this browser, until local midnight.
+    const request=/^#today=([a-zA-Z0-9]{22})$/.exec(location.hash);
+    if(request && catalog.some(r=>r.id===request[1])){
+      state.pin={day,id:request[1]};
+      history.replaceState(history.state,'',location.pathname+location.search);
+    }
+    if(state.pin?.day!==day)delete state.pin;
+    const pin=state.pin && catalog.concat(queue).find(r=>state.pin.key ? r.key===state.pin.key : r.id===state.pin.id);
+    const done=pin ? heard.find(r=>identity(r)===identity(pin)) : heard[0];
     if(state.day!==day){
       state.day=day;activeMonth='';
       if(since<midnight)for(const r of a.detected(d=>d>=since && d<midnight))prior.add(identity(r));
@@ -97,10 +105,11 @@ function createSchedule(a){
     save();
     const map=new Map([...q,...lib].map(r=>[r.key,r]));
     rows=state.order.map(k=>map.get(k));
-    if(done)rows.unshift(done);
+    if(pin)rows=[pin,...rows.filter(r=>identity(r)!==identity(pin))];
+    else if(done)rows.unshift(done);
     rows=rows.slice(0,30).map((r,i)=>({
       r,date:new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12),
-      tag:!i && done?'Listened':plan.queue.includes(r.key)?'Queue':'Unrated'
+      tag:!i && done?'Listened':!i && pin?'Your pick':plan.queue.includes(r.key)?'Queue':'Unrated'
     }));
     const months=[...new Set([month(now),...rows.slice(1).map(x=>month(x.date))])];
     index=Math.max(0,months.indexOf(activeMonth));
@@ -135,6 +144,12 @@ function createSchedule(a){
       (tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
   }
   function swap(i){
+    if(state.pin){
+      const previous=rows[0].r.key;
+      if(state.order.includes(previous))state.order.push(state.order.splice(state.order.indexOf(previous),1)[0]);
+      state.pin={day:state.day,key:rows[i].r.key};
+      activeMonth='';draw();return;
+    }
     const k=rows[i].r.key;
     state.order.splice(state.order.indexOf(k),1);
     state.order.unshift(k);
@@ -149,6 +164,7 @@ function createSchedule(a){
     if('play' in d)a.listen(rows[0].r);
     if('item' in d)a.details(rows[d.item].r);
     if('swap' in d){
+      if(state.pin){swap(1);return;}
       state.order.push(state.order.shift());
       activeMonth='';draw();
     }
@@ -192,6 +208,7 @@ function createSchedule(a){
   tabs.firstChild.onclick=()=>open(false);
   tabs.lastChild.onclick=()=>open(true);
   open(false);
+  window.addEventListener("hashchange",refresh);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
   setInterval(()=>{if(!document.hidden && state.day!==new Date().toDateString())refresh()},30000);
   return {open,refresh};
