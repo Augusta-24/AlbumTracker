@@ -54,6 +54,8 @@ def route(r):
         return r.fulfill(json=dict(items=[dict(track=songs[0],context=ctx,played_at='2026-01-01T00:00:00Z')]))
     if path in ['/me/player','/me/player/currently-playing']:
         return r.fulfill(json=dict(context=ctx,item=songs[0],is_playing=True,progress_ms=10))
+    if path in ['/playlists/1','/playlists/2']:
+        return r.fulfill(json=lists[int(path[-1])-1])
     if path=='/playlists/1/items':
         return r.fulfill(json=dict(items=[dict(item=songs[0]),dict(track=songs[1])]))
     if path=='/playlists/2/items':
@@ -77,7 +79,7 @@ with sync_playwright() as pw:
     p.evaluate('''()=>{
       const cached=(id,name,days)=>({played_at:new Date(Date.now()-days*86400000).toISOString(),
         track:{id,album:{id,name,artists:[{name:"Test"}],album_type:"album"}}});
-      localStorage.aj4_diary_recent=JSON.stringify([cached("live","Supercycle (Live)",2),cached("expired","Expired",15)]);
+      localStorage.aj4_diary_recent=JSON.stringify([cached("live","Supercycle (Live)",2),cached("expired","Expired",15), ...Array.from({length:12},(_,i)=>cached("album"+i,"Extra "+i,3))]);
       localStorage.aj4_reviewIgnored=JSON.stringify({live:true});
       localStorage.aj4_jumpLists=JSON.stringify({account:"me",entries:[["2",Date.now()-86400000]]});
     }''')
@@ -85,6 +87,7 @@ with sync_playwright() as pw:
     p.wait_for_selector('#homeReturn .playlistCover')
     p.wait_for_function("document.querySelectorAll('#homeReturn .playlistCover').length===2")
     titles=p.locator('#homeReturn .cover-al').all_text_contents()
+    assert len(titles)==10 and 'Heavy Rotation 2' in titles[:6],titles
     assert 'Supercycle (Live)' in titles and 'Expired' not in titles and 'Eternal Blue' in titles,titles
     assert 'Supercycle (Live)' not in p.inner_text('#homeLike')
     p.select_option('#jumpView','Albums')

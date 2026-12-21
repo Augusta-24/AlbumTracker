@@ -4,6 +4,7 @@ window.createSpinMusic = function createSpinMusic(app) {
   const {el,esc,toast,lsGet,lsSet,connected,granted,connect,artistKey} = app;
   const library=el('musicLibrary'), explore=el('exploreSongs');
   const playlists=new Map(), pending=new Map(), appleCache=new Map();
+  let observed=new Map();
   let account='', lists=[], history=[], order=[], generation=0, blockUntil=0;
   let libraryVersion=0, songVersion=0, catalogRequest, listTime=0;
   const dialog=document.createElement('dialog');
@@ -25,6 +26,7 @@ window.createSpinMusic = function createSpinMusic(app) {
   function reset(){
     generation++;libraryVersion++;songVersion++;
     playlists.clear();pending.clear();appleCache.clear();
+    observed.clear();
     account='';lists=[];history=[];order=[];catalogRequest=null;listTime=0;
     dialog.close();dialog.replaceChildren();library.replaceChildren();explore.replaceChildren();
     el('librarySwitch').firstElementChild.click();
@@ -101,13 +103,17 @@ window.createSpinMusic = function createSpinMusic(app) {
     return pending.get(id);
   }
   function context(data){
-    const uri=data?.context?.uri || '';
-    return active() && !data.device?.is_private_session && /^spotify:playlist:[a-zA-Z0-9]+$/.test(uri)?uri.split(':')[2]:'';
+    if(!active() || data?.device?.is_private_session)return '';
+    const ctx=data?.context;
+    const match=/^spotify:(?:user:[^:]+:)?playlist:([a-zA-Z0-9]+)$/.exec(ctx?.uri||'')
+      || /^https:\/\/api\.spotify\.com\/v1\/playlists\/([a-zA-Z0-9]+)(?:[/?]|$)/.exec(ctx?.href||'');
+    return match?.[1] || '';
   }
   // Keep only playlist IDs and their last observed times, on this device.
   function rememberLists(source){
     const cache=lsGet('jumpLists',{});
     const seen=new Map(account && cache.account===account ? cache.entries : []);
+    for(const [id,at] of observed)seen.set(id,Math.max(at,seen.get(id)||0));
     for(const item of source){
       const id=context(item);
       const at=item.played_at ? Date.parse(item.played_at) : Date.now();
@@ -115,6 +121,7 @@ window.createSpinMusic = function createSpinMusic(app) {
     }
     const recent=[...seen].filter(([,at])=>Date.now()-at<14*864e5)
       .sort((a,b)=>b[1]-a[1]).slice(0,10);
+    observed=new Map(recent);
     if(account)lsSet('jumpLists',{account,entries:recent});
     history=recent.map(([id])=>id);
   }
@@ -123,16 +130,19 @@ window.createSpinMusic = function createSpinMusic(app) {
     const session=generation;
     const source=now?.is_playing?[now,...(items || [])]:(items || []);
     order=[...new Set(source.flatMap(x=>[context(x),x.track?.album?.id || x.item?.album?.id]).filter(Boolean))];
-    try{
-      await catalog();
+    // Capture playback even if the library request fails or finishes much later.
+    rememberLists(source);
+    const loading=catalog().catch(()=>null);
+    const fetchMissing=async()=>{
       if(session!==generation || !active())return;
-      rememberLists(source);
+      rememberLists([]);
+      app.renderHomeRows();
       for(const id of new Set([...pins(),...history])){
         if(session!==generation || !active())return;
-        if(!playlists.has(id))await metadata(id);
+        if(!playlists.has(id) && await metadata(id))app.renderHomeRows();
       }
-      app.renderHomeRows();
-    }catch(e){ /* Library shows actionable errors on demand. */ }
+    };
+    await Promise.all([fetchMissing(),loading.then(fetchMissing)]);
   }
   function observe(data){
     const id=context(data);
@@ -152,7 +162,14 @@ window.createSpinMusic = function createSpinMusic(app) {
       const pin=pinned.indexOf(id), pos=order.indexOf(id);
       return pin>=0 ? pin-100 : pos<0?999:pos;
     }
-    return [...albums,...choices].sort((a,b)=>priority(a)-priority(b));
+    const mixed=[...albums,...choices].sort((a,b)=>priority(a)-priority(b));
+    // Keep two real playlist choices within the first six, even when the
+    // last 50 tracks are all album plays. Preserve the other items' order.
+    choices.slice(0,2).forEach((choice,i)=>{
+      const at=mixed.indexOf(choice), slot=2+i*3;
+      if(at>slot)mixed.splice(slot,0,mixed.splice(at,1)[0]);
+    });
+    return mixed;
   }
   function filter(section){
     if(!active())return;
