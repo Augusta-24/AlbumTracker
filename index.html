@@ -1571,7 +1571,7 @@ function invalidateCatalog() {
 
 function apiPost(body, cb) {
   // A GET already in flight may predate this edit.
-  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule';
+  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule' && body.action !== 'playHistory';
   if (writing) invalidateCatalog();
   // Dev harness: with #mock=spotify, owner writes succeed locally and
   // never touch the real spreadsheet.
@@ -2235,7 +2235,78 @@ function sha256(str) {
   return crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
 }
 
-window.spBeginAuth = function(clientId, playback, playlists) {
+// Background history uses a separate read-only grant. Its tokens never enter browser storage.
+function historyRequest(op,extra,cb){
+  if(!isOwner() || MOCK_SPOTIFY)return;
+  apiPost(Object.assign({action:'playHistory',op:op,pin:OWNER.pin},extra),function(result){
+    if(isOwner())cb(result||{});
+  });
+}
+function setupHistory(){
+  const button=deskEl('historyConnect'),label=deskEl('historyState');
+  if(!button)return;
+  function display(result){
+    if(result.error || typeof result.enabled!=='boolean'){
+      label.textContent=result.error==='Unknown action'?'Update Apps Script to enable hourly sync.':'Could not check history. Reopen Settings to retry.';
+      return;
+    }
+    historyEnabled=result.enabled;
+    const last=result.timer ? new Date(result.timer).toLocaleString() : '';
+    label.textContent=result.warning || (result.enabled ?
+      (last?'Last hourly sync · '+last:'Connected · Waiting for the hourly Apps Script trigger') :
+      'Save plays in your spreadsheet, including when this app is closed.');
+    button.disabled=false;
+    button.textContent=result.enabled?'Disable':'Enable';
+    button.onclick=()=>{
+      if(!result.enabled){
+        if(!spConnected() || !spCfg().cid){toast('Connect Spotify first');return;}
+        spBeginAuth(spCfg().cid,false,false,true);
+        return;
+      }
+      button.disabled=true;
+      historyRequest('disable',{},display);
+    };
+  }
+  historyRequest('status',{},display);
+}
+let lastHistoryRead=0,historyEnabled=false;
+function syncPlayHistory(items,nowPlaying,force){
+  if(MOCK_SPOTIFY || !isOwner() || !spConnected())return;
+  if(!force && Date.now()-lastHistoryRead<5*60000)return;
+  lastHistoryRead=Date.now();
+  if(!historyEnabled){
+    historyRequest('status',{},result=>{
+      if(result.enabled){
+        historyEnabled=true;
+        syncPlayHistory(items,nowPlaying,true);
+      }
+    });
+    return;
+  }
+  const rows=items.slice(0,50).filter(x=>x.track?.album && !x.track.is_local).map(x=>{
+    const t=x.track,b=t.album;
+    return {played_at:x.played_at,context:{uri:x.context?.uri},track:{id:t.id,name:t.name,
+      album:{id:b.id,name:b.name,album_type:b.album_type,total_tracks:b.total_tracks,
+        artists:b.artists?.slice(0,1),images:b.images?.slice(0,1),release_date:b.release_date}}};
+  });
+  const started=lastHistoryRead;
+  historyRequest('recent',{rows},result=>{
+    if(result.enabled===false)historyEnabled=false;
+    if(!spConnected() || started!==lastHistoryRead || !Array.isArray(result.rows))return;
+    const archived=result.rows.map(([played_at,id,name,artist,albumId,title,type,year,total,url,uri])=>({
+      played_at,context:uri?{type:'playlist',uri}:null,
+      track:{id,name,artists:[{name:artist}],album:{id:albumId,name:title,album_type:type,
+        release_date:String(year),total_tracks:Number(total),images:url?[{url}]:[],artists:[{name:artist}]}}
+    }));
+    if(!archived.length)return;
+    const all=items.concat(archived);
+    if(music)music.recent(all,nowPlaying);
+    updatePlaylistPicks(archived);
+    reviewRecent(all,nowPlaying?.is_playing && nowPlaying.item?.album?.id);
+  });
+}
+
+window.spBeginAuth = function(clientId, playback, playlists, hourly) {
   if (location.protocol === 'file:') {
     toast('Spotify connect needs the site served over https (not a local file)');
     return;
@@ -2245,14 +2316,14 @@ window.spBeginAuth = function(clientId, playback, playlists) {
   var state = randomVerifier();
   // localStorage survives an installed app being suspended while Spotify is open.
   // Keep sessionStorage too for older sessions already using that path.
-  lsSet('sp_auth', {verifier: verifier, state: state, createdAt: Date.now()});
+  lsSet('sp_auth', {hourly:!!hourly,verifier: verifier, state: state, createdAt: Date.now()});
   sessionStorage.setItem('aj4_sp_verifier', verifier);
   sha256(verifier).then(function(digest) {
     var url = 'https://accounts.spotify.com/authorize' +
       '?client_id=' + encodeURIComponent(clientId) +
       '&response_type=code' +
       '&redirect_uri=' + encodeURIComponent(redirectUri()) +
-      '&scope=' + encodeURIComponent(SP_SCOPES + (playlists || lsGet('sp_playlists',false) ? ' '+playlistScopes : '') + (playback ? ' user-read-playback-state user-modify-playback-state' : '')) +
+      '&scope=' + encodeURIComponent(hourly ? 'user-read-recently-played' : SP_SCOPES + (playlists || lsGet('sp_playlists',false) ? ' '+playlistScopes : '') + (playback ? ' user-read-playback-state user-modify-playback-state' : '')) +
       '&state=' + encodeURIComponent(state) +
       '&code_challenge_method=S256' +
       '&code_challenge=' + b64url(digest);
@@ -2306,6 +2377,17 @@ window.spHandleRedirect = function(cb) {
   if (!verifier) {
     history.replaceState({}, '', location.pathname + location.hash);
     toast('Spotify authorization expired — please try again');
+    cb(false);
+    return;
+  }
+  if(auth?.hourly){
+    lsDel('sp_auth');
+    sessionStorage.removeItem('aj4_sp_verifier');
+    history.replaceState({}, '', location.pathname + location.hash);
+    if(isOwner())historyRequest('connect',{cid:spCfg().cid,code:decodeURIComponent(m[1]),verifier},result=>{
+      toast(result.warning || result.error || (result.enabled?'Listening history connected':'Could not connect history'));
+      if(result.enabled){historyEnabled=true;spSync(true);}
+    });
     cb(false);
     return;
   }
@@ -2471,6 +2553,7 @@ window.spSync = function(force) {
     spApi(qs, function(recent) {
       if (!isOwner() || !spConnected())return;
       if(music)music.recent(recent?.items,nowPlaying);
+      syncPlayHistory(recent?.items||[],nowPlaying,force);
       if (!recent || !recent.items)return;
       updatePlaylistPicks(recent.items);
       setRecentAlbums(recent.items, nowPlaying && nowPlaying.is_playing && nowPlaying.item);
@@ -3011,7 +3094,9 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
     rows += '<div class="set-row"><div>Owner mode<div class="sub">Enter the PIN to log listens &amp; manage queues</div></div><button class="btn-ghost" id="setPinBtn">Enter PIN</button></div>';
   }
   if(isOwner() && spConnected())rows+='<div class="set-row"><div>Playlist Discoveries<div id="discoveryStatus" class="sub" role="status"></div></div><button class="btn-ghost" id="syncDiscoveriesBtn">Sync</button></div>';
+  if(isOwner() && !MOCK_SPOTIFY)rows+='<div class="set-row"><div>Hourly history<div class="sub" id="historyState">Checking…</div></div><button disabled class="btn-ghost" id="historyConnect">Enable</button></div>';
   body.innerHTML = '<div class="queue-sync-row"><button id="settingsQueueSync">Sync queue</button><span role="status"></span></div>'+rows;
+  setupHistory();
   queueSyncLabel();
   deskEl('settingsQueueSync').onclick=function(){
     if(lsGet('saved',[]).length)withOwner(function(pin){syncSharedQueue(pin,true);});

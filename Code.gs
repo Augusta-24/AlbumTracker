@@ -41,6 +41,7 @@ function doPost(e) {
     else if (action === 'removeDiscover')   result = removeFromDiscover(data);
     else if (action === 'updateSuggestion') result = updateSuggestionStatus(data);
     else if (action === 'verifyPin')        result = verifyPin(data);
+    else if (action === 'playHistory')      result = playHistory_(data);
     else if (action === 'syncSchedule')     result = syncSchedule_(data);
     else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
     else if (action === 'logListen')        result = logListen(data);
@@ -750,4 +751,131 @@ function syncSchedule_(data) {
     SpreadsheetApp.flush();
     return {revision:rev+1};
   } finally { lock.releaseLock(); }
+}
+
+// Add an hourly time-driven trigger for this function in the bound spreadsheet.
+// This archive is separate from ratings and never included in getAllData().
+function hourlySpotifyHistory() {
+  var result=historyLocked_({op:'timer'});
+  if(result.error)throw Error(result.error);
+}
+
+function playHistory_(data) {
+  if(!checkPin(data.pin))return {error:'Unauthorized'};
+  if(!['connect','disable','status','recent'].includes(data.op))return {error:'Unknown history action'};
+  return historyLocked_(data);
+}
+
+function historyLocked_(data) {
+  var lock=LockService.getScriptLock();
+  if(!lock.tryLock(10000))return {error:'History is busy. Try again shortly.'};
+  try {
+    var props=PropertiesService.getScriptProperties();
+    var config=JSON.parse(props.getProperty('SPIN_HISTORY')||'{}');
+    if(data.op==='disable'){
+      props.deleteProperty('SPIN_HISTORY');
+      return {enabled:false};
+    }
+    if(data.op==='connect'){
+      if(!/^[a-zA-Z0-9]{32}$/.test(data.cid) || !data.code || !data.verifier)
+        return {error:'Reconnect Spotify to enable history.'};
+      var token=historyToken_({grant_type:'authorization_code',client_id:data.cid,
+        code:data.code,code_verifier:data.verifier,redirect_uri:'https://augusta-24.github.io/AlbumTracker/'});
+      if(!token.refresh_token || token.scope!=='user-read-recently-played')
+        return {error:'Approve only listening history and try again.'};
+      config={cid:data.cid,refresh:token.refresh_token};
+      props.setProperty('SPIN_HISTORY',JSON.stringify(config));
+    }
+    if(!config.refresh)return {enabled:false};
+    if(data.op==='timer' || data.op==='connect'){
+      var now=Date.now();
+      if(now<(config.retry||0))return {enabled:true,warning:config.warning};
+      try{
+        var auth=token || historyToken_({grant_type:'refresh_token',client_id:config.cid,refresh_token:config.refresh});
+        if(auth.refresh_token)config.refresh=auth.refresh_token;
+        var response=UrlFetchApp.fetch('https://api.spotify.com/v1/me/player/recently-played?limit=50',{
+          headers:{Authorization:'Bearer '+auth.access_token},muteHttpExceptions:true});
+        if(response.getResponseCode()===429){
+          var headers=response.getHeaders();
+          config.retry=now+Math.max(60,Number(headers['Retry-After']||headers['retry-after'])||3600)*1000;
+          throw Error('Spotify rate limit. Waiting to retry.');
+        }
+        if(response.getResponseCode()!==200)throw Error('Spotify history unavailable. Check the connection.');
+        historyRows_(JSON.parse(response.getContentText()).items,false);
+        config.last=now;
+        if(data.op==='timer')config.timer=now;
+        delete config.warning;
+        delete config.retry;
+      }catch(err){
+        config.warning=config.retry>now?'Spotify rate limit. Waiting to retry.':'History sync failed. Check the trigger and reconnect if needed.';
+      }
+      props.setProperty('SPIN_HISTORY',JSON.stringify(config));
+      if(config.warning && data.op==='timer')return {error:config.warning};
+    }
+    var result={enabled:true,last:config.last,timer:config.timer,warning:config.warning};
+    if(data.op==='recent')result.rows=historyRows_(data.rows||[],true);
+    return result;
+  } catch(err){return {error:'History unavailable. Check the Apps Script deployment and Spotify connection.'};}
+  finally {lock.releaseLock();}
+}
+
+function historyToken_(payload){
+  var res=UrlFetchApp.fetch('https://accounts.spotify.com/api/token',{method:'post',payload:payload,muteHttpExceptions:true});
+  if(res.getResponseCode()!==200)throw Error('Spotify authorization failed');
+  var token=JSON.parse(res.getContentText());
+  if(!token.access_token)throw Error('No access token');
+  return token;
+}
+
+// Store only compact track metadata. Rows use UTC years and exact play times.
+function historyRows_(items,read){
+  if(!Array.isArray(items)||items.length>50)throw Error('Invalid plays');
+  var ss=SpreadsheetApp.getActiveSpreadsheet(),now=Date.now(),cutoff=now-14*86400000;
+  var year=new Date(now).getUTCFullYear(),groups={},out=[];
+  var columns=['Played UTC','Track ID','Track','Artist','Album ID','Album','Type','Year','Tracks','Artwork','Playlist URI'];
+  function safe(v){return String(v||'').replace(/^[=+@-]/,"'$&").slice(0,350);}
+  if(read){
+    groups[year]=[];
+    groups[new Date(cutoff).getUTCFullYear()]=[];
+  }
+  items.forEach(function(item){
+    var t=item.track,a=t&&t.album,at=Date.parse(item.played_at);
+    if(!a||!a.id||!t.id||t.is_local||!Number.isFinite(at)||at>now+60000)return;
+    var y=new Date(at).getUTCFullYear();
+    if(y<year-1 || y>year)return;
+    var ctx=(item.context||{}).uri||'';
+    var image=((a.images||[])[0]||{}).url||'';
+    (groups[y]||(groups[y]=[])).push([new Date(at).toISOString(),safe(t.id),safe(t.name),
+      safe(((a.artists||[])[0]||{}).name),safe(a.id),safe(a.name),safe(a.album_type),
+      safe(String(a.release_date||'').slice(0,4)),Number(a.total_tracks)||0,
+      /^https:\/\/i\.scdn\.co\//.test(image)?safe(image):'',/^spotify:playlist:[a-zA-Z0-9]+$/.test(ctx)?ctx:'']);
+  });
+  Object.keys(groups).forEach(function(y){
+    var name='Spotify Plays '+y, sheet=ss.getSheetByName(name), incoming=groups[y];
+    if(!sheet && !incoming.length)return;
+    if(!sheet){
+      sheet=ss.insertSheet(name);
+      sheet.appendRow(columns);
+      sheet.setFrozenRows(1);
+    }
+    if(sheet.getRange('A1').getValue()!==columns[0])throw Error('Unexpected sheet format');
+    var last=sheet.getLastRow(), count=Math.min(500,last-1);
+    var rows=count?sheet.getRange(last-count+1,1,count,columns.length).getValues():[];
+    var keys=new Set(rows.map(function(r){return new Date(r[0]).toISOString()+'|'+r[1];}));
+    var added=incoming.sort(function(a,b){return a[0].localeCompare(b[0]);}).filter(function(r){
+      var k=r[0]+'|'+r[1];
+      if(keys.has(k))return false;
+      keys.add(k);return true;
+    });
+    if(added.length){
+      if(last+added.length>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),1000);
+      var range=sheet.getRange(last+1,1,added.length,columns.length);
+      range.setNumberFormat('@');
+      range.setValues(added);
+      SpreadsheetApp.flush();
+    }
+    if(read)out=out.concat(rows,added);
+  });
+  return out.filter(function(r){return new Date(r[0]).getTime()>=cutoff;})
+    .sort(function(a,b){return new Date(b[0])-new Date(a[0]);}).slice(0,500);
 }
