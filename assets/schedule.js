@@ -112,7 +112,8 @@ function createSchedule(a){
     const card=rows.length?hero(rows[0]):'';
     for(const id of ['listenDaily','planDaily']){
       const area=el(id);
-      const html=card || (id==='planDaily'?'<p>Add an album to your queue or adjust your plan settings.</p>':'');
+      const html=id==='listenDaily' ? (rows.length?compact(rows[0]):'') :
+        card || '<p>Add an album to your queue or adjust your plan settings.</p>';
       if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
     }
     const list=rows.map(({date,r,tag},i)=>!i || month(date)!==months[index]?'':
@@ -126,6 +127,10 @@ function createSchedule(a){
   }
   const art=r=>r.im?'<img alt="" loading="lazy" src="'+esc(r.im)+'">':'<span class="plan-placeholder">♫</span>';
   const title=r=>'<span class="plan-title"><b>'+esc(r.al)+'</b><span>'+esc(r.ar)+'</span></span>';
+  function compact({r,tag}){
+    return '<button data-go>'+art(r)+'<span><small>Today’s Album '+(tag==='Listened'?'✓':'›')+'</small>'+title(r)+'</span></button>'+
+      '<button data-play aria-label="Listen to '+esc(r.al)+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1L15 8 3 15Z"/></svg></button>';
+  }
   function hero({r,tag,date}){
     const min=Math.round(a.minutes(r));
     const info=[r.yr,r.tc && r.tc+' tracks',min && min+' min'].filter(Boolean).join(' · ');

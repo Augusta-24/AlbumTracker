@@ -671,8 +671,8 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
-<link rel="stylesheet" href="assets/schedule.css?v=1">
-<script defer src="assets/schedule.js?v=1"></script>
+<link rel="stylesheet" href="assets/schedule.css?v=2">
+<script defer src="assets/schedule.js?v=2"></script>
 <script defer src="assets/music.js?v=1"></script>
 </head>
 <body>
@@ -717,6 +717,7 @@ button{touch-action:manipulation;}
 
   <div id="spotifySetupArea"></div>
   <section id="quickPanel" aria-label="Quick picks">
+    <div id="listenDaily"></div>
     <div class="pick-tools">
       <div id="modes" class="modes" aria-label="Choose quick picks"></div>
       <button class="sec-action" id="reshuffleTonight" aria-label="Reshuffle quick picks" title="Reshuffle">↻</button>
@@ -736,7 +737,6 @@ button{touch-action:manipulation;}
   </div>
 
   </section>
-  <div id="listenDaily"></div>
   <div id="homeRows">
     <section class="shelf" id="homeReturn" hidden></section>
     <section class="shelf" id="homeRecent" hidden></section>

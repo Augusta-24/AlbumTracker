@@ -13,7 +13,6 @@
 #planTabs button{flex:1;text-align:center;font-weight:650;font-size:14px;color:#acbdd4;padding:10px;border-radius:11px}
 #planTabs [aria-pressed=true]{background:#32425d;color:white}
 #listenDaily,#planDaily,#planRows{container-type:inline-size}
-#listenDaily:not(:empty){margin:22px 0}
 .daily-card{display:grid;grid-template-columns:clamp(126px,30%,215px) 1fr;column-gap:5%;row-gap:10px;align-items:center;padding:clamp(16px,4cqi,30px);border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at left top,#17646999,transparent 63%),radial-gradient(ellipse at right top,#98387269,transparent 65%),linear-gradient(120deg,#101b2d,#242048 66%,#15182b);box-shadow:inset 0 0 0 1px #e4efff18,0 5px 22px #01041030}
 .daily-card>button:first-child{grid-row:1/4}
 .daily-card img,.plan-placeholder,.plan-row img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:7%;box-shadow:0 6px 18px #02031555}
@@ -57,3 +56,12 @@
 }
 @media(max-width:380px){#planMonth:not([hidden]){font-size:12px}#planMonth button{width:24px}.plan-head .page-title{font-size:24px}}
 @media(hover:hover){.plan-row:hover,.daily-actions button:hover,.plan-modal button:hover{filter:brightness(1.18)}}
+#listenDaily:not(:empty){display:flex;align-items:center;gap:12px;margin:0 0 16px}
+#listenDaily button{display:flex;align-items:center;gap:12px;min-width:0;font:inherit;text-align:left;background:none;border:none;color:white;padding:0;cursor:pointer}
+#listenDaily [data-go]{flex:1}
+#listenDaily [data-go]>span{min-width:0}
+#listenDaily img,#listenDaily .plan-placeholder{width:50px;flex:none;aspect-ratio:1;object-fit:cover;border-radius:7px}
+#listenDaily small{display:block;color:#84f1d6;font-size:10px;line-height:15px;text-transform:uppercase;font-weight:800;letter-spacing:1.4px}
+#listenDaily .plan-title{gap:1px;font-size:13px}
+#listenDaily .plan-title b{font-size:15px}
+#listenDaily [data-play]{background:#326cfc;width:40px;height:40px;flex:none;justify-content:center;border-radius:50%}
