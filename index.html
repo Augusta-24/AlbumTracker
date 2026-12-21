@@ -672,7 +672,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=3">
-<script defer src="assets/schedule.js?v=4"></script>
+<script defer src="assets/schedule.js?v=5"></script>
 <script defer src="assets/music.js?v=1"></script>
 </head>
 <body>
@@ -1560,7 +1560,7 @@ function invalidateCatalog() {
 
 function apiPost(body, cb) {
   // A GET already in flight may predate this edit.
-  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries';
+  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule';
   if (writing) invalidateCatalog();
   // Dev harness: with #mock=spotify, owner writes succeed locally and
   // never touch the real spreadsheet.
@@ -1570,7 +1570,7 @@ function apiPost(body, cb) {
   }
   fetch(SCRIPT_URL, {
     method: 'POST',
-    keepalive: body.action === 'addDiscover' || body.action === 'removeDiscover',
+    keepalive: body.action === 'syncSchedule' || body.action === 'addDiscover' || body.action === 'removeDiscover',
     headers: {'Content-Type': 'text/plain'},
     body: JSON.stringify(body)
   })
@@ -1816,6 +1816,7 @@ function withOwner(fn) {
   else askPin(fn);
 }
 function updateOwnerUi() {
+  if(schedule)schedule.sync();
   refreshSuggestionSource();
   schedulePlayer(0);
   document.getElementById('ownerDot').style.display = isOwner() ? 'block' : 'none';
@@ -6011,6 +6012,8 @@ document.addEventListener('DOMContentLoaded', function() {
       if(playerBusy || Date.now()<retryAt)return toast('Spotify is busy. Try again shortly.');
       playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},r);
     },
+    owner:()=>isOwner() && !MOCK_SPOTIFY,toast,
+    remote:(data,cb)=>apiPost({...data,action:'syncSchedule',pin:OWNER.pin},cb),
     daily:updateDailyPick,go:()=>showPage('diary')
   });
   initDesk();

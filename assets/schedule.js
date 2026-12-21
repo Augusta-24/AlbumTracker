@@ -24,8 +24,8 @@ if(typeof module!=='undefined')module.exports=dailyOrder;
 
 function createSchedule(a){
   const {el,esc}=a;
-  const state=a.lsGet('dailyPlan',{});
-  const opts=state.options ||= {mix:'priority',variety:true,exclude:true,max:0};
+  let state=a.lsGet('dailyPlan',{});
+  let opts=state.options ||= {mix:'priority',variety:true,exclude:true,max:0};
   const tabs=el('planTabs');
   const fmt=(d,o)=>d.toLocaleDateString('en-US',o);
   const month=d=>fmt(d,{month:'long',year:'numeric'});
@@ -36,7 +36,76 @@ function createSchedule(a){
   dialog.className='plan-modal';
   document.body.append(dialog);
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
-  const save=()=>a.lsSet('dailyPlan',state);
+  let revision=null,busy=false,dirty=false,lastRead=0,status='On this device';
+  let changed=false,inputs='',pending=a.lsGet('pendingPlan',null);
+  function report(text){
+    status=text;
+    if(el('planStatus'))el('planStatus').textContent=text;
+  }
+  function sync(force=false){
+    if(!a.owner()){report('On this device · Enable owner mode to sync');return;}
+    if(!a.ready() || busy)return;
+    const writing=revision!==null && dirty;
+    if(!writing && !force && Date.now()-lastRead<30000)return;
+    lastRead=Date.now();
+    busy=true;
+    const payload=writing?{revision,plan:JSON.parse(JSON.stringify(state))}:{};
+    dirty=false;
+    report(writing?'Saving schedule…':'Checking shared schedule…');
+    a.remote(payload,result=>{
+      busy=false;
+      if(!a.owner())return;
+      if(!Number.isInteger(result?.revision)){
+        dirty=dirty || writing;
+        report(result?.error==='Unknown action'?'On this device · Update Apps Script to sync':'On this device · Sync unavailable');
+        return;
+      }
+      const newer=revision!==result.revision;
+      if(revision===null && dirty && result.plan){
+        // An edit during the first read must not replace an existing plan.
+        if(state.pin?.id)location.hash='today='+state.pin.id;
+        else a.toast('Loaded your shared schedule. Please repeat your change.');
+        dirty=false;
+      }
+      revision=result.revision;
+      if(!writing && pending && pending.revision===revision){
+        state=pending.plan;
+        opts=state.options;
+        dirty=true;
+      }
+      if(result.conflict || (!writing && newer && result.plan && !dirty)){
+        if(result.conflict || pending)a.toast('A newer shared schedule was loaded. Please repeat your last change.');
+        if(!a.lsGet('planBeforeSync',null))a.lsSet('planBeforeSync',state);
+        state=result.plan;
+        opts=state.options;
+        dirty=false;
+        inputs='';
+        if(dialog.open)dialog.close();
+      }
+      if(!dirty){
+        pending=null;
+        a.lsSet('pendingPlan',null);
+      }
+      if(!writing && !result.plan){dirty=true;changed=true;}
+      if(!writing || result.conflict)draw();
+      if(dirty)sync();
+      else if(!busy)report('Synced across devices');
+    });
+  }
+  function save(){
+    a.lsSet('dailyPlan',state);
+    if(!a.owner()){changed=false;return;}
+    if(changed){
+      dirty=true;
+      changed=false;
+      if(revision!==null){
+        pending={revision,plan:JSON.parse(JSON.stringify(state))};
+        a.lsSet('pendingPlan',pending);
+      }
+    }
+    if(!busy && (dirty || revision===null))sync();
+  }
+
   let rows=[],index=0,activeMonth='',timer;
   const artist=r=>String(r.ar||'').trim().toLowerCase();
   const identity=r=>artist(r)+'|'+(a.editionBase(r.al)||r.al);
@@ -59,15 +128,28 @@ function createSchedule(a){
       else if(e.date>=since && e.date<midnight)prior.add(identity(r));
     }
     const heard=logged.sort((x,y)=>x.date-y.date).map(x=>x.r).concat(a.detected(today));
-    // A shared daily pick applies only in this browser, until local midnight.
+    const signature=JSON.stringify([day,queue.map(r=>r.key).sort(),heard.map(identity)]);
+    if(inputs && signature!==inputs && revision!==null)changed=true;
+    inputs=signature;
+    if(state.day!==day && revision!==null)changed=true;
+    // Keep Spotify completions visible even on devices without Spotify.
+    if(state.day!==day){state.completed=[];delete state.completedKey;}
+    if(revision!==null && heard.some(r=>!(state.completed||[]).some(x=>identity(x)===identity(r))))changed=true;
+    for(const r of state.completed||[]){
+      if(!heard.some(x=>identity(x)===identity(r)))heard.push(catalog.find(x=>x.key===r.key)||{...r,srcs:[],events:[],gn:[]});
+    }
+    state.completed=heard.slice(0,30).map(({key,id,ar,al,im,yr,tc})=>({key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc}));
     const request=/^#today=([a-zA-Z0-9]{22})$/.exec(location.hash);
     if(request && catalog.some(r=>r.id===request[1])){
+      changed=true;
       state.pin={day,id:request[1]};
       history.replaceState(history.state,'',location.pathname+location.search);
     }
     if(state.pin?.day!==day)delete state.pin;
     const pin=state.pin && catalog.concat(queue).find(r=>state.pin.key ? r.key===state.pin.key : r.id===state.pin.id);
-    const done=pin ? heard.find(r=>identity(r)===identity(pin)) : heard[0];
+    const done=pin ? heard.find(r=>identity(r)===identity(pin)) :
+      heard.find(r=>r.key===state.completedKey) || heard[0];
+    state.completedKey=done?.key;
     if(state.day!==day){
       state.day=day;activeMonth='';
       if(since<midnight)for(const r of a.detected(d=>d>=since && d<midnight))prior.add(identity(r));
@@ -89,6 +171,7 @@ function createSchedule(a){
     }
     const blocked=new Set(state.blocked || []);
     state.blocked=queue.filter(r=>blocked.has(r.key) || consumed.has(identity(r)) || prior.has(identity(r))).map(r=>r.key);
+    // Retain the central order on devices with different local filters or cached durations.
     const q=queue.filter(r=>!state.blocked.includes(r.key)).filter(eligible);
     const lib=opts.mix==='only'?[]:catalog.filter(r=>
       (r.events.length || r.srcs.includes('past') || r.srcs.includes('journey')) &&
@@ -99,17 +182,24 @@ function createSchedule(a){
       seen.add(id);
     }
     state.heard=[...seen].slice(-500);
-    const plan=dailyOrder(q,lib,state,opts,done);
-    state.order=plan.order;
-    state.queue=queue.map(r=>r.key);
+    const known=new Map([...catalog,...queue].map(r=>[r.key,r]));
+    if(revision!==null && !changed && state.snapshot){
+      const shared=state.snapshot.map(r=>known.get(r.key)||{...r,srcs:[],events:[],gn:[]});
+      const byKey=new Map(shared.map(r=>[r.key,r]));
+      rows=state.order.map(k=>byKey.get(k)).filter(Boolean);
+    }else{
+      const plan=dailyOrder(q,lib,state,opts,done);
+      state.order=plan.order;
+      state.queue=queue.map(r=>r.key);
+      rows=state.order.map(k=>known.get(k));
+      state.snapshot=rows.map(({key,id,ar,al,im,yr,tc,rt})=>({key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc,rt}));
+    }
     save();
-    const map=new Map([...q,...lib].map(r=>[r.key,r]));
-    rows=state.order.map(k=>map.get(k));
     if(pin)rows=[pin,...rows.filter(r=>identity(r)!==identity(pin))];
     else if(done)rows.unshift(done);
     rows=rows.slice(0,30).map((r,i)=>({
       r,date:new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12),
-      tag:!i && done?'Listened':!i && pin?'Your pick':plan.queue.includes(r.key)?'Queue':'Unrated'
+      tag:!i && done?'Listened':!i && pin?'Your pick':state.queue.includes(r.key)?'Queue':'Unrated'
     }));
     const months=[...new Set([month(now),...rows.slice(1).map(x=>month(x.date))])];
     index=Math.max(0,months.indexOf(activeMonth));
@@ -144,6 +234,7 @@ function createSchedule(a){
       (tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
   }
   function swap(i){
+    changed=true;
     if(state.pin){
       const previous=rows[0].r.key;
       if(state.order.includes(previous))state.order.push(state.order.splice(state.order.indexOf(previous),1)[0]);
@@ -164,6 +255,7 @@ function createSchedule(a){
     if('play' in d)a.listen(rows[0].r);
     if('item' in d)a.details(rows[d.item].r);
     if('swap' in d){
+      changed=true;
       if(state.pin){swap(1);return;}
       state.order.push(state.order.shift());
       activeMonth='';draw();
@@ -183,9 +275,10 @@ function createSchedule(a){
   for(const id of ['planDaily','planRows'])el(id).onclick=actions;
   el('planSettings').innerHTML=icon('M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z')+' Plan settings';
   el('planSettings').onclick=()=>{
-    dialog.innerHTML='<form><strong>Plan settings</strong><label>Album mix<select name="mix"><option value="priority">Queue first · 5 of 7</option><option value="balanced">Balanced</option><option value="only">Queue only</option></select></label>'+
+    dialog.innerHTML='<form><strong>Plan settings</strong><small id="planStatus"></small><label>Album mix<select name="mix"><option value="priority">Queue first · 5 of 7</option><option value="balanced">Balanced</option><option value="only">Queue only</option></select></label>'+
       '<label>Maximum length<select name="max"><option value="0">Any length</option><option value="40">40 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option></select></label>'+
       '<small>A time limit skips albums with unknown lengths.</small><label><input type="checkbox" name="variety"> Space out repeat artists</label><label><input type="checkbox" name="exclude"> Skip live and instrumental editions</label><button>Save plan</button><button type="button">Cancel</button></form>';
+    report(status);
     const f=dialog.firstChild;
     f.elements.mix.value=opts.mix;
     f.elements.max.value=opts.max;
@@ -194,7 +287,7 @@ function createSchedule(a){
     f.onsubmit=e=>{
       e.preventDefault();
       Object.assign(opts,{mix:f.elements.mix.value,max:+f.elements.max.value,variety:f.elements.variety.checked,exclude:f.elements.exclude.checked});
-      state.order=[];state.offset=0;activeMonth='';dialog.close();draw();
+      changed=true;state.order=[];state.offset=0;activeMonth='';dialog.close();draw();
     };
     dialog.showModal();
   };
@@ -204,12 +297,15 @@ function createSchedule(a){
     el('diaryHistory').hidden=!history;
     [...tabs.children].forEach((b,i)=>b.setAttribute('aria-pressed',String(!!i===history)));
     activeMonth='';draw();
+    if(!history)sync(true);
   }
   tabs.firstChild.onclick=()=>open(false);
   tabs.lastChild.onclick=()=>open(true);
   open(false);
   window.addEventListener("hashchange",refresh);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){refresh();sync(true)}});
   setInterval(()=>{if(!document.hidden && state.day!==new Date().toDateString())refresh()},30000);
-  return {open,refresh};
+  setInterval(()=>{if(!document.hidden)sync()},120000);
+  window.addEventListener('online',()=>sync(true));
+  return {open,refresh,sync};
 }

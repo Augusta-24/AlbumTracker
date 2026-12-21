@@ -41,6 +41,7 @@ function doPost(e) {
     else if (action === 'removeDiscover')   result = removeFromDiscover(data);
     else if (action === 'updateSuggestion') result = updateSuggestionStatus(data);
     else if (action === 'verifyPin')        result = verifyPin(data);
+    else if (action === 'syncSchedule')     result = syncSchedule_(data);
     else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
     else if (action === 'logListen')        result = logListen(data);
     else if (action === 'updateListen')     result = updateListen(data);
@@ -717,5 +718,36 @@ function syncDiscoveries_(data) {
       SpreadsheetApp.flush();
     }
     return {ok:true,discoveries:output};
+  } finally { lock.releaseLock(); }
+}
+
+// Only the owner can read or update the plan. Compare revisions under the
+// same lock so a stale device cannot replace a newer plan.
+function syncSchedule_(data) {
+  if (!checkPin(data.pin)) return {error:'Unauthorized'};
+  var lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss=SpreadsheetApp.getActiveSpreadsheet();
+    var sheet=ss.getSheetByName('Spin Tracker Schedule');
+    var marker='Spin Tracker schedule v1';
+    if (sheet && sheet.getRange('A1').getValue()!==marker)
+      return {error:'Unexpected sheet format'};
+    var row=sheet ? sheet.getRange('A2:B2').getValues()[0] : [0,''];
+    var rev=Number(row[0]);
+    var result={revision:rev,plan:row[1]?JSON.parse(row[1]):null};
+    if (!data.plan) return result;
+    if (data.revision!==rev) return Object.assign(result,{conflict:true});
+    var plan=data.plan, raw=JSON.stringify(plan);
+    if (!plan.options || !Array.isArray(plan.order) || plan.order.length>30 ||
+        !Array.isArray(plan.queue) || !Array.isArray(plan.heard) || raw.length>49000)
+      return {error:'Invalid or oversized schedule'};
+    if (!sheet) {
+      sheet=ss.insertSheet('Spin Tracker Schedule');
+      sheet.getRange('A1:B1').setValues([[marker,'Plan']]);
+    }
+    sheet.getRange('A2:B2').setValues([[rev+1,raw]]);
+    SpreadsheetApp.flush();
+    return {revision:rev+1};
   } finally { lock.releaseLock(); }
 }
