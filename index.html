@@ -752,7 +752,7 @@ button{touch-action:manipulation;}
 <!-- ══════════ DIARY ══════════ -->
 <div id="page-diary" class="page">
   <div class="plan-head"><div class="page-title">Schedule</div><div id="planMonth"></div></div>
-  <div id="planTabs" hidden><button>Daily albums</button><button>Diary</button></div>
+  <div id="planTabs" hidden><button>Daily albums</button><button>History</button></div>
   <div id="planView" hidden>
     <div id="planDaily"></div>
     <div class="plan-head"><strong>Coming up</strong><button id="planSettings">Plan settings</button></div>
@@ -2841,7 +2841,7 @@ document.getElementById('rdSave').addEventListener('click', function() {
       saveBtn.disabled = false;
       if (!ok) return;
       closeReactionSheet();
-      toast('Saved ' + score + ' to the Diary');
+      toast('Saved ' + score + ' to History');
       if (newCtx.onSaved) newCtx.onSaved(ts);
       renderDiary();
     });
@@ -3575,7 +3575,7 @@ function drawHomeRows() {
   if (wide.matches) drawPanel(queued);
   deskEl('queueShortcut').textContent='Queue'+(queued.length?' · '+queued.length:'');
   used.clear();
-  row('homeRecent', hasSpotifyHistory ? 'Recent on Spotify' : 'Recently logged', recent, 'Diary', 'diary');
+  row('homeRecent', hasSpotifyHistory ? 'Recent on Spotify' : 'Recently logged', recent, 'History', 'diary');
   if (hasSpotifyHistory) {
     var section = document.getElementById('homeRecent');
     var filter = document.createElement('select');
