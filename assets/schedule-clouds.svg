@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 350" preserveAspectRatio="none">
+  <defs>
+    <filter id="mist" x="-25%" y="-40%" width="150%" height="180%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".009 .013" numOctaves="3" seed="17" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="105" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="6"/>
+    </filter>
+    <radialGradient id="cyan">
+      <stop stop-color="#098499"/>
+      <stop offset="1" stop-color="#085467" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="purple">
+      <stop stop-color="#883d9c"/>
+      <stop offset="1" stop-color="#452474" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rose">
+      <stop stop-color="#a43787"/>
+      <stop offset="1" stop-color="#802363" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g filter="url(#mist)">
+    <ellipse fill="url(#cyan)" rx="184" ry="330" transform="translate(196 174) rotate(22)"/>
+    <ellipse fill="url(#cyan)" rx="255" ry="72" transform="translate(297 24) rotate(26)" opacity=".54"/>
+    <ellipse fill="url(#purple)" rx="215" ry="115" transform="translate(603 -20) rotate(-26)" opacity=".7"/>
+    <ellipse fill="url(#purple)" rx="349" ry="146" transform="translate(740 223) rotate(-46)" opacity=".85"/>
+    <ellipse fill="url(#rose)" rx="182" ry="74" transform="translate(842 94) rotate(-41)" opacity=".82"/>
+    <ellipse fill="url(#purple)" rx="260" ry="57" transform="translate(693 301) rotate(-53)" opacity=".64"/>
+  </g>
+</svg>
