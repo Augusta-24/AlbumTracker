@@ -5,7 +5,7 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #bgLayer,.lp-sub,#homeQueue,.listen-foot{display:none}
 .desk{display:block}
 .page,html.standalone-app .page{background:none;max-width:1220px;margin:auto;padding:32px var(--g) 50px;backdrop-filter:none}
-#tabBar{inset:0 auto 0 0;width:var(--rail);background:#0e1725;flex-direction:column;border:0;border-right:1px solid var(--line);padding:32px 14px 22px;gap:6px;overflow:auto}
+#tabBar{inset:0 auto 0 0;width:var(--rail);background:#070f20;flex-direction:column;border:0;border-right:1px solid var(--line);padding:32px 14px 22px;gap:6px;overflow:auto}
 #tabBar .tab-btn{flex:none;flex-direction:row;justify-content:start;gap:14px;padding:14px 15px;color:var(--quiet);font-size:14px;letter-spacing:0;border-radius:11px;font-weight:600}
 #tabBar .tab-btn.active{background:#568fff20;color:#89b8ff}
 #tabBar button:hover,.modes button:hover,.queueLine:hover{background:#ffffff0b}
@@ -51,7 +51,7 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #player button{cursor:pointer}
 .deck-links{display:flex;justify-content:center;align-items:center;margin-top:8px;color:#a9bad1;font-size:12px;white-space:nowrap}
 .deck-links:has(#deckListen[hidden]){display:none}
-.deck-links :is(a,button){padding:12px 7px;font:inherit;font-weight:600;color:#a9ccff}
+#player .deck-links :is(a,button){padding:12px 9px;font:inherit;font-weight:600;color:#a9ccff}
 .deck-links :is(a,button):hover{text-decoration:underline}
 #deckListen{color:#72dca7}
 .deck-links :is(#deckDesktop,#deckPreview){position:relative}
