@@ -673,7 +673,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
-<link rel="stylesheet" href="assets/headers.css?v=2">
+<link rel="stylesheet" href="assets/headers.css?v=3">
 <script defer src="assets/music.js?v=2"></script>
 </head>
 <body>
@@ -707,8 +707,9 @@ button{touch-action:manipulation;}
 <!-- ══════════ LISTEN (home) ══════════ -->
 <div id="page-listen" class="page active">
   <div id="listenGlow" aria-hidden="true"></div>
+  <div class="page-mist" aria-hidden="true"></div>
   <div class="lp-top">
-    <img class="listen-note" src="assets/favicon-32.png?v=8" width="32" height="32" alt=""><h1>Listen</h1>
+    <img class="listen-note" src="assets/favicon-32.png?v=8" width="32" height="32" alt=""><h1 class="page-title">Listen</h1>
     <button id="queueShortcut">Queue</button>
     <button class="icon-btn" id="settingsBtn" aria-label="Settings" style="position:relative;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -790,7 +791,10 @@ button{touch-action:manipulation;}
     <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
-    <div id="dList" class="q-album-list" style="margin-bottom:24px;"></div>
+    <div style="margin-bottom:24px">
+      <div id="dList" class="q-album-list"></div>
+      <button id="queueExpand" aria-controls="dList" aria-expanded="false" hidden></button>
+    </div>
   </section>
   <div class="music-switch" id="discoverSwitch" role="group" aria-label="Discover">
     <button aria-pressed="true">Albums</button><button aria-pressed="false">Songs</button>
@@ -2129,6 +2133,12 @@ function finishQueued(rec) {
   openReactionSheet({isNew:true, rec:rec, albumId:rec.id, artist:rec.ar, album:rec.al,
     img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
 }
+var queueExpanded=false;
+document.getElementById('queueExpand').onclick=function(){
+  queueExpanded=!queueExpanded;
+  renderQueue();
+  if(!queueExpanded)document.getElementById('queueTitle').scrollIntoView({block:'nearest'});
+};
 function renderQueue() {
   if(schedule)schedule.refresh();
   queueSyncLabel();
@@ -2138,7 +2148,12 @@ function renderQueue() {
   document.getElementById('queueTitle').textContent = 'Listening queue · ' + items.length;
   document.getElementById('shuffleQueue').disabled = items.length < 2;
   list.innerHTML = items.length ? '' : '<div class="q-empty">Open an album and tap + Add to queue.</div>';
-  items.forEach(function(item) {
+  var expand=document.getElementById('queueExpand');
+  expand.hidden=items.length<=3;
+  if(expand.hidden)queueExpanded=false;
+  expand.setAttribute('aria-expanded',String(queueExpanded));
+  expand.textContent=queueExpanded?'Show less':'Show all '+items.length+' albums';
+  (queueExpanded ? items : items.slice(0,3)).forEach(function(item) {
     var rec = item.rec;
     var card = makeQCard(rec, null);
     card.querySelector('.q-card-meta').textContent = queueInfo(item);
