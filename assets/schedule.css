@@ -59,3 +59,10 @@
 #quickPanel .daily-icon{display:grid;place-items:center;color:#89f5db;background:#0b242bcb;padding:4px 6px}
 #closeDaily{background:none;color:inherit;border:0;cursor:pointer;font-size:21px;padding:0 6px}
 @media(max-width:520px){#quickPanel .daily-icon{padding:3px} .daily-icon svg{width:14px;height:14px}}
+#planPause{background:none;border:0;color:#bbccef;margin-left:auto;font-weight:600;font-size:14px;padding:8px;cursor:pointer}
+.plan-notice:not(:empty){display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#17253b;border-radius:15px;padding:14px;margin-bottom:15px;color:#dbe9ff;font-size:14px;line-height:1.45}
+.plan-notice span{flex:1 1 210px;overflow-wrap:anywhere}
+.plan-notice button{background:#305fd9;color:white;border:none;padding:10px 15px;border-radius:24px;font-weight:650;cursor:pointer}
+.plan-notice [data-shift]{background:#2a3954}
+.plan-modal input[type=number]{width:82px;background:#273955;border:0;padding:10px;color:white;border-radius:10px;font-size:16px;margin-left:8px}
+@media(max-width:400px){#planView .plan-head{font-size:16px;gap:4px}#planPause,#page-diary button#planSettings{font-size:12px;padding:4px}}

@@ -113,6 +113,69 @@ function createSchedule(a){
     clearTimeout(timer);
     timer=setTimeout(draw,40);
   }
+  function plusDays(date,n){
+    return new Date(date.getFullYear(),date.getMonth(),date.getDate()+n,12);
+  }
+  const shortDate=d=>fmt(d,{weekday:'short',month:'short',day:'numeric'});
+  function brief({key,id,ar,al,im,yr,tc,rt}){
+    return {key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc,rt};
+  }
+  function notices(now,paused){
+    const miss=state.missed;
+    let html='';
+    if(paused){
+      html='<span>Listening resumes '+shortDate(new Date(state.resume))+'</span><button data-resume>Resume now</button>';
+    }else if(miss){
+      const when=miss.day===plusDays(now,-1).toDateString()?'yesterday':'on '+shortDate(new Date(miss.day));
+      html='<span>Did you listen to <b>'+esc(miss.r.al)+'</b> by '+esc(miss.r.ar)+' '+when+'?</span>'+
+        '<button data-rate>Rate it</button><button data-shift>Shift schedule</button>';
+    }
+    for(const id of ['listenNotice','planNotice']){
+      const box=el(id);
+      if(box.innerHTML!==html)box.innerHTML=html;
+      box.onclick=e=>{
+        const b=e.target.closest('button');
+        if(!b)return;
+        if(b.hasAttribute('data-resume')){
+          delete state.resume;
+          if(state.pin)state.pin.day=now.toDateString();
+        }else if(miss){
+          const r=a.catalog().concat(a.queue()).find(x=>x.key===miss.r.key)||{...miss.r,events:[],gn:[],srcs:[]};
+          if(b.hasAttribute('data-rate')){
+            a.rate(r,plusDays(new Date(miss.day),0),()=>{
+              if(state.missed?.day===miss.day)delete state.missed;
+              if(state.pin?.key===r.key)delete state.pin;
+              state.heard=[...new Set([...state.heard,identity(r)])];
+              changed=true;draw();
+            });
+            return;
+          }
+          delete state.missed;
+          a.toast('Schedule shifted forward');
+        }
+        changed=true;activeMonth='';draw();
+      };
+    }
+    el('planPause').hidden=paused;
+  }
+  el('planPause').onclick=()=>{
+    const start=plusDays(new Date(),rows[0]?.tag==='Listened'?1:0);
+    dialog.innerHTML='<form><strong>Snooze schedule</strong><label>Days off <input name="days" type="number" min="1" max="365" required value="1" inputmode="numeric"></label><small></small><button>Snooze</button><button type="button">Cancel</button></form>';
+    const f=dialog.firstChild, days=f.elements.days;
+    f.oninput=()=>f.querySelector('small').textContent=days.validity.valid?
+      'First day off '+shortDate(start)+' · Resume '+shortDate(plusDays(start,Number(days.value))):'Enter 1 to 365 whole days.';
+    f.oninput();
+    f.lastChild.onclick=()=>dialog.close();
+    f.onsubmit=e=>{
+      e.preventDefault();
+      state.resume=plusDays(start,Number(days.value)).toDateString();
+      if(state.pin && rows[0]?.tag!=='Listened')state.pin.day=state.resume;
+      else delete state.pin;
+      delete state.missed;
+      changed=true;activeMonth='';dialog.close();draw();
+    };
+    dialog.showModal();
+  };
   function draw(){
     if(!a.ready())return;
     const now=new Date(), day=now.toDateString();
@@ -122,12 +185,35 @@ function createSchedule(a){
     const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
     const since=state.midnight || midnight;
     const prior=new Set();
+    const dueDay=state.missed?.day || state.resume || state.day;
+    let loggedOnDueDay=false;
     for(const r of catalog)for(const e of r.events||[]){
       if(e.type!=='listen')continue;
+      if(e.date.toDateString()===dueDay)loggedOnDueDay=true;
       if(today(e.date))logged.push({r,date:e.date});
       else if(e.date>=since && e.date<midnight)prior.add(identity(r));
     }
     const heard=logged.sort((x,y)=>x.date-y.date).map(x=>x.r).concat(a.detected(today));
+    const resume=state.resume && new Date(state.resume);
+    const paused=resume && resume>plusDays(now,0);
+    if(!paused && state.day!==day && state.missed && state.pin)state.pin.day=day;
+    if(state.day!==day && !paused && !state.missed){
+      // Keep one unresolved assignment across missed days. Skip days covered by a snooze.
+      const prev=state.assigned || (!state.completedKey && state.snapshot?.[0]);
+      const due=state.resume || state.day;
+      if(prev && due && !loggedOnDueDay && new Date(due)<midnight){
+        state.missed={r:prev,day:due};
+        if(state.pin)state.pin.day=day;
+      }
+    }
+    if(!paused)delete state.resume;
+    if(state.missed){
+      const id=identity(state.missed.r);
+      if(loggedOnDueDay || prior.has(id) || heard.some(r=>identity(r)===id)){
+        delete state.missed;
+        changed=true;
+      }
+    }
     const signature=JSON.stringify([day,queue.map(r=>r.key).sort(),heard.map(identity)]);
     if(inputs && signature!==inputs && revision!==null)changed=true;
     inputs=signature;
@@ -145,7 +231,7 @@ function createSchedule(a){
       state.pin={day,id:request[1]};
       history.replaceState(history.state,'',location.pathname+location.search);
     }
-    if(state.pin?.day!==day)delete state.pin;
+    if(!paused && state.pin?.day!==day)delete state.pin;
     const pin=state.pin && catalog.concat(queue).find(r=>state.pin.key ? r.key===state.pin.key : r.id===state.pin.id);
     const done=pin ? heard.find(r=>identity(r)===identity(pin)) :
       heard.find(r=>r.key===state.completedKey) || heard[0];
@@ -194,14 +280,17 @@ function createSchedule(a){
       rows=state.order.map(k=>known.get(k));
       state.snapshot=rows.map(({key,id,ar,al,im,yr,tc,rt})=>({key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc,rt}));
     }
-    save();
     if(pin)rows=[pin,...rows.filter(r=>identity(r)!==identity(pin))];
-    else if(done)rows.unshift(done);
+    else if(done && !paused)rows.unshift(done);
+    state.assigned=rows.length && (paused || !done) ? brief(rows[0]) : null;
+    save();
+    notices(now,paused);
+    const first=paused?resume:now;
     rows=rows.slice(0,30).map((r,i)=>({
-      r,date:new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12),
-      tag:!i && done?'Listened':!i && pin?'Your pick':state.queue.includes(r.key)?'Queue':'Unrated'
+      r,date:plusDays(first,i),
+      tag:!i && !paused && done?'Listened':!i && pin?'Your pick':state.queue.includes(r.key)?'Queue':'Unrated'
     }));
-    const months=[...new Set([month(now),...rows.slice(1).map(x=>month(x.date))])];
+    const months=[...new Set([month(first),...rows.slice(1).map(x=>month(x.date))])];
     index=Math.max(0,months.indexOf(activeMonth));
     el('planMonth').innerHTML='<button aria-label="Previous month" '+(!index?'disabled':'')+'>‹</button>'+months[index]+'<button aria-label="Next month" '+(index===months.length-1?'disabled':'')+'>›</button>';
     el('planMonth').onclick=e=>{
@@ -212,7 +301,7 @@ function createSchedule(a){
     const area=el('planDaily');
     const html=card || '<p>Add an album to your queue or adjust your plan settings.</p>';
     if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
-    a.daily(rows.length ? rows[0].r : null);
+    a.daily(!paused && rows.length ? rows[0].r : null);
     const list=rows.map(({date,r,tag},i)=>!i || month(date)!==months[index]?'':
       '<div class="plan-row"><button data-item="'+i+'"><span class="plan-date"><small>'+fmt(date,{weekday:'short'})+'</small>'+date.getDate()+'</span>'+art(r)+
       title(r)+'<small class="plan-tag '+tag+'">'+tag+'</small></button><button data-more="'+i+'" aria-label="Options for '+esc(r.al)+'">•••</button></div>').join('') ||
@@ -228,7 +317,7 @@ function createSchedule(a){
     const min=Math.round(a.minutes(r));
     const info=[r.yr,r.tc && r.tc+' tracks',min && min+' min'].filter(Boolean).join(' · ');
     return '<article class="daily-card"><button data-item="0" aria-label="Album details">'+art(r)+'</button>'+
-      '<button data-go class="daily-label">Today’s Album <span>'+ (tag==='Queue'?bookmark+' From queue':tag)+'</span></button>'+
+      '<button data-go class="daily-label">'+(state.resume?'After snooze':'Today’s Album')+' <span>'+ (tag==='Queue'?bookmark+' From queue':tag)+'</span></button>'+
       '<button data-item="0" class="daily-info">'+fmt(date,{weekday:'long',month:'long',day:'numeric'})+title(r)+esc(info)+'</button>'+
       '<div class="daily-actions"><button data-play><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1L15 8 3 15Z"/></svg> Listen</button>'+
       (tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
@@ -262,7 +351,7 @@ function createSchedule(a){
     }
     if('more' in d){
       const r=rows[d.more].r;
-      dialog.innerHTML='<div>'+title(r)+'<button>Listen now</button><button>Move to '+(rows[0].tag==='Listened'?'tomorrow':'today')+'</button><button>Album details</button><button>Cancel</button></div>';
+      dialog.innerHTML='<div>'+title(r)+'<button>Listen now</button><button>Move to '+(state.resume?'first day back':rows[0].tag==='Listened'?'tomorrow':'today')+'</button><button>Album details</button><button>Cancel</button></div>';
       dialog.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
         dialog.close();
         if(i===0)a.listen(r);

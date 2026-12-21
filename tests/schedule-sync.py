@@ -4,11 +4,13 @@ d=json.load(open('preview/catalog.json'))
 d['discover']=d['journey'][:5]
 db={'revision':0,'plan':None}
 errors=[]
+logged=[]
 def route(r):
  url=r.request.url.split('?')[0]
  if url.startswith('https://script.google.com'):
   if r.request.method=='POST':
    body=json.loads(r.request.post_data)
+   if body['action']=='logListen':logged.append(body)
    if body['action']=='syncSchedule':
     if 'plan' in body:
      if db['revision']!=body['revision']:return r.fulfill(json={**db,'conflict':True})
@@ -28,6 +30,7 @@ with sync_playwright() as pw:
   p.add_init_script('localStorage.aj4_pin=JSON.stringify("test")')
   p.route('**/*',route)
   p.set_default_timeout(6000)
+  p.clock.set_fixed_time("2027-02-01T15:00:00Z")
   p.goto('http://localhost/')
   p.click('[data-page=diary]')
   p.wait_for_selector('#planDaily b')
@@ -55,3 +58,46 @@ with sync_playwright() as pw:
  assert names(a)==names(c) and len(names(a))==5
  assert not errors
  print('two devices, swaps, conflicting revision, settings, reload passed')
+
+
+ old=names(a)
+ def day(n):
+  a.clock.set_fixed_time('2027-02-%02dT15:00:00Z'%n)
+  a.click('[data-page=listen]')
+  a.click('[data-page=diary]')
+  a.wait_for_timeout(450)
+ a.click('#planPause')
+ a.fill('input[name=days]','3')
+ a.click('.plan-modal button:first-of-type')
+ a.wait_for_timeout(400)
+ assert a.is_visible('#planNotice [data-resume]')
+ assert names(a)[0]==old[0]
+ other=device()
+ assert other.is_visible('#planNotice [data-resume]')
+ other.click('#planNotice [data-resume]')
+ other.wait_for_timeout(450)
+ assert not other.is_visible('#planNotice [data-resume]')
+ other.click('#planPause')
+ other.fill('input[name=days]','3')
+ other.click('.plan-modal button:first-of-type')
+ other.wait_for_timeout(450)
+ a.reload()
+ a.click('[data-page=diary]')
+ a.wait_for_timeout(500)
+ day(2)
+ assert a.is_visible('#planNotice [data-resume]')
+ day(4)
+ assert a.is_visible('#planPause') and not a.is_visible('#planNotice [data-rate]')
+ day(5)
+ assert a.is_visible('#planNotice [data-rate]')
+ a.click('#planNotice [data-shift]')
+ assert not a.is_visible('#planNotice [data-rate]') and names(a)[0]==old[0]
+ a.wait_for_timeout(500)
+ day(6)
+ a.click('#planNotice [data-rate]')
+ a.click('#rdSave')
+ a.wait_for_timeout(750)
+ assert logged and logged[0]['ts'].startswith('2027-02-05'),logged
+ assert not a.is_visible('#planNotice [data-rate]') and names(a)[0]==old[1],names(a)
+ assert not errors
+ print('Snooze, automatic resume, shift and backdated rating passed')

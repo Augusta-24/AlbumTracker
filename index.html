@@ -671,8 +671,8 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
-<link rel="stylesheet" href="assets/schedule.css?v=3">
-<script defer src="assets/schedule.js?v=5"></script>
+<link rel="stylesheet" href="assets/schedule.css?v=4">
+<script defer src="assets/schedule.js?v=6"></script>
 <script defer src="assets/music.js?v=1"></script>
 </head>
 <body>
@@ -716,6 +716,7 @@ button{touch-action:manipulation;}
   </div>
 
   <div id="spotifySetupArea"></div>
+  <div id="listenNotice" class="plan-notice"></div>
   <section id="quickPanel" aria-label="Quick picks">
     <div class="pick-tools">
       <div id="modes" class="modes" aria-label="Choose quick picks"></div>
@@ -754,8 +755,9 @@ button{touch-action:manipulation;}
   <div class="plan-head"><div class="page-title">Schedule</div><div id="planMonth"></div></div>
   <div id="planTabs" hidden><button>Daily albums</button><button>History</button></div>
   <div id="planView" hidden>
+    <div id="planNotice" class="plan-notice"></div>
     <div id="planDaily"></div>
-    <div class="plan-head"><strong>Coming up</strong><button id="planSettings">Plan settings</button></div>
+    <div class="plan-head"><strong>Coming up</strong><button id="planPause">Snooze</button><button id="planSettings">Plan settings</button></div>
     <div id="planRows"></div>
   </div>
   <div id="diaryHistory">
@@ -6014,6 +6016,11 @@ document.addEventListener('DOMContentLoaded', function() {
     },
     owner:()=>isOwner() && !MOCK_SPOTIFY,toast,
     remote:(data,cb)=>apiPost({...data,action:'syncSchedule',pin:OWNER.pin},cb),
+    rate:(r,date,onSaved)=>{
+      openReactionSheet({isNew:true,rec:r,albumId:r.id,artist:r.ar,album:r.al,img:r.im,
+        year:r.yr,prevScore:prevScoreOf(r),ts:date.toISOString(),source:'schedule',onSaved});
+      deskEl('rdSub').textContent=r.ar+' · '+date.toLocaleDateString();
+    },
     daily:updateDailyPick,go:()=>showPage('diary')
   });
   initDesk();
