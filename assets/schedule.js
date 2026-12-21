@@ -110,12 +110,10 @@ function createSchedule(a){
       if(b){activeMonth=months[index+(b===el('planMonth').firstChild?-1:1)];draw();}
     };
     const card=rows.length?hero(rows[0]):'';
-    for(const id of ['listenDaily','planDaily']){
-      const area=el(id);
-      const html=id==='listenDaily' ? (rows.length?compact(rows[0]):'') :
-        card || '<p>Add an album to your queue or adjust your plan settings.</p>';
-      if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
-    }
+    const area=el('planDaily');
+    const html=card || '<p>Add an album to your queue or adjust your plan settings.</p>';
+    if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
+    a.daily(rows.length ? rows[0].r : null);
     const list=rows.map(({date,r,tag},i)=>!i || month(date)!==months[index]?'':
       '<div class="plan-row"><button data-item="'+i+'"><span class="plan-date"><small>'+fmt(date,{weekday:'short'})+'</small>'+date.getDate()+'</span>'+art(r)+
       title(r)+'<small class="plan-tag '+tag+'">'+tag+'</small></button><button data-more="'+i+'" aria-label="Options for '+esc(r.al)+'">•••</button></div>').join('') ||
@@ -127,10 +125,6 @@ function createSchedule(a){
   }
   const art=r=>r.im?'<img alt="" loading="lazy" src="'+esc(r.im)+'">':'<span class="plan-placeholder">♫</span>';
   const title=r=>'<span class="plan-title"><b>'+esc(r.al)+'</b><span>'+esc(r.ar)+'</span></span>';
-  function compact({r,tag}){
-    return '<button data-go>'+art(r)+'<span><small>Today’s Album '+(tag==='Listened'?'✓':'›')+'</small>'+title(r)+'</span></button>'+
-      '<button data-play aria-label="Listen to '+esc(r.al)+'"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1L15 8 3 15Z"/></svg></button>';
-  }
   function hero({r,tag,date}){
     const min=Math.round(a.minutes(r));
     const info=[r.yr,r.tc && r.tc+' tracks',min && min+' min'].filter(Boolean).join(' · ');
@@ -170,7 +164,7 @@ function createSchedule(a){
       dialog.showModal();
     }
   }
-  for(const id of ['listenDaily','planDaily','planRows'])el(id).onclick=actions;
+  for(const id of ['planDaily','planRows'])el(id).onclick=actions;
   el('planSettings').innerHTML=icon('M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z')+' Plan settings';
   el('planSettings').onclick=()=>{
     dialog.innerHTML='<form><strong>Plan settings</strong><label>Album mix<select name="mix"><option value="priority">Queue first · 5 of 7</option><option value="balanced">Balanced</option><option value="only">Queue only</option></select></label>'+

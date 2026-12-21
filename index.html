@@ -671,8 +671,8 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
-<link rel="stylesheet" href="assets/schedule.css?v=2">
-<script defer src="assets/schedule.js?v=2"></script>
+<link rel="stylesheet" href="assets/schedule.css?v=3">
+<script defer src="assets/schedule.js?v=3"></script>
 <script defer src="assets/music.js?v=1"></script>
 </head>
 <body>
@@ -717,7 +717,6 @@ button{touch-action:manipulation;}
 
   <div id="spotifySetupArea"></div>
   <section id="quickPanel" aria-label="Quick picks">
-    <div id="listenDaily"></div>
     <div class="pick-tools">
       <div id="modes" class="modes" aria-label="Choose quick picks"></div>
       <button class="sec-action" id="reshuffleTonight" aria-label="Reshuffle quick picks" title="Reshuffle">↻</button>
@@ -1389,7 +1388,7 @@ button{touch-action:manipulation;}
 <!-- ══════════ NAV ══════════ -->
 <aside id="player" class="desk" aria-label="Listening panel">
   <div class="qv-glow"><img id="deckGlow" alt=""></div>
-  <div class="deckHead"><b id="deckSource"></b><span id="deckInfo"></span></div>
+  <div class="deckHead"><b id="deckSource"></b><span id="deckInfo"></span><button id="closeDaily" hidden aria-label="Return to player">×</button></div>
   <button id="albumDeck" aria-label="Open album details">
     <div class="qv-sleeve"><div class="qv-record"><img id="deckLabel" alt=""></div><img class="qv-art" id="deckCover" alt=""></div>
     <strong id="deckTitle"></strong><small id="deckArtist"></small>
@@ -3716,6 +3715,16 @@ document.getElementById('shelfOvSurprise').addEventListener('click', function() 
 // ════════════════════════════════════════════════════════════
 // TONIGHT'S POSSIBILITIES — a small, varied set of strong options
 // ════════════════════════════════════════════════════════════
+var dailyPick=null, dailyDeck=null;
+function updateDailyPick(rec){
+  if(dailyPick===rec)return;
+  dailyPick=rec;
+  if(dailyDeck){
+    dailyDeck=rec && rec.key===dailyDeck.key ? rec : null;
+    drawPanel(queueAlbums(),true);
+  }
+  renderTonight();
+}
 function renderTonight() {
   var grid = document.getElementById('tonightGrid');
   if (!grid) return;
@@ -3766,6 +3775,10 @@ function renderTonight() {
       return {rec:rec,shelf:{id:'mode',reason:function(){return mode + ' · Quick pick';}}};
     });
   }
+  if(dailyPick){
+    picks=picks.filter(p=>p.rec.key!==dailyPick.key && recommendationDismissKey(p.rec)!==recommendationDismissKey(dailyPick)).slice(0,3);
+    picks.unshift({rec:dailyPick,daily:true,shelf:{id:'schedule',reason:()=> 'Today’s Album'}});
+  }
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
@@ -3784,7 +3797,10 @@ function renderTonight() {
         '<div class="tonight-ar">' + esc(p.rec.ar) + '</div>' +
       '</div>';
     var score=p.rec.latestScore != null ? p.rec.latestScore : p.rec.jsc;
-    if(score != null){
+    if(p.daily){
+      card.setAttribute('aria-label',why+' · '+p.rec.al+' · '+p.rec.ar);
+      card.insertAdjacentHTML('beforeend','<span class="pickScore daily-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg></span>');
+    }else if(score != null){
       var badge=document.createElement('span');
       badge.className='pickScore';
       badge.style.background=scoreColor(score);
@@ -3804,7 +3820,16 @@ function renderTonight() {
       card.appendChild(tint);
       glow.appendChild(cover.cloneNode(false));
     }
-    card.addEventListener('click', function() { openQuickView(p.rec, {why: why, source: p.shelf.id}); });
+    card.addEventListener('click', function() {
+      if(p.daily && wide.matches){
+        dailyDeck=p.rec;
+        trackMode=true;
+        drawPanel(queueAlbums(),true);
+        deskEl('player').scrollTop=0;
+        return;
+      }
+      openQuickView(p.rec, {why: why, source: p.shelf.id});
+    });
     grid.appendChild(card);
   });
 }
@@ -4375,7 +4400,7 @@ function bindSpotifyLink(link, rec) {
     if (link.boundRecord !== rec) return;
     if(link.id==='qvListen' && link.albumId!==id)showAlbumMeta(rec,id);
     setSpotifyDestination(link, rec, id);
-    if(link.id==='deckListen' && wide.matches && !liveTrack)syncSongs(rec);
+    if(link.id==='deckListen' && wide.matches && (!liveTrack || dailyDeck))syncSongs(rec);
     if (link.id === 'qvListen' && !rec.id && rec.am) {
       controlButton('qv',Object.assign({},rec,{id:id}));
     }
@@ -5652,7 +5677,7 @@ function progressTick(){
   deskEl('songTime').textContent=clock(pos)+' / '+clock(t.duration);
 }
 function renderTransport(){
-  var t=canControl() && liveTrack;
+  var t=!dailyDeck && canControl() && liveTrack;
   deskEl('transport').hidden=!t;
   if(!t)return;
   deskEl('songProgress').max=t.duration;
@@ -5697,6 +5722,7 @@ async function playerRequest(action,body,rec){
     }
     if(action){
       if(rec){addPending(rec);trackMode=true;}
+      if(body && action==="play")dailyDeck=null;
       if(body && !rec && action==='play')toast('Playback requested');
       playerMessage(rec?'Playback requested for '+rec.al:'');
       delay=900;
@@ -5752,8 +5778,8 @@ function selectPanel(tracks){
 }
 function syncSongs(rec){
   var id=rec && isOwner() && spConnected() && !MOCK_SPOTIFY ?
-    (liveTrack ? liveTrack.rec.id : deskEl('deckListen').albumId) : '';
-  if(liveTrack && liveTrack.list)id="playlist:"+liveTrack.list;
+    (!dailyDeck && liveTrack ? liveTrack.rec.id : deskEl('deckListen').albumId) : '';
+  if(!dailyDeck && liveTrack && liveTrack.list)id="playlist:"+liveTrack.list;
   panelRec=rec;
   if(id!==panelAlbum){
     panelAlbum=id;
@@ -5821,7 +5847,9 @@ function loadSongs(){
 function drawPanel(items,playerOnly) {
   renderTransport();
   var snapshot = canControl() ? liveTrack : syncedTrack && isOwner() && spConnected() ? syncedTrack : null;
-  var rec = snapshot ? snapshot.rec : items.length ? items[0].rec : CAT_BY_KEY[quickKeys[0]];
+  deskEl('closeDaily').hidden=!dailyDeck;
+  if(dailyDeck)snapshot=null;
+  var rec = dailyDeck || (snapshot ? snapshot.rec : items.length ? items[0].rec : CAT_BY_KEY[quickKeys[0]]);
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
   listen.hidden = !rec;
@@ -5831,7 +5859,7 @@ function drawPanel(items,playerOnly) {
     bindSpotifyLink(listen,null);
     deskEl('deckDesktop').removeAttribute('href');
   }
-  deskEl('deckSource').textContent = snapshot ? (liveTrack ? (liveTrack.playing?'Now playing':'Paused') : 'Playing at last sync') : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
+  deskEl('deckSource').textContent = dailyDeck ? 'Today’s Album' : snapshot ? (liveTrack ? (liveTrack.playing?'Now playing':'Paused') : 'Playing at last sync') : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
   deskEl('deckInfo').textContent = liveTrack && snapshot ? 'Spotify' : snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
   ['deckGlow','deckLabel','deckCover'].forEach(function(id){
     var img = deskEl(id);
@@ -5844,7 +5872,7 @@ function drawPanel(items,playerOnly) {
     deck.onclick = function(){ openQuickView(CAT_BY_KEY[rec.key] || rec,{source:'dashboard'}); };
     bindSpotifyLink(listen, rec);
   }
-  if(liveTrack && liveTrack.list)deskEl('deckInfo').textContent=music.name(liveTrack.list);
+  if(!dailyDeck && liveTrack && liveTrack.list)deskEl('deckInfo').textContent=music.name(liveTrack.list);
   controlButton('deck',snapshot && liveTrack ? null : rec);
   syncSongs(rec);
   if(!playerOnly)drawQueue(items);
@@ -5908,6 +5936,11 @@ function toggleDashboardPreview(){
   button.textContent = show ? 'Close' : 'Preview';
 }
 function initDesk(){
+  deskEl('closeDaily').onclick=function(){
+    dailyDeck=null;
+    trackMode=!!liveTrack;
+    drawPanel(queueAlbums(),true);
+  };
   deskEl('showSongs').onclick=function(){selectPanel(true);};
   deskEl('showQueue').onclick=function(){selectPanel(false);};
   deskEl('prevSong').onclick=function(){playerRequest('previous');};
@@ -5978,7 +6011,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(playerBusy || Date.now()<retryAt)return toast('Spotify is busy. Try again shortly.');
       playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},r);
     },
-    go:()=>showPage('diary')
+    daily:updateDailyPick,go:()=>showPage('diary')
   });
   initDesk();
   spHandleRedirect(function() {
