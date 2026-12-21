@@ -671,6 +671,8 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
+<link rel="stylesheet" href="assets/schedule.css?v=1">
+<script defer src="assets/schedule.js?v=1"></script>
 <script defer src="assets/music.js?v=1"></script>
 </head>
 <body>
@@ -734,6 +736,7 @@ button{touch-action:manipulation;}
   </div>
 
   </section>
+  <div id="listenDaily"></div>
   <div id="homeRows">
     <section class="shelf" id="homeReturn" hidden></section>
     <section class="shelf" id="homeRecent" hidden></section>
@@ -749,10 +752,15 @@ button{touch-action:manipulation;}
 
 <!-- ══════════ DIARY ══════════ -->
 <div id="page-diary" class="page">
-  <div class="page-header">
-    <div class="page-title">Diary</div>
-    <div class="page-sub" id="diarySub">Every listen, remembered</div>
+  <div class="plan-head"><div class="page-title">Schedule</div><div id="planMonth"></div></div>
+  <div id="planTabs" hidden><button>Daily albums</button><button>Diary</button></div>
+  <div id="planView" hidden>
+    <div id="planDaily"></div>
+    <div class="plan-head"><strong>Coming up</strong><button id="planSettings">Plan settings</button></div>
+    <div id="planRows"></div>
   </div>
+  <div id="diaryHistory">
+    <div class="page-sub" id="diarySub">Every listen, remembered</div>
   <section id="diaryReview" hidden>
     <details class="home-fold" id="diaryReady" open><summary></summary><div></div></details>
     <details class="home-fold" id="diaryStarted"><summary></summary><div></div></details>
@@ -765,6 +773,7 @@ button{touch-action:manipulation;}
   </div>
   <div id="diaryList"></div>
   <button class="show-more" id="diaryMore" style="display:none;">Show earlier months</button>
+  </div>
 </div>
 
 <!-- ══════════ DISCOVER ══════════ -->
@@ -1432,8 +1441,8 @@ button{touch-action:manipulation;}
     Listen
   </button>
   <button class="tab-btn" data-page="diary">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-    Diary
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg>
+    Schedule
   </button>
   <button class="tab-btn" data-page="discover">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -1835,7 +1844,7 @@ function showPage(name) {
     setTimeout(function() { drawRoad(); drawTraveler(0); }, 30);
   }
   if (name === 'library') renderLibrary();
-  if (name === 'diary') renderDiary();
+  if (name === 'diary') { renderDiary(); if(schedule) schedule.open(false); syncSharedQueue(null,false); }
   if (name === 'discover') { if(music)music.resume(); renderDiscoverPage(); syncSharedQueue(null,false); }
 }
 tabs.forEach(function(t) {
@@ -2114,6 +2123,7 @@ function finishQueued(rec) {
     img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
 }
 function renderQueue() {
+  if(schedule)schedule.refresh();
   queueSyncLabel();
   renderHomeRows();
   var list = document.getElementById('dList');
@@ -2166,7 +2176,7 @@ function markHandled(promptKey) {
 // Sync on load + on regaining focus. No polling, no server.
 // ════════════════════════════════════════════════════════════
 var SP_SCOPES = 'user-read-recently-played user-read-currently-playing user-top-read';
-var music;
+var music, schedule;
 var playlistScopes='playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public ugc-image-upload';
 var SP_SCOPE_VERSION = 2;
 var lastSyncAt = 0;
@@ -2546,6 +2556,7 @@ function startedPrompts(){
   return PROMPTS.filter(function(p){return p.det.conf==='started';});
 }
 function renderPrompts() {
+  if(schedule)schedule.refresh();
   if(recentMode==='started')renderHomeRows();
   var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
   deskEl('review').querySelector('summary').textContent='Review listens · '+ready.length;
@@ -3487,7 +3498,7 @@ function drawHomeRows() {
       var btn = document.createElement('button');
       btn.className = 'sec-action';
       btn.textContent = link + ' →';
-      btn.onclick = function() { showPage(page); };
+      btn.onclick = function() { showPage(page); if(page==='diary' && schedule)schedule.open(true); };
       section.firstChild.appendChild(btn);
     }
     var strip = section.lastChild;
@@ -5947,10 +5958,33 @@ document.addEventListener('DOMContentLoaded', function() {
     record:a=>CAT_BY_ID[a.id] || spotifyAlbumRec(a),
     view:r=>openQuickView(r,{source:'songs'}),isSaved,toggleSaved
   });
+  if(window.createSchedule) schedule=window.createSchedule({
+    el:deskEl,esc,lsGet,lsSet,editionBase,excludedRelease,score:prevScoreOf,
+    ready:()=>queueReady && !pendingQueue.size,
+    catalog:()=>CAT,queue:()=>queueAlbums().map(x=>x.rec),
+    dismissed:()=>new Set(Object.keys(lsGet('rec_dismissed',{}) || {})),dismissKey:recommendationDismissKey,
+    minutes:r=>r.rt || (albumTimes.get(r.id)||{}).minutes,
+    detected:today=>{
+      if(!isOwner() || !spConnected() || MOCK_SPOTIFY)return [];
+      return inferListens(lsGet('diary_recent',[]).filter(i=>today(new Date(i.played_at))),null,true)
+        .filter(d=>d.total && d.n>=Math.min(5,d.total) && d.n>=0.6*d.total)
+        .reverse().map(d=>CAT_BY_ID[d.albumId] || {key:'sp:'+d.albumId,id:d.albumId,
+          ar:d.artist,al:d.name,im:d.img,yr:d.year,tc:d.total,events:[],srcs:[],gn:[]});
+    },
+    details:r=>openQuickView(r,{source:'schedule'}),
+    listen:r=>{
+      const id=spotifyAlbumId(r);
+      if(!id || !canControl())return openQuickView(r,{source:'schedule'});
+      if(playerBusy || Date.now()<retryAt)return toast('Spotify is busy. Try again shortly.');
+      playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},r);
+    },
+    go:()=>showPage('diary')
+  });
   initDesk();
   spHandleRedirect(function() {
     fetchAllData(function(refresh) {
       queueReady=true;
+      if(schedule)schedule.refresh();
 
       renderShelves();
       renderTonight();

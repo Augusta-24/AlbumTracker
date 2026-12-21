@@ -1,0 +1,18 @@
+const assert=require('node:assert/strict');
+const plan=require('../assets/schedule.js');
+const make=(prefix,n)=>Array.from({length:n},(_,i)=>({key:prefix+i,ar:prefix+i}));
+const q=make('q',32),u=make('u',32);
+const opts={mix:'priority',variety:true};
+const start=plan(q,u,{},opts,false);
+assert.equal(start.order.length,30);
+assert.equal(new Set(start.order).size,30);
+assert.deepEqual(start.order.slice(0,7),['q0','q1','q2','u0','q3','u1','q4']);
+assert.deepEqual(plan(q,u,start,opts,false),start);
+const added=[...q,{key:'new',ar:'new'}];
+assert.deepEqual(plan(added,u,start,opts,false).order.slice(0,3),['q0','new','q1']);
+assert.equal(plan(added,u,start,opts,true).order[0],'new');
+assert.deepEqual(plan(q.filter(x=>x.key!=='q1'),u,start,opts,true).order.slice(0,3),['q0','q2','u0']);
+assert.equal(plan([],u,{},opts,false).order[0],'u0');
+assert.deepEqual(plan(q,u,{},{mix:'balanced'},false).order.slice(0,4),['q0','u0','q1','u1']);
+assert.deepEqual(plan([],[],start,opts,false).order,[]);
+console.log('Schedule order, rollover, additions, removals and fallback passed');
