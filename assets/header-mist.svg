@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" preserveAspectRatio="none">
+  <defs>
+    <filter id="cloud" x="-20%" y="-100%" width="140%" height="300%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9" result="soft"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".008 .013" numOctaves="5" seed="29" result="fog"/>
+      <feDisplacementMap in="soft" in2="fog" scale="168" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="1.2"/>
+    </filter>
+    <filter id="haze" x="-30%" y="-200%" width="160%" height="500%">
+      <feGaussianBlur stdDeviation="27"/>
+    </filter>
+    <path id="wave" d="M-20 75 Q195 112 320 63 T610 80 T990 40" fill="none" stroke="white"/>
+  </defs>
+  <use href="#wave" stroke-width="84" filter="url(#haze)" opacity=".5"/>
+  <g filter="url(#cloud)">
+    <use href="#wave" stroke-width="60" opacity=".26"/>
+    <use href="#wave" stroke-width="25" opacity=".38"/>
+    <use href="#wave" stroke-width="13" opacity=".9"/>
+  </g>
+</svg>
