@@ -1,0 +1,161 @@
+"""Run from the repo root with python tests/music.py and Playwright Chromium installed.
+All requests are intercepted. No real Spotify or Sheets writes.
+"""
+import json
+import os
+import shutil
+from urllib.parse import urlsplit, parse_qs
+from playwright.sync_api import sync_playwright
+
+with open('preview/catalog.json') as source:
+    catalog = json.load(source)
+image = catalog['journey'][0]['im']
+catalog['journey'][0].update(ar='Sleep Token', sc=98)
+catalog['journey'][1].update(ar='Bad Omens', sc=95)
+catalog['listens'] = [dict(id='demo0', ar='Sleep Token', al='Velvet Sky',
+                           ft='Single Favorite', ts='2026-01-01', sc=96)]
+lists = [dict(id=str(i), name='Heavy Rotation '+str(i), owner=dict(id='me' if i==1 else 'spotify'),
+              images=[dict(url=image)], items=dict(total=2)) for i in (1,2)]
+calls, errors = [], []
+
+def track(name,artist='Spiritbox'):
+    artists=[dict(name=artist)]
+    return dict(id=name.replace(' ',''), name=name, duration_ms=123400, artists=artists,
+                album=dict(id='demo0' if artist=='Sleep Token' else 'A'*22, name='Velvet Sky' if artist=='Sleep Token' else 'Eternal Blue',
+                           artists=artists, images=[dict(url=image)], album_type='album',total_tracks=12))
+
+songs=[track('Circle With Me'),track('Jaded')]
+ctx=dict(uri='spotify:playlist:1',type='playlist')
+
+def route(r):
+    req=r.request
+    url=urlsplit(req.url)
+    if url.hostname=='localhost':
+        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/music.css','/assets/favicon-32.png','/similarity.json']:
+            return r.fulfill(path=url.path[1:] or 'index.html')
+    if url.hostname=='script.google.com':
+        return r.fulfill(json=[] if 'action=discover' in url.query else catalog)
+    if url.hostname=='itunes.apple.com':
+        artist=parse_qs(url.query)['term'][0]
+        return r.fulfill(json=dict(results=[dict(artistName=artist,trackName=n) for n in ['Test (Live)','Jaded','Circle With Me','Sun Killer','Secret Song']]))
+    if url.hostname!='api.spotify.com':
+        return r.abort()
+    path=url.path[3:]
+    if req.method!='GET':
+        calls.append((req.method,path,req.post_data))
+        if path=='/me/playlists':
+            return r.fulfill(json=dict(id='3',owner=dict(id='me'),name='Test'))
+        return r.fulfill(status=204)
+    if path=='/me':
+        return r.fulfill(json=dict(id='me'))
+    if path=='/me/playlists':
+        return r.fulfill(json=dict(items=lists))
+    if path=='/me/player/recently-played':
+        return r.fulfill(json=dict(items=[dict(track=songs[0],context=ctx,played_at='2026-01-01T00:00:00Z')]))
+    if path in ['/me/player','/me/player/currently-playing']:
+        return r.fulfill(json=dict(context=ctx,item=songs[0],is_playing=True,progress_ms=10))
+    if path=='/playlists/1/items':
+        return r.fulfill(json=dict(items=[dict(item=songs[0]),dict(track=songs[1])]))
+    if path=='/playlists/2/items':
+        return r.fulfill(status=404,json={})
+    if path=='/search':
+        q=parse_qs(url.query)['q'][0]
+        if 'track:"' in q:
+            song=track(q.split('track:"')[1].split('"')[0],q.split('artist:"')[1].split('"')[0])
+            return r.fulfill(json=dict(tracks=dict(items=[track('Wrong song'),song])))
+    return r.fulfill(json=dict(items=[]))
+
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path=os.getenv('BROWSER_BIN') or shutil.which('chromium'))
+    p=b.new_page(viewport={'width':1280,'height':850})
+    p.route('**/*',route)
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.set_default_timeout(8000)
+    p.goto('http://localhost/')
+    p.evaluate("""for(const k of ['pin','sp_access','sp_refresh','sp_cid','sp_exp','sp_controls','sp_playlists'])
+        localStorage.setItem('aj4_'+k,JSON.stringify(k==='sp_exp'?Date.now()+3600000:'test'))""")
+    p.reload()
+    p.wait_for_selector('#homeReturn .playlistCover')
+    p.select_option('#jumpView','Albums')
+    p.wait_for_selector('.playlistCover',state='detached')
+    p.select_option('#jumpView','Playlists')
+    p.click('.playlistCover .listPlay')
+    p.wait_for_timeout(500)
+    assert json.loads(calls[-1][2])['context_uri']=='spotify:playlist:1'
+    p.click('#albumSongs .songRow:has-text("Jaded")')
+    p.wait_for_timeout(400)
+    assert json.loads(calls[-1][2])['offset']['position']==1
+    p.click('#albumSongs .trackActions:first-child button:last-child')
+    p.click('#musicDialog .musicLead')
+    p.wait_for_selector('dialog',state='hidden')
+    assert calls[-1][1]=='/playlists/1/items'
+    p.click('[data-page=library]')
+    p.click('#librarySwitch button:last-child')
+    p.click('#musicLibrary button:text-is("Pin")')
+    p.click('#musicLibrary .musicLead')
+    p.click('text=Edit playlist')
+    p.fill('[name=titleText]','New name')
+    p.fill('[name=details]','Test edit')
+    p.set_input_files('[name=art]',dict(name='cover.jpg',mimeType='image/jpeg',buffer=b'test'))
+    p.click('dialog button[type=submit]')
+    p.wait_for_selector('dialog',state='hidden')
+    assert calls[-1][1]=='/playlists/1/images'
+    p.click('text=Build from favorites')
+    p.click('dialog button:has-text("Create playlist")')
+    p.click('dialog button[type=submit]')
+    p.wait_for_selector('dialog',state='hidden')
+    assert json.loads(calls[-2][2])['public'] is False and calls[-1][1]=='/playlists/3/items'
+    p.click('#musicLibrary .musicLead:has-text("Rotation 2")')
+    p.wait_for_selector('#musicLibrary p a')
+    p.click('[data-page=discover]')
+    p.click('#discoverSwitch button:last-child')
+    p.wait_for_selector('.musicResult')
+    assert 'Live)' not in p.inner_text('#exploreSongs')
+    p.click('text=New Artists')
+    p.wait_for_selector('.musicResult')
+    p.click('.musicResult button:has-text("•••")')
+    p.click('dialog button:text-is("Not interested")')
+    p.click('text=Deep Cuts')
+    p.wait_for_selector('.musicResult')
+    for width in [1440,1024,390,320]:
+        p.set_viewport_size(dict(width=width,height=800))
+        p.wait_for_timeout(150)
+        assert p.evaluate('document.body.scrollWidth')<=width
+        if os.getenv('SPIN_CAPTURE'):
+            p.screenshot(path='/tmp/music'+str(width)+'.png')
+    p.set_viewport_size(dict(width=390,height=844))
+    p.click('[data-page=library]')
+    p.click('#musicLibrary button:has-text("All playlists")')
+    p.wait_for_selector('#musicLibrary .musicLead')
+    if os.getenv('SPIN_CAPTURE'):
+        p.screenshot(path='/tmp/playlists-view.png')
+    p.click('#musicLibrary .musicLead')
+    p.click('#musicLibrary .trackActions button:last-child')
+    p.wait_for_selector('#musicDialog .musicLead')
+    p.click('dialog button[aria-label=Close]')
+    assert not p.locator('dialog').is_visible()
+    p.click('[data-page=listen]')
+    p.wait_for_selector('.playlistCover')
+    if os.getenv('SPIN_CAPTURE'):
+        p.screenshot(path='/tmp/playlist-jump.png')
+    p.evaluate("localStorage.removeItem('aj4_sp_playlists')")
+    p.reload()
+    p.click('[data-page=library]')
+    p.click('#librarySwitch button:last-child')
+    p.wait_for_selector('text=Enable Spotify playlists')
+    p.click('#librarySwitch button:first-child')
+    assert p.is_visible('#libSeg')
+    p.click('[data-page=discover]')
+    assert p.is_visible('#queueTitle')
+    assert p.is_visible('#discoverAlbums')
+    p.click('#discoverSwitch button:last-child')
+    p.wait_for_selector('.musicResult')
+    p.click('.musicResult button:has-text("＋")')
+    p.wait_for_selector('dialog button:text-is("Enable Spotify playlists")')
+    with p.expect_request('https://accounts.spotify.com/authorize**') as auth:
+        p.click('dialog button:text-is("Enable Spotify playlists")')
+    scopes = parse_qs(urlsplit(auth.value.url).query)['scope'][0].split()
+    assert {'playlist-read-private','playlist-read-collaborative','playlist-modify-public',
+            'playlist-modify-private','ugc-image-upload','user-modify-playback-state'} <= set(scopes)
+    assert not errors,errors
+    print('Playlist playback, edits, favorites, restrictions, discovery and responsive checks passed.')

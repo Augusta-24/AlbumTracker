@@ -1,0 +1,65 @@
+.music-switch,.musicTools,.musicLine,.musicLead,.musicHero,.trackActions,#musicDialog header{display:flex;align-items:center;gap:10px;min-width:0}
+.music-switch{margin:20px 0 16px;background:#ffffff08;padding:4px;border-radius:14px;gap:4px}
+.music-switch button,.musicTools button,.musicLine button,#musicDialog button,#musicLibrary>button,#exploreSongs>button,.trackActions>button+button,#albumSongs>button{
+  border:0;border-radius:10px;padding:11px 13px;background:#ffffff0a;color:#b9d4ff;cursor:pointer;font-size:13px;font-weight:600;
+}
+.music-switch button{flex:1;background:none;color:#a7b7cd}
+.music-switch [aria-pressed=true],.musicTools [aria-pressed=true],.musicTools button:hover,#musicDialog button:hover,.musicLine button:hover{color:white;background:#293b58}
+.musicTools{flex-wrap:wrap;gap:6px;margin:14px 0}
+.musicTools button{font-size:12px;padding:10px}
+.musicTools button:first-child:not([aria-pressed]),#musicDialog form button{background:#bdd8ff;color:#071327}
+#musicLibrary,#exploreSongs,#musicDialog{font-size:14px;color:#f0f5ff;line-height:1.5}
+#musicLibrary h2,#exploreSongs h2,#musicDialog h2{margin:0;font-size:21px;line-height:1.25;letter-spacing:-.5px;overflow-wrap:anywhere}
+#musicLibrary p,#exploreSongs p,#musicDialog p{color:#a7bdd8;font-size:13px;margin:12px 0}
+#musicLibrary a,#musicDialog a,#albumSongs a{color:#78dfb1;font-size:13px;text-decoration:none}
+.musicGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,335px),1fr));gap:10px;margin:12px 0 22px;align-items:start}
+.musicGrid>.musicLine,.musicResult{background:linear-gradient(115deg,#1b2941,#121c2d);border-radius:14px;padding:9px}
+.musicLine{gap:5px}
+.musicLine img,.musicBlank,.musicHero img{width:52px;height:52px;object-fit:cover;border-radius:8px;flex:none}
+.musicBlank{display:grid;place-items:center;background:linear-gradient(145deg,#644580,#153850);font-size:24px}
+.musicHero{gap:16px;margin:18px 0}
+.musicHero img,.musicHero .musicBlank{width:86px;height:86px;border-radius:14px}
+.musicLine button,#musicDialog .musicLine button{padding:10px;font-size:13px}
+.musicLine button.musicLead,#musicDialog button.musicLead{background:none;padding:0;text-align:left;flex:1;color:white}
+.musicLead>span:not(.musicBlank){min-width:0;flex:1}
+.musicLead b,.musicLead small,.songName small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.musicLead small,.songName small,.musicResult>small{font-size:12px;color:#a6b7d0;font-weight:400;margin-top:4px}
+.musicResult>small{display:block;margin:8px 3px 1px;color:#b1c5eb}
+.musicLead strong{color:#78dfb1;padding:6px}
+.musicResult button:not(.musicLead){min-width:35px;height:40px;font-size:15px;padding:5px}
+.trackActions .songRow{min-width:0;flex:1}
+.trackActions>button+button{padding:8px;font-size:16px;background:none}
+.trackActions>button+button:hover{background:#ffffff13;color:#fff}
+#musicDialog{background:#101b2b;padding:18px;border:1px solid #ffffff1c;border-radius:21px;width:min(94vw,460px);margin:auto;max-height:85dvh;overflow:auto;box-shadow:0 30px 90px #0009}
+#musicDialog::backdrop{background:#020711c9}
+#musicDialog header{justify-content:space-between;margin-bottom:16px}
+#musicDialog header button{font-size:21px;line-height:20px}
+.musicBody,.musicBody form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.musicBody input:not([type=checkbox]),.musicBody textarea{display:block;width:100%;background:#09121f;color:white;font:inherit;font-size:16px;padding:10px;border:1px solid #435776;border-radius:9px;margin-top:5px}
+.musicBody .favoriteChoice{cursor:pointer;padding:8px}
+#musicDialog button:disabled{opacity:.45}
+#jumpView{margin-left:auto;background:#202c41;border:0;color:#c8ddff;color-scheme:dark;border-radius:9px;font-size:12px;padding:6px}
+.playlistCover>button{display:block;border:0;cursor:pointer;text-align:left;padding:0;background:none;color:inherit;width:100%;font:inherit}
+.playlistCover .listPlay{font-size:12px;color:#86e7bc;min-height:27px}
+.playlistCover .musicBlank{width:100%;height:100%}
+.musicBadge{position:absolute;bottom:6px;left:6px;background:#081222e6;border-radius:6px;padding:3px 6px;font-size:10px;color:#abead7;font-weight:650}
+#player .deckHead span{white-space:nowrap;max-width:56%;overflow:hidden;text-overflow:ellipsis}
+#albumSongs p{margin:10px 0}
+@media(max-width:420px){
+ .musicTools{gap:4px}
+ .musicTools button{padding:10px 8px}
+ .musicLine img,.musicBlank{width:44px;height:44px}
+ .musicLead{gap:7px}
+}
+.music-switch[hidden]{display:none}
+.musicLead strong{border:6px solid transparent;border-right:0;border-left:9px solid currentColor;padding:0;margin-inline:7px}
+.musicBody a{padding:10px;text-align:center}
+.listPlay::before{content:"";display:inline-block;border:5px solid transparent;border-left:8px solid currentColor;border-right:0;margin-right:6px;vertical-align:baseline}
+.musicLine .listPlay{min-width:38px;height:40px;color:#90e7c1}
+.musicLine .listPlay::before{margin:0}
+#homeReturn .shelf-head:has(#jumpView) .shelf-title{margin-right:0}
+#homeReturn .shelf-head:has(#jumpView) .shelf-nav{margin-left:auto}
+#homeReturn .shelf-nav + #jumpView{margin-left:0}
+@media(max-width:959px),(orientation:portrait) and (max-width:1199px){
+ #homeReturn .shelf-nav + #jumpView{margin-left:auto}
+}
