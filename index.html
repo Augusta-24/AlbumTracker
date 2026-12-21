@@ -671,8 +671,8 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
-<link rel="stylesheet" href="assets/schedule.css?v=5">
-<script defer src="assets/schedule.js?v=6"></script>
+<link rel="stylesheet" href="assets/schedule.css?v=6">
+<script defer src="assets/schedule.js?v=7"></script>
 <script defer src="assets/music.js?v=1"></script>
 </head>
 <body>
@@ -2765,15 +2765,15 @@ window.openReactionSheet = function(ctx) {
     cmp.innerHTML = 'Most recent score: <strong style="color:' + scoreColor(ctx.prevScore) + '">' + ctx.prevScore + '</strong> — this listen will be saved separately.';
   } else cmp.style.display = 'none';
 
-  document.getElementById('rdNote').value = '';
-  document.getElementById('rdRevisit').checked = false;
+  document.getElementById('rdNote').value = ctx.note || '';
+  document.getElementById('rdRevisit').checked = !!ctx.revisitFlag;
 
   // favorite track list — only when Spotify can supply it (or mock)
   var tb = document.getElementById('rdTracksBlock');
   var tl = document.getElementById('rdTracks');
   tb.style.display = 'none';
   tl.innerHTML = '';
-  rdCtx.favTrack = '';
+  rdCtx.favTrack = ctx.favTrack || '';
   if (ctx.albumId && (spConnected() || MOCK_SPOTIFY)) {
     var fill = function(names) {
       if (!names || !names.length) return;
@@ -2781,6 +2781,7 @@ window.openReactionSheet = function(ctx) {
       names.forEach(function(nm, i) {
         var b = document.createElement('button');
         b.className = 'track-opt';
+        if(ctx.favTrack===nm)b.classList.add('sel');
         b.innerHTML = '<span class="tno">' + (i + 1) + '</span><span>' + esc(nm) + '</span>';
         b.addEventListener('click', function() {
           tl.querySelectorAll('.track-opt').forEach(function(x) { x.classList.remove('sel'); });
@@ -2875,6 +2876,7 @@ document.getElementById('rdSave').addEventListener('click', function() {
       if (score != null) rec.latestScore = score;
       rec.lastRx = rdCtx.reaction || rec.lastRx;
       closeReactionSheet();
+      if(schedule)schedule.refresh();
       toast('Details saved');
       renderShelves();
     });
@@ -5995,7 +5997,7 @@ document.addEventListener('DOMContentLoaded', function() {
     view:r=>openQuickView(r,{source:'songs'}),isSaved,toggleSaved
   });
   if(window.createSchedule) schedule=window.createSchedule({
-    el:deskEl,esc,lsGet,lsSet,editionBase,excludedRelease,score:prevScoreOf,
+    el:deskEl,esc,lsGet,lsSet,editionBase,excludedRelease,scoreColor,score:prevScoreOf,
     ready:()=>queueReady && !pendingQueue.size,
     catalog:()=>CAT,queue:()=>queueAlbums().map(x=>x.rec),
     dismissed:()=>new Set(Object.keys(lsGet('rec_dismissed',{}) || {})),dismissKey:recommendationDismissKey,
@@ -6017,6 +6019,13 @@ document.addEventListener('DOMContentLoaded', function() {
     owner:()=>isOwner() && !MOCK_SPOTIFY,toast,
     remote:(data,cb)=>apiPost({...data,action:'syncSchedule',pin:OWNER.pin},cb),
     rate:(r,date,onSaved)=>{
+      const existing=(r.events||[]).find(e=>e.type==='listen' && e.ts && e.sc==null &&
+        e.date.toDateString()===date.toDateString());
+      if(existing){
+        openReactionSheet({isNew:false,rec:r,albumId:r.id,artist:r.ar,album:r.al,img:r.im,
+          ts:existing.ts,reaction:existing.rx,favTrack:existing.fav,note:existing.note,revisitFlag:existing.revisitFlag});
+        return;
+      }
       openReactionSheet({isNew:true,rec:r,albumId:r.id,artist:r.ar,album:r.al,img:r.im,
         year:r.yr,prevScore:prevScoreOf(r),ts:date.toISOString(),source:'schedule',onSaved});
       deskEl('rdSub').textContent=r.ar+' · '+date.toLocaleDateString();

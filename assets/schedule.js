@@ -224,7 +224,12 @@ function createSchedule(a){
     for(const r of state.completed||[]){
       if(!heard.some(x=>identity(x)===identity(r)))heard.push(catalog.find(x=>x.key===r.key)||{...r,srcs:[],events:[],gn:[]});
     }
-    state.completed=heard.slice(0,30).map(({key,id,ar,al,im,yr,tc})=>({key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc}));
+    state.completed=heard.slice(0,30).map(r=>{
+      const previous=state.completed?.find(x=>identity(x)===identity(r))?.score;
+      const score=a.score(r) ?? previous;
+      if(score!=null && score!==previous && revision!==null)changed=true;
+      return {...brief(r),score};
+    });
     const request=/^#today=([a-zA-Z0-9]{22})$/.exec(location.hash);
     if(request && catalog.some(r=>r.id===request[1])){
       changed=true;
@@ -314,10 +319,15 @@ function createSchedule(a){
   const art=r=>r.im?'<img alt="" loading="lazy" src="'+esc(r.im)+'">':'<span class="plan-placeholder">♫</span>';
   const title=r=>'<span class="plan-title"><b>'+esc(r.al)+'</b><span>'+esc(r.ar)+'</span></span>';
   function hero({r,tag,date}){
+    const score=a.score(r) ?? state.completed.find(x=>identity(x)===identity(r))?.score;
+    const rating=score!=null
+      ? '<span class="daily-score" aria-label="Score '+esc(score)+'" style="background:'+a.scoreColor(score)+'">'+esc(score)+'</span>'
+      : '<button data-rate-today>'+icon('M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z')+' Add rating</button>';
     const min=Math.round(a.minutes(r));
     const info=[r.yr,r.tc && r.tc+' tracks',min && min+' min'].filter(Boolean).join(' · ');
     return '<article class="daily-card"><button data-item="0" aria-label="Album details">'+art(r)+'</button>'+
-      '<button data-go class="daily-label">'+(state.resume?'After snooze':'Today’s Album')+' <span>'+ (tag==='Queue'?bookmark+' From queue':tag)+'</span></button>'+
+      '<div class="daily-label">'+(state.resume?'After snooze':'Today’s Album')+
+        (state.resume?'<span>'+(tag==='Queue'?bookmark+' From queue':tag)+'</span>':rating)+'</div>'+
       '<button data-item="0" class="daily-info">'+fmt(date,{weekday:'long',month:'long',day:'numeric'})+title(r)+esc(info)+'</button>'+
       '<div class="daily-actions"><button data-play><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1L15 8 3 15Z"/></svg> Listen</button>'+
       (tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
@@ -340,7 +350,7 @@ function createSchedule(a){
     const b=e.target.closest('button');
     if(!b || !rows.length)return;
     const d=b.dataset;
-    if('go' in d)a.go();
+    if('rateToday' in d)a.rate(rows[0].r,new Date(),refresh);
     if('play' in d)a.listen(rows[0].r);
     if('item' in d)a.details(rows[d.item].r);
     if('swap' in d){

@@ -10,7 +10,7 @@ def route(r):
  if url.startswith('https://script.google.com'):
   if r.request.method=='POST':
    body=json.loads(r.request.post_data)
-   if body['action']=='logListen':logged.append(body)
+   if body['action'] in ['logListen','updateListen']:logged.append(body)
    if body['action']=='syncSchedule':
     if 'plan' in body:
      if db['revision']!=body['revision']:return r.fulfill(json={**db,'conflict':True})
@@ -101,3 +101,26 @@ with sync_playwright() as pw:
  assert not a.is_visible('#planNotice [data-rate]') and names(a)[0]==old[1],names(a)
  assert not errors
  print('Snooze, automatic resume, shift and backdated rating passed')
+ assert a.is_visible('.daily-score')
+ db.update(revision=0,plan=None)
+ d['discover']=[]
+ p=device()
+ p.set_viewport_size(dict(width=375,height=800))
+ p.click('[data-rate-today]')
+ p.click('#rdSave')
+ p.wait_for_selector('.daily-score')
+ assert p.inner_text('.daily-score')=='75'
+ assert 'Listened' not in p.inner_text('#planDaily')
+ assert not errors
+ print('Daily score and adding a rating passed')
+ db.update(revision=0,plan=None)
+ r=d['past'][0]
+ d['listens']=[dict(id=r['id'],ar=r['ar'],al=r['al'],ts='2027-02-01T13:00:00Z',nt='Keep this',ft='Track one',rv=1)]
+ p=device()
+ p.click('[data-rate-today]')
+ p.click('#rdSave')
+ p.wait_for_selector('.daily-score')
+ assert logged[-1]['action']=='updateListen'
+ assert logged[-1]['note']=='Keep this' and logged[-1]['favTrack']=='Track one'
+ assert not errors
+ print('Existing listen updated in place')

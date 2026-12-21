@@ -66,3 +66,6 @@
 .plan-notice [data-shift]{background:#2a3954}
 .plan-modal input[type=number]{width:82px;background:#273955;border:0;padding:10px;color:white;border-radius:10px;font-size:16px;margin-left:8px}
 @media(max-width:400px){#planView .plan-head{font-size:16px;gap:4px}#planPause,#page-diary button#planSettings{font-size:12px;padding:4px}}
+.daily-card [data-rate-today]{display:flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:20px;background:#ffffff15;color:#afffe9;font-size:13px;font-weight:650;letter-spacing:normal}
+.daily-card [data-rate-today]:hover{background:#ffffff28}
+.daily-label .daily-score{padding:4px 10px;border-radius:8px;color:#060915;font-size:16px;font-weight:800}
