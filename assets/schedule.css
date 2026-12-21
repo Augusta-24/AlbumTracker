@@ -69,3 +69,8 @@
 .daily-card [data-rate-today]{display:flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:20px;background:#ffffff15;color:#afffe9;font-size:13px;font-weight:650;letter-spacing:normal}
 .daily-card [data-rate-today]:hover{background:#ffffff28}
 .daily-label .daily-score{padding:4px 10px;border-radius:8px;color:#060915;font-size:16px;font-weight:800}
+#page-diary .plan-head button:is(#planPause,#planSettings){width:42px;height:42px;padding:0;border-radius:50%;background:#a0bbef10;color:#c4d8ff;justify-content:center}
+#planPause:not([hidden]){display:flex;align-items:center}
+#page-diary .plan-head button:is(#planPause,#planSettings):hover{background:#a0bbef28}
+.plan-head :is(#planPause,#planSettings) svg{width:20px;height:20px}
+#planPause[hidden]+#planSettings{margin-left:auto}

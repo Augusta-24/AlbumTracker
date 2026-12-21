@@ -106,9 +106,13 @@ with sync_playwright() as pw:
  d['discover']=[]
  p=device()
  p.set_viewport_size(dict(width=375,height=800))
+ tile=p.locator('#tonightGrid .tonight-card').first
+ assert tile.locator('.daily-icon').count()==1
  p.click('[data-rate-today]')
  p.click('#rdSave')
  p.wait_for_selector('.daily-score')
+ assert tile.locator('.daily-icon').count()==0
+ assert tile.locator('.pickScore').text_content()=='75'
  assert p.inner_text('.daily-score')=='75'
  assert 'Listened' not in p.inner_text('#planDaily')
  assert not errors
@@ -117,9 +121,13 @@ with sync_playwright() as pw:
  r=d['past'][0]
  d['listens']=[dict(id=r['id'],ar=r['ar'],al=r['al'],ts='2027-02-01T13:00:00Z',nt='Keep this',ft='Track one',rv=1)]
  p=device()
+ tile=p.locator('#tonightGrid .tonight-card').first
+ assert tile.locator('.daily-icon').count()==1
  p.click('[data-rate-today]')
  p.click('#rdSave')
  p.wait_for_selector('.daily-score')
+ assert tile.locator('.daily-icon').count()==0
+ assert tile.locator('.pickScore').text_content()=='75'
  assert logged[-1]['action']=='updateListen'
  assert logged[-1]['note']=='Keep this' and logged[-1]['favTrack']=='Track one'
  assert not errors

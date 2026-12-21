@@ -306,7 +306,8 @@ function createSchedule(a){
     const area=el('planDaily');
     const html=card || '<p>Add an album to your queue or adjust your plan settings.</p>';
     if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
-    a.daily(!paused && rows.length ? rows[0].r : null);
+    const daily=!paused && rows.length ? rows[0].r : null;
+    a.daily(daily,daily ? dailyScore(daily) : null);
     const list=rows.map(({date,r,tag},i)=>!i || month(date)!==months[index]?'':
       '<div class="plan-row"><button data-item="'+i+'"><span class="plan-date"><small>'+fmt(date,{weekday:'short'})+'</small>'+date.getDate()+'</span>'+art(r)+
       title(r)+'<small class="plan-tag '+tag+'">'+tag+'</small></button><button data-more="'+i+'" aria-label="Options for '+esc(r.al)+'">•••</button></div>').join('') ||
@@ -318,8 +319,11 @@ function createSchedule(a){
   }
   const art=r=>r.im?'<img alt="" loading="lazy" src="'+esc(r.im)+'">':'<span class="plan-placeholder">♫</span>';
   const title=r=>'<span class="plan-title"><b>'+esc(r.al)+'</b><span>'+esc(r.ar)+'</span></span>';
+  function dailyScore(r){
+    return a.score(r) ?? state.completed.find(x=>identity(x)===identity(r))?.score;
+  }
   function hero({r,tag,date}){
-    const score=a.score(r) ?? state.completed.find(x=>identity(x)===identity(r))?.score;
+    const score=dailyScore(r);
     const rating=score!=null
       ? '<span class="daily-score" aria-label="Score '+esc(score)+'" style="background:'+a.scoreColor(score)+'">'+esc(score)+'</span>'
       : '<button data-rate-today>'+icon('M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z')+' Add rating</button>';
@@ -372,7 +376,8 @@ function createSchedule(a){
     }
   }
   for(const id of ['planDaily','planRows'])el(id).onclick=actions;
-  el('planSettings').innerHTML=icon('M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z')+' Plan settings';
+  el('planPause').innerHTML=icon('M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z');
+  el('planSettings').innerHTML=icon('M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z');
   el('planSettings').onclick=()=>{
     dialog.innerHTML='<form><strong>Plan settings</strong><small id="planStatus"></small><label>Album mix<select name="mix"><option value="priority">Queue first · 5 of 7</option><option value="balanced">Balanced</option><option value="only">Queue only</option></select></label>'+
       '<label>Maximum length<select name="max"><option value="0">Any length</option><option value="40">40 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option></select></label>'+

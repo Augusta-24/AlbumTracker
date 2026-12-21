@@ -1,4 +1,4 @@
-// Private Spotify metadata stays in memory. Only pins and display preferences persist.
+// Playlist names and artwork stay in memory. Pins, preferences and recent IDs persist locally.
 window.createSpinMusic = function createSpinMusic(app) {
   'use strict';
   const {el,esc,toast,lsGet,lsSet,connected,granted,connect,artistKey} = app;
@@ -104,14 +104,29 @@ window.createSpinMusic = function createSpinMusic(app) {
     const uri=data?.context?.uri || '';
     return active() && !data.device?.is_private_session && /^spotify:playlist:[a-zA-Z0-9]+$/.test(uri)?uri.split(':')[2]:'';
   }
+  // Keep only playlist IDs and their last observed times, on this device.
+  function rememberLists(source){
+    const cache=lsGet('jumpLists',{});
+    const seen=new Map(account && cache.account===account ? cache.entries : []);
+    for(const item of source){
+      const id=context(item);
+      const at=item.played_at ? Date.parse(item.played_at) : Date.now();
+      if(id && at>(seen.get(id)||0))seen.set(id,at);
+    }
+    const recent=[...seen].filter(([,at])=>Date.now()-at<14*864e5)
+      .sort((a,b)=>b[1]-a[1]).slice(0,10);
+    if(account)lsSet('jumpLists',{account,entries:recent});
+    history=recent.map(([id])=>id);
+  }
   async function recent(items,now){
     if(!active())return;
     const session=generation;
     const source=now?.is_playing?[now,...(items || [])]:(items || []);
     order=[...new Set(source.flatMap(x=>[context(x),x.track?.album?.id || x.item?.album?.id]).filter(Boolean))];
-    if(items)history=[...new Set(source.map(context).filter(Boolean))].slice(0,10);
     try{
       await catalog();
+      if(session!==generation || !active())return;
+      rememberLists(source);
       for(const id of new Set([...pins(),...history])){
         if(session!==generation || !active())return;
         if(!playlists.has(id))await metadata(id);
@@ -122,7 +137,7 @@ window.createSpinMusic = function createSpinMusic(app) {
   function observe(data){
     const id=context(data);
     if(!id)return;
-    history=[id,...history.filter(x=>x!==id)].slice(0,10);
+    rememberLists([data]);
     order=[id,...order.filter(x=>x!==id)];
     metadata(id).then(app.renderHomeRows);
   }

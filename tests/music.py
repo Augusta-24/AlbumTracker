@@ -74,12 +74,23 @@ with sync_playwright() as pw:
     p.goto('http://localhost/')
     p.evaluate("""for(const k of ['pin','sp_access','sp_refresh','sp_cid','sp_exp','sp_controls','sp_playlists'])
         localStorage.setItem('aj4_'+k,JSON.stringify(k==='sp_exp'?Date.now()+3600000:'test'))""")
+    p.evaluate('''()=>{
+      const cached=(id,name,days)=>({played_at:new Date(Date.now()-days*86400000).toISOString(),
+        track:{id,album:{id,name,artists:[{name:"Test"}],album_type:"album"}}});
+      localStorage.aj4_diary_recent=JSON.stringify([cached("live","Supercycle (Live)",2),cached("expired","Expired",15)]);
+      localStorage.aj4_reviewIgnored=JSON.stringify({live:true});
+      localStorage.aj4_jumpLists=JSON.stringify({account:"me",entries:[["2",Date.now()-86400000]]});
+    }''')
     p.reload()
     p.wait_for_selector('#homeReturn .playlistCover')
+    p.wait_for_function("document.querySelectorAll('#homeReturn .playlistCover').length===2")
+    titles=p.locator('#homeReturn .cover-al').all_text_contents()
+    assert 'Supercycle (Live)' in titles and 'Expired' not in titles and 'Eternal Blue' in titles,titles
+    assert 'Supercycle (Live)' not in p.inner_text('#homeLike')
     p.select_option('#jumpView','Albums')
     p.wait_for_selector('.playlistCover',state='detached')
     p.select_option('#jumpView','Playlists')
-    p.click('.playlistCover .listPlay')
+    p.locator('.playlistCover .listPlay').first.click()
     p.wait_for_timeout(500)
     assert json.loads(calls[-1][2])['context_uri']=='spotify:playlist:1'
     p.click('#albumSongs .songRow:has-text("Jaded")')

@@ -671,9 +671,9 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=14">
 <link rel="stylesheet" href="assets/music.css?v=1">
-<link rel="stylesheet" href="assets/schedule.css?v=6">
-<script defer src="assets/schedule.js?v=7"></script>
-<script defer src="assets/music.js?v=1"></script>
+<link rel="stylesheet" href="assets/schedule.css?v=7">
+<script defer src="assets/schedule.js?v=8"></script>
+<script defer src="assets/music.js?v=2"></script>
 </head>
 <body>
 <!-- Background SVG -->
@@ -757,7 +757,7 @@ button{touch-action:manipulation;}
   <div id="planView" hidden>
     <div id="planNotice" class="plan-notice"></div>
     <div id="planDaily"></div>
-    <div class="plan-head"><strong>Coming up</strong><button id="planPause">Snooze</button><button id="planSettings">Plan settings</button></div>
+    <div class="plan-head"><strong>Coming up</strong><button id="planPause" title="Snooze" aria-label="Snooze">Snooze</button><button id="planSettings" title="Plan settings" aria-label="Plan settings">Plan settings</button></div>
     <div id="planRows"></div>
   </div>
   <div id="diaryHistory">
@@ -2320,7 +2320,7 @@ window.spHandleRedirect = function(cb) {
 };
 
 window.spDisconnect = function() {
-  ['sp_playlists','playlistPlays', 'diary_recent', 'sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
+  ['sp_playlists','playlistPlays','jumpLists', 'diary_recent', 'sp_access', 'sp_refresh', 'sp_exp', 'sp_after', 'sp_scope_version', 'sp_controls', 'sp_auth'].forEach(lsDel);
   clearHomeSpotify();
   toast('Spotify disconnected');
 };
@@ -2509,6 +2509,14 @@ function reviewRecent(items, current){
     return Date.now()-Date.parse(item.played_at)<14*864e5;
   }).sort(function(a,b){return Date.parse(b.played_at)-Date.parse(a.played_at);}).slice(0,500);
   if(!MOCK_SPOTIFY)lsSet('diary_recent',recent);
+  // Replay uses the longer review cache without adding albums to the library.
+  const byAlbum=new Map();
+  for(const item of recent){
+    const album=item.track.album;
+    if(!byAlbum.has(album.id))byAlbum.set(album.id,{rec:spotifyAlbumRec(album),spotifyId:album.id,why:'Recently played on Spotify'});
+  }
+  replayCache=Array.from(byAlbum.values());
+  renderHomeRows();
   handleDetections(inferListens(recent,current,true));
 }
 
@@ -3168,7 +3176,7 @@ var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 var recentArtist = null, recentArtistPick = null;
 var recentMode = lsGet('recentMode','unrated');
 if (!['all','started','unrated'].includes(recentMode)) recentMode='unrated';
-var recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
+var replayCache = [], recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
   if(music)music.reset();
@@ -3187,6 +3195,7 @@ function clearHomeSpotify() {
   resetPlayer();
   syncedTrack = null;
   recentArtist = recentArtistPick = null;
+  replayCache = [];
   recentAlbums = [];
   homePicks = {};
   TRY_TOP_ARTISTS = null;
@@ -3608,11 +3617,16 @@ function drawHomeRows() {
       section.lastChild.replaceChildren(emptyText);
     }
   }
-  // The rating filter and queue must not change Spotify playback order.
-  var current = canControl() && wide.matches ? liveTrack : syncedTrack;
-  var playingId = current && current.playing !== false && current.rec.id;
-  var replay = plays.filter(function(pick){
-    return pick.spotifyId !== playingId && !ignoredReviews[pick.spotifyId];
+  // Rating dismissals do not remove a replay choice. Keep concert albums here.
+  var replay=spotify ? plays.concat(replayCache) : [];
+  if(spotify && liveTrack?.playing && liveTrack.fullAlbum){
+    replay.unshift({rec:liveTrack.rec,spotifyId:liveTrack.rec.id,why:'Playing now on Spotify'});
+  }
+  var replayIds=new Set();
+  replay=replay.filter(p=>{
+    if(replayIds.has(p.spotifyId) || /\binstrumentals?\b/i.test(p.rec.al))return false;
+    replayIds.add(p.spotifyId);
+    return true;
   });
   used.clear();
   row('homeReturn', 'Jump back in', music && spotify ? music.mix(replay) : replay);
@@ -3720,9 +3734,10 @@ document.getElementById('shelfOvSurprise').addEventListener('click', function() 
 // ════════════════════════════════════════════════════════════
 // TONIGHT'S POSSIBILITIES — a small, varied set of strong options
 // ════════════════════════════════════════════════════════════
-var dailyPick=null, dailyDeck=null;
-function updateDailyPick(rec){
-  if(dailyPick===rec)return;
+var dailyPick=null, dailyDeck=null, dailyScore=null;
+function updateDailyPick(rec,score){
+  if(dailyPick===rec && dailyScore===score)return;
+  dailyScore=score;
   dailyPick=rec;
   if(dailyDeck){
     dailyDeck=rec && rec.key===dailyDeck.key ? rec : null;
@@ -3801,9 +3816,11 @@ function renderTonight() {
         '<div class="tonight-al">' + esc(p.rec.al) + '</div>' +
         '<div class="tonight-ar">' + esc(p.rec.ar) + '</div>' +
       '</div>';
-    var score=p.rec.latestScore != null ? p.rec.latestScore : p.rec.jsc;
+    var score=p.daily ? dailyScore : prevScoreOf(p.rec);
     if(p.daily){
-      card.setAttribute('aria-label',why+' · '+p.rec.al+' · '+p.rec.ar);
+      card.setAttribute('aria-label',why+' · '+p.rec.al+' · '+p.rec.ar+(score!=null?' · Score '+score:''));
+    }
+    if(p.daily && score==null){
       card.insertAdjacentHTML('beforeend','<span class="pickScore daily-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18"/></svg></span>');
     }else if(score != null){
       var badge=document.createElement('span');
@@ -5741,7 +5758,7 @@ async function playerRequest(action,body,rec){
     var previousAlbum = liveTrack && liveTrack.rec.id;
     var item=data && data.item;
     liveTrack=item && item.album && item.album.id && item.duration_ms ? {
-      list:music && music.context(data),trackId:item.id,rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
+      fullAlbum:fullAlbum(item.album) && !data.device?.is_private_session,list:music && music.context(data),trackId:item.id,rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
       playing:data.is_playing,duration:item.duration_ms,progress:data.progress_ms||0,at:Date.now()
     }:null;
     if(liveTrack && (previousList!==liveTrack.list || (!liveTrack.list && previousAlbum!==liveTrack.rec.id)))trackMode=true;
