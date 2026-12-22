@@ -261,9 +261,13 @@ window.createSpinMusic = function createSpinMusic(app) {
     library.append(header,tools,body);
     tracks(p.id,body,()=>version===libraryVersion);
   }
-  function wrapSong(list,row,song){
+  function wrapSong(list,row,song,albumId){
     const line=document.createElement('div');line.className='trackActions';
-    line.append(row,button('＋',()=>picker(song),'Add '+song.name+' to playlist'));list.append(line);
+    line.append(row);
+    const heart=app.trackHeart(song,albumId);
+    if(heart)line.append(heart);
+    if(!row.disabled)line.append(button('＋',()=>picker(song),'Add '+song.name+' to playlist'));
+    list.append(line);
   }
   async function tracks(id,list,current,highlight){
     empty(list,'Loading playlist…');

@@ -628,7 +628,7 @@ button{touch-action:manipulation;}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=17">
-<link rel="stylesheet" href="assets/music.css?v=1">
+<link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <link rel="stylesheet" href="assets/journey.css?v=4">
 <script defer src="assets/journey.js?v=3"></script>
@@ -636,7 +636,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=2">
 <link rel="stylesheet" href="assets/history.css?v=2">
-<script defer src="assets/music.js?v=5"></script>
+<script defer src="assets/music.js?v=6"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
@@ -5171,9 +5171,26 @@ function loggedFavorite(t){
   return CAT_BY_ID[t.rec.id]?.events.some(e=>favoriteTitles(e.fav).includes(t.title));
 }
 function sameHeart(x,t){return x.rec.id===t.rec.id && x.title===t.title;}
-function toggleHeart(){
-  const t=liveTrack;
-  if(!canControl() || !t)return;
+function trackHeart(song,albumId){
+  const rec=song.album?.id ? spotifyAlbumRec(song.album) : albumId && panelRec ?
+    {id:albumId,key:recKey(albumId,panelRec.ar,panelRec.al),ar:panelRec.ar,al:panelRec.al} : null;
+  if(!isOwner() || !rec || !song.name)return null;
+  const t={rec,title:song.name};
+  const btn=document.querySelector('.deckHead .songHeart').cloneNode(true);
+  btn.className='trackHeart';
+  btn.hidden=false;
+  btn.setAttribute('aria-label','Favorite '+song.name);
+  btn.onclick=()=>toggleHeart(t);
+  btn.refresh=songs=>{
+    const saved=loggedFavorite(t) || songs.some(x=>sameHeart(x,t));
+    btn.setAttribute('aria-pressed',String(saved));
+    btn.title=saved?'Favorite track':'Add to Spin Tracker favorites';
+  };
+  btn.refresh(heartedSongs());
+  return btn;
+}
+function toggleHeart(t){
+  if(!isOwner() || !t)return;
   if(loggedFavorite(t))return toast('Already saved in History. Edit the rating to change it.');
   const songs=heartedSongs(),index=songs.findIndex(x=>sameHeart(x,t));
   if(index<0)songs.push({rec:t.rec,title:t.title});
@@ -5186,12 +5203,14 @@ function renderTransport(){
   const current=canControl() && liveTrack;
   const mini=deskEl('miniPlayer');
   mini.hidden=wide.matches || !current;
-  const saved=current && (loggedFavorite(current) || heartedSongs().some(x=>sameHeart(x,current)));
+  const songs=heartedSongs();
+  document.querySelectorAll(".trackHeart").forEach(btn=>btn.refresh(songs));
+  const saved=current && (loggedFavorite(current) || songs.some(x=>sameHeart(x,current)));
   document.querySelectorAll('.songHeart').forEach(btn=>{
     btn.hidden=!current || (!mini.contains(btn) && !!dailyDeck);
     btn.setAttribute('aria-pressed',String(!!saved));
     btn.title=saved?'Favorite track':'Add to Spin Tracker favorites';
-    btn.onclick=toggleHeart;
+    btn.onclick=()=>toggleHeart(liveTrack);
   });
   if(!mini.hidden){
     const img=mini.querySelector('img');
@@ -5364,7 +5383,7 @@ function loadSongs(){
           if(!canControl()){spBeginAuth(spCfg().cid,true);return;}
           playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:position}},panelRec);
         };
-        if(music && !row.disabled)music.wrapSong(list,row,song);
+        if(music)music.wrapSong(list,row,song,id);
         else list.appendChild(row);
       });
       highlightSong();
@@ -5574,7 +5593,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(spCfg().cid)spBeginAuth(spCfg().cid,true,true);
       else openSpSetup(true);
     }),
-    catalog:()=>CAT,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
+    catalog:()=>CAT,trackHeart,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
     matches:graph=>rankSessionArtists(graph,[]),
     graph:()=>sessionGraph || fetch('similarity.json').then(r=>r.json()),
     play:body=>{

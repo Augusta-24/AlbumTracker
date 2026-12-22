@@ -108,6 +108,18 @@ with sync_playwright() as pw:
     p.locator('.playlistCover .listPlay').first.click()
     p.wait_for_timeout(500)
     assert json.loads(calls[-1][2])['context_uri']=='spotify:playlist:1'
+    hearts=p.locator('#albumSongs .trackHeart')
+    assert hearts.count()==2
+    before=len(calls)
+    hearts.nth(1).click()
+    assert p.evaluate("JSON.parse(localStorage.aj4_heartedSongs)[0].title")=='Jaded'
+    assert p.get_attribute('#player .songHeart','aria-pressed')=='false'
+    hearts.nth(1).click()
+    hearts.first.click()
+    assert p.get_attribute('#player .songHeart','aria-pressed')=='true'
+    p.click('#player .songHeart')
+    assert hearts.first.get_attribute('aria-pressed')=='false'
+    assert len(calls)==before
     p.click('#albumSongs .songRow:has-text("Jaded")')
     p.wait_for_timeout(400)
     assert json.loads(calls[-1][2])['offset']['position']==1

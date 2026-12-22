@@ -63,3 +63,8 @@
 @media(max-width:959px),(orientation:portrait) and (max-width:1199px){
  #homeReturn .shelf-nav + #jumpView{margin-left:auto}
 }
+#albumSongs .trackActions{gap:0}
+#albumSongs .trackHeart{display:grid;place-items:center;flex:none;width:38px;height:42px;color:#aebed4;fill:none;padding:0}
+#albumSongs .trackHeart svg{width:18px;height:18px}
+#albumSongs .trackHeart[aria-pressed=true]{color:#ff739f;fill:currentColor}
+html:not(.owner-mode) .trackHeart{display:none!important}
