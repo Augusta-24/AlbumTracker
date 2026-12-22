@@ -503,7 +503,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .q-score-badge{font-size:10px;font-weight:800;padding:2px 7px;border-radius:8px;color:#000;flex-shrink:0;}
 .q-empty{text-align:center;color:var(--dim);font-size:13px;padding:28px 0;}
 
-/* ══════════ LIBRARY (table + grid, ported) ══════════ */
+/* ══════════ LIBRARY (list + grid) ══════════ */
 .search-row{display:flex;align-items:center;margin:10px 0 12px;position:relative;}
 #searchInput{
   flex:1;background:var(--surface2);border:1px solid var(--border-mid);color:var(--text);
@@ -524,21 +524,9 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .library-select select{width:100%;min-width:0;background:var(--surface2);border:1px solid var(--border-mid);border-radius:10px;color:var(--pale);padding:9px 25px 9px 9px;font:600 11px/1 system-ui,-apple-system,sans-serif;outline:none;}
 .library-select select:focus{border-color:var(--sky);}
 .table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);background:rgba(11,21,32,0.72);}
-#albumTable{width:100%;border-collapse:collapse;font-size:12px;}
-#albumTable th{
-  background:var(--surface2);color:var(--muted);font-size:10px;font-weight:700;letter-spacing:0.08em;
-  text-transform:uppercase;padding:10px 8px;text-align:left;white-space:nowrap;cursor:pointer;
-  border-bottom:1px solid var(--border-mid);user-select:none;position:sticky;top:0;z-index:5;
-}
-#albumTable th:hover{color:var(--sky);}
-#albumTable td{padding:8px 8px;border-bottom:1px solid var(--border);vertical-align:middle;color:var(--text);}
-#albumTable tr:last-child td{border-bottom:none;}
-#albumTable tbody tr{cursor:pointer;}
-#albumTable tbody tr:hover td{background:rgba(91,155,248,0.05);}
+
 .score-pill{display:inline-block;border-radius:10px;padding:2px 9px;font-size:10px;font-weight:800;color:#000;min-width:40px;text-align:center;white-space:nowrap;}
-.expand-row td{padding:0!important;}
-.expand-inner{padding:10px 12px;background:var(--surface);border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.5;}
-.expand-inner strong{color:var(--sky);}
+
 .score-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:11px;color:var(--muted);margin-bottom:10px;}
 .legend-swatch{display:inline-flex;align-items:center;gap:4px;}
 .legend-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0;}
@@ -549,16 +537,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   flex-shrink:0;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;
   background:var(--surface2);color:var(--muted);border:1px solid var(--border);cursor:pointer;white-space:nowrap;
 }
-#libGridWrap{display:grid;grid-template-columns:repeat(7,1fr);gap:0;margin:0 -16px;}
-@keyframes tileRoll{0%,100%{transform:scale(1);filter:brightness(0.88);}50%{transform:scale(1.1);filter:brightness(1.14);}}
-.grid-card{aspect-ratio:1;animation:tileRoll 3s ease-in-out infinite;}
-#gridLightbox{display:none;position:fixed;inset:0;z-index:8700;}
-#gridLbBackdrop{position:absolute;inset:0;background:rgba(0,0,0,0);transition:background 0.35s ease;}
-#gridLbBackdrop.dim{background:rgba(0,0,0,0.88);}
-#gridLbInner{position:fixed;background:#111;overflow:hidden;border-radius:8px;box-shadow:0 24px 80px rgba(0,0,0,0.9);transform-origin:center center;}
-#gridLbImg{width:100%;display:block;object-fit:cover;}
-#gridLbInfo{padding:14px 16px 18px;opacity:0;transition:opacity 0.22s ease;}
-#gridLbInfo.show{opacity:1;}
+
 
 /* ══════════ JOURNEY PAGE (ported) ══════════ */
 .score-dist{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;}
@@ -676,6 +655,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
+<link rel="stylesheet" href="assets/library.css?v=1">
 <script defer src="assets/music.js?v=4"></script>
 </head>
 <body>
@@ -856,43 +836,39 @@ button{touch-action:manipulation;}
   <div class="page-mist" aria-hidden="true"></div>
   <div class="page-header">
     <div class="page-title">Library</div>
+   <span id="libSummary"></span>
   </div>
-  <div class="music-switch" id="librarySwitch" role="group" aria-label="Library">
+  <div class="libTabs">
+      <div class="music-switch" id="librarySwitch" role="group" aria-label="Library">
     <button aria-pressed="true">Albums</button><button aria-pressed="false">Playlists</button>
+  </div>
+
+    <div id="libSeg" role="group" aria-label="Album layout">
+      <button data-view="list" aria-pressed="true" aria-label="List view"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h1m4 0h12M4 12h1m4 0h12M4 19h1m4 0h12"/></svg></button>
+      <button data-view="grid" aria-pressed="false" aria-label="Grid view"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+    </div>
   </div>
   <section id="musicLibrary" hidden></section>
   <div id="libraryAlbums">
-  <div class="seg" id="libSeg">
-    <button data-view="list" class="active">List</button>
-    <button data-view="grid">Grid</button>
-  </div>
-  <div id="libListView">
-    <div class="library-controls">
+    <div class="libTools">
+      <div class="search-row">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6"/></svg>
+        <input type="text" id="searchInput" placeholder="Search library" aria-label="Search artist or album" autocomplete="off" autocorrect="off" spellcheck="false">
+        <button type="button" class="search-clear" id="searchClear" aria-label="Clear library search">&times;</button>
+
+      </div>
+      <button id="libFilters" aria-controls="libOptions" aria-expanded="false" aria-label="Collection and rating filters"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6M16 14v6"/></svg></button>
+      <select id="sortSelect" aria-label="Sort albums"><option value="desc">Newest</option><option value="asc">Oldest</option><option value="rating-desc">Highest</option><option value="rating-asc">Lowest</option></select>
+    </div>
+    <div class="library-controls" id="libOptions" hidden>
       <div class="library-select"><label for="collectionSelect">Collection</label><select id="collectionSelect"><option value="all">All albums</option><option value="journey">Journey</option><option value="past">Throwbacks</option><option value="discover">Discover queue</option><option value="suggestion">Suggestions</option></select></div>
-      <div class="library-select"><label for="ratingSelect">Rating</label><select id="ratingSelect"><option value="all">All ratings</option><option value="unrated">Unrated</option><option value="90">90+</option><option value="80">80–89</option><option value="70">70–79</option><option value="low">Under 70</option></select></div>
-      <div class="library-select"><label for="sortSelect">Sort by</label><select id="sortSelect"><option value="desc">Date desc</option><option value="asc">Date asc</option><option value="rating-desc">Rating high–low</option><option value="rating-asc">Rating low–high</option></select></div>
+      <div class="library-select"><label for="ratingSelect">Rating</label><select id="ratingSelect"><option value="all">All ratings</option><option value="rated">Rated</option><option value="unrated">Unrated</option><option value="90">90+</option><option value="80">80–89</option><option value="70">70–79</option><option value="low">Under 70</option></select></div>
     </div>
-    <div class="search-row">
-      <input type="text" id="searchInput" placeholder="Search artist or album..." autocomplete="off" autocorrect="off" spellcheck="false">
-      <button type="button" class="search-clear" id="searchClear" aria-label="Clear library search">&times;</button>
+    <div id="libChips" role="group" aria-label="Rating shortcuts">
+      <button data-tier="all">All</button><button data-tier="rated">Rated</button>
+      <button data-tier="unrated">Unrated</button><button data-tier="90">Favorites · 90+</button>
     </div>
-    <div class="table-wrap">
-      <table id="albumTable">
-        <thead>
-          <tr>
-            <th>Score</th>
-            <th></th>
-            <th>Album / Artist</th>
-          </tr>
-        </thead>
-        <tbody id="albumTbody"></tbody>
-      </table>
-    </div>
-  </div>
-  <div id="libGridView" style="display:none;">
-    <div id="gridStatus" style="display:none;padding:16px;font-size:12px;color:var(--muted);text-align:center;"></div>
-    <div id="libGridWrap"></div>
-  </div>
+    <div id="libResults" data-view="list"></div>
   </div>
 </div>
 <div id="page-journey" class="page">
@@ -1381,20 +1357,7 @@ button{touch-action:manipulation;}
   </div>
 </div>
 
-<!-- ══════════ GRID LIGHTBOX ══════════ -->
-<div id="gridLightbox">
-  <div id="gridLbBackdrop"></div>
-  <div id="gridLbInner">
-    <img id="gridLbImg" src="" alt="">
-    <div id="gridLbInfo">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
-        <span id="gridLbScorePill"></span>
-      </div>
-      <div id="gridLbAlbum" style="font-size:16px;font-weight:700;color:#fff;line-height:1.3;"></div>
-      <div id="gridLbArtist" style="font-size:13px;color:var(--muted);margin-top:3px;"></div>
-    </div>
-  </div>
-</div>
+
 
 <div id="toast"></div>
 
@@ -1631,7 +1594,6 @@ function fetchAllData(cb) {
     Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
     window.ALBUMS = DB.journey;
     buildCatalog();
-    gridRendered = false;
     cb(refresh);
     if (overlay) overlay.style.display = 'none';
   }
@@ -2030,7 +1992,7 @@ async function syncSharedQueue(pin,manual){
   }finally{
     queueSyncBusy=false;
     queueSyncLabel();
-    if(changed){buildCatalog();gridRendered=false;refreshQueue();}
+    if(changed){buildCatalog();refreshQueue();}
     else if(pin)updateQueueControls();
   }
 }
@@ -2112,7 +2074,7 @@ function toggleSaved(rec, ownerPin) {
       }
       lsSet('queueMeta',meta);
     }
-    if (remote) { buildCatalog(); gridRendered = false; }
+    if (remote) buildCatalog();
     refreshQueue();
     queueDiscoverySync(true);
     toast(item ? 'Removed from queue' : remote ? 'Added to shared queue' : 'Saved on this device · Sync from Settings');
@@ -2850,7 +2812,6 @@ window.logListen = function(args, cb) {
         return false;
       });
       renderPrompts();
-      gridRendered = false;
       refreshQueue();
 
       if (cb) cb(true, ts);
@@ -5183,32 +5144,37 @@ var refreshSuggestionSource;
 // ════════════════════════════════════════════════════════════
 // LIBRARY — dense table + artwork grid (power tools)
 // ════════════════════════════════════════════════════════════
-var libView = 'list';
+
 var sortCol = 'dt', sortAsc = false;
 var filteredData = [];
 var activeCollection = 'all';
 var activeTier = 'all';
-var gridRendered = false;
-var ERA_COLORS = {'1950':'#f5a623','1960':'#a78bfa','1970':'#fb923c','1980':'#f472b6','1990':'#6ee7b7','2000':'#5B9BF8','2010':'#F5C842'};
-var TIER_COLORS = {'90':'#F5C842','80':'#5B9BF8','70':'#fb923c','low':'#E07070'};
-
-document.querySelectorAll('#libSeg button').forEach(function(b) {
-  b.addEventListener('click', function() {
-    document.querySelectorAll('#libSeg button').forEach(function(x) { x.classList.remove('active'); });
-    this.classList.add('active');
-    libView = this.getAttribute('data-view');
-    document.getElementById('libListView').style.display = libView === 'list' ? 'block' : 'none';
-    document.getElementById('libGridView').style.display = libView === 'grid' ? 'block' : 'none';
-    renderLibrary();
-  });
+const libResults = document.getElementById('libResults');
+const filterToggle = document.getElementById('libFilters');
+filterToggle.onclick = () => {
+  const panel = document.getElementById('libOptions');
+  panel.hidden = !panel.hidden;
+  filterToggle.setAttribute('aria-expanded', String(!panel.hidden));
+};
+document.querySelectorAll('#libSeg button').forEach(button => {
+  button.onclick = () => {
+    libResults.dataset.view = button.dataset.view;
+    document.querySelectorAll('#libSeg button').forEach(b => b.setAttribute('aria-pressed',String(button===b)));
+  };
+});
+document.querySelectorAll('#libChips button').forEach(button => {
+  button.onclick = () => {
+    activeTier = document.getElementById('ratingSelect').value = button.dataset.tier;
+    applyFilters();
+  };
 });
 
 function renderLibrary() {
-  if (libView === 'grid') { if (!gridRendered) renderGrid(); return; }
+  document.getElementById('libSummary').textContent = CAT.length.toLocaleString() + ' albums · ' +
+    CAT.filter(r => prevScoreOf(r) != null).length.toLocaleString() + ' rated';
   applyFilters();
 }
 
-// Table rows: every album, including items that are still waiting for a first listen.
 function buildHistoryData() {
   return CAT.map(function(r) {
     var post = r.events.filter(function(e) { return e.type !== 'journey' && e.sc != null; });
@@ -5243,11 +5209,10 @@ function sortData(data, col, asc) {
 
 var historyObserver;
 function renderHistory() {
-  var tbody = document.getElementById('albumTbody');
-  if (!tbody) return;
+  var results = libResults;
   var sorted = sortData(filteredData, sortCol, sortAsc);
   if (historyObserver) historyObserver.disconnect();
-  tbody.innerHTML = '';
+  results.innerHTML = '';
   var cursor = 0;
   function appendRows() {
     var html = '';
@@ -5255,32 +5220,22 @@ function renderHistory() {
     for (; cursor < end; cursor++) {
       var idx = cursor;
       var a = sorted[idx];
-      var primarySc = a.sc != null ? a.sc : a.rs;
-      var bg = scoreColor(primarySc);
-      var suffix = primarySc >= 90 ? ' ★' : '';
-      var thumb = a.im ? '<img src="' + esc(a.im) + '" width="36" height="36" loading="lazy" style="object-fit:cover;border-radius:4px;display:block;">' : '';
-      var scoreHtml;
-      if (a.sc != null && a.rs != null && a.rs !== a.sc) {
-        scoreHtml = '<span class="score-pill" style="background:' + scoreColor(a.sc) + ';color:#000;">' + a.sc + '</span>' +
-          '<span style="color:var(--dim);font-size:10px;margin:0 2px;">&#8594;</span>' +
-          '<span class="score-pill" style="background:' + scoreColor(a.rs) + ';color:#000;">' + a.rs + '</span>';
-      } else if (primarySc != null) {
-        scoreHtml = '<span class="score-pill" style="background:' + bg + ';color:#000;">' + primarySc + suffix + '</span>';
-      } else {
-        scoreHtml = '<span style="color:var(--dim);font-size:10px;">—</span>';
-      }
-      html += '<tr data-idx="' + idx + '">' +
-        '<td style="text-align:center;white-space:nowrap;">' + scoreHtml + '</td>' +
-        '<td>' + thumb + '</td>' +
-        '<td style="min-width:0;max-width:200px;overflow:hidden;">' +
-          '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:500;">' + esc(a.al || '') + '</div>' +
-          '<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:var(--muted);margin-top:1px;">' + esc(a.ar || '') + '</div>' +
-        '</td>' +
-        '</tr>';
+      const score = a.rs ?? a.sc;
+      const badge = score == null ? '' : '<span class="score-pill" style="background:'+scoreColor(score)+'">'+Number(score)+(score>=90?' ★':'')+'</span>';
+      const previous = a.rs != null && a.sc != null && a.rs !== a.sc
+        ? '<span class="libPrior">'+Number(a.sc)+' → </span>' : '';
+      const image = a.im ? '<img loading="lazy" alt="" src="'+esc(a.im)+'">' : '';
+      html += '<button class="libItem" data-idx="'+idx+'">' +
+        '<span class="libWash" aria-hidden="true">'+image+'</span>' +
+        '<span class="libArt">'+image+'</span>' +
+        '<span class="libMeta"><b>'+esc(a.al || '')+'</b><span>'+esc(a.ar || '')+
+        (a.yr ? '<span class="libYear"> · '+esc(String(a.yr))+'</span>' : '')+'</span></span>' +
+        '<span class="libScore">'+previous+badge+'</span></button>';
     }
-    tbody.insertAdjacentHTML('beforeend', html);
+    if (!sorted.length) html = '<p>No matching albums</p>';
+    results.insertAdjacentHTML('beforeend', html);
     if (cursor < sorted.length) {
-      var target = tbody.lastElementChild;
+      var target = results.lastElementChild;
       historyObserver = new IntersectionObserver(function(entries, observer) {
         if (observer !== historyObserver || !entries.some(function(e) { return e.isIntersecting; })) return;
         observer.disconnect();
@@ -5291,34 +5246,17 @@ function renderHistory() {
   }
   historyObserver = null;
   appendRows();
-  tbody.onclick = function(event) {
-    var row = event.target.closest('tr[data-idx]');
+  results.onclick = function(event) {
+    const row = event.target.closest('button[data-idx]');
     if (!row) return;
-    var next = row.nextElementSibling;
-    if (next && next.classList.contains('expand-row')) { next.remove(); return; }
-    var idx = parseInt(row.getAttribute('data-idx'));
-    var a = sorted[idx];
-    if (!a) return;
-    var exp = document.createElement('tr');
-    exp.className = 'expand-row';
-    var wh = a.wh ? '<div style="margin-top:5px"><strong>Why it Matters:</strong> ' + esc(a.wh) + '</div>' : '';
-    var tr = a.tr ? '<div style="margin-top:5px;color:var(--sky);"><strong>Tracks:</strong> ' + esc(a.tr) + '</div>' : '';
-    var sp = '';
-    if (a.au) sp += '<a href="' + esc(a.au) + '" target="_blank" rel="noopener" style="color:#1DB954;font-size:12px;font-weight:600;text-decoration:none;margin-right:14px;">&#9654; Spotify</a>';
-    if (a.am) sp += '<a href="' + esc(a.am) + '" target="_blank" rel="noopener" style="color:#fc3c44;font-size:12px;font-weight:600;text-decoration:none;">&#9835; Apple Music</a>';
-    if (sp) sp = '<div style="margin-top:8px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;">' + sp + '</div>';
-    var qv = '<div style="margin-top:8px;"><button class="mini-link" style="padding:0;">Open quick view &rarr;</button></div>';
-    if (!wh && !tr) wh = '<div style="color:var(--dim)">No notes available.</div>';
-    exp.innerHTML = '<td colspan="3"><div class="expand-inner">' + wh + tr + sp + qv + '</div></td>';
-    exp.querySelector('.mini-link').addEventListener('click', function(ev) {
-      ev.stopPropagation();
-      openQuickView(a.rec, {why: '', source: 'library'});
-    });
-    row.after(exp);
+    const rec = sorted[row.dataset.idx].rec;
+    openQuickView(rec, {why: rec.wh, source: 'library'});
   };
 }
 
 function applyFilters() {
+  document.querySelectorAll('#libChips button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.tier===activeTier)));
+  filterToggle.classList.toggle('filtered',activeCollection!=='all' || !['all','unrated','rated','90'].includes(activeTier));
   var el = document.getElementById('searchInput');
   var q = el ? el.value.toLowerCase().trim() : '';
   var clear = document.getElementById('searchClear');
@@ -5335,6 +5273,7 @@ function applyFilters() {
 function tierOk(a) {
   if (activeTier === 'all') return true;
   var score = a.rs != null ? a.rs : a.sc;
+  if (activeTier === 'rated') return score != null && Number.isFinite(Number(score));
   if (activeTier === 'unrated') return score == null || score === '' || isNaN(Number(score));
   var sc = parseInt(score) || 0;
   if (activeTier === '90') return sc >= 90;
@@ -5368,188 +5307,7 @@ document.getElementById('sortSelect').addEventListener('change', function() {
   renderHistory();
 });
 
-var ths = document.querySelectorAll('#albumTable th[data-col]');
-ths.forEach(function(th) {
-  th.addEventListener('click', function() {
-    var col = this.getAttribute('data-col');
-    if (sortCol === col) sortAsc = !sortAsc;
-    else { sortCol = col; sortAsc = true; }
-    ths.forEach(function(t) { t.textContent = t.textContent.replace(' ^', '').replace(' v', ''); });
-    this.textContent += sortAsc ? ' ^' : ' v';
-    renderHistory();
-  });
-});
 
-// ── GRID (everything with artwork, score-sorted) ──
-var _lbOrigin = null;
-var _lbSwipeStartY = 0;
-
-function renderGrid() {
-  var status = document.getElementById('gridStatus');
-  var wrap = document.getElementById('libGridWrap');
-  if (!wrap) return;
-  gridRendered = true;
-  if (status) { status.textContent = 'Loading...'; status.style.display = 'block'; }
-  setTimeout(function() {
-    try {
-      wrap.innerHTML = '';
-      var list = CAT.filter(function(r) { return r.im; }).map(function(r) {
-        return {rec: r, ar: r.ar, al: r.al, sc: r.latestScore != null ? r.latestScore : (r.jsc || 0), im: r.im, yr: r.yr};
-      });
-      list.sort(function(a, b) { return (b.sc || 0) - (a.sc || 0); });
-      var count = 0;
-      list.forEach(function(a) {
-        count++;
-        var sc = a.sc;
-        var col = sc ? scoreColor(sc) : '#334';
-        var card = document.createElement('div');
-        card.className = 'grid-card';
-        var col_i = count % 7;
-        var row_i = Math.floor(count / 7);
-        var delay = -((col_i * 0.2 + row_i * 0.11) % 3).toFixed(2);
-        card.style.cssText = 'position:relative;overflow:hidden;cursor:pointer;background:' + col + '44;animation-delay:' + delay + 's;';
-        var img = document.createElement('img');
-        img.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block;';
-        img.src = a.im;
-        img.loading = 'lazy';
-        img.alt = '';
-        card.appendChild(img);
-        if (sc) {
-          var badge = document.createElement('span');
-          badge.style.cssText = 'position:absolute;bottom:2px;right:2px;font-size:7px;font-weight:900;line-height:1;padding:1px 3px;border-radius:2px;color:#000;background:' + col + ';pointer-events:none;z-index:2;';
-          badge.textContent = sc;
-          card.appendChild(badge);
-        }
-        (function(c, item) {
-          c.addEventListener('mouseenter', function() {
-            c.style.animationPlayState = 'paused';
-            c.style.transform = 'scale(1.9)';
-            c.style.transition = 'transform 0.15s ease';
-            c.style.zIndex = '10';
-          });
-          c.addEventListener('mouseleave', function() {
-            c.style.animationPlayState = 'running';
-            c.style.transform = ''; c.style.transition = ''; c.style.zIndex = '';
-          });
-          c.addEventListener('click', function() { openGridLightbox(c, item); });
-        })(card, a);
-        wrap.appendChild(card);
-      });
-      if (status) {
-        if (count > 0) status.style.display = 'none';
-        else status.textContent = 'No albums yet.';
-      }
-    } catch (e) {
-      if (status) { status.textContent = 'Error: ' + (e && e.message ? e.message : String(e)); status.style.display = 'block'; }
-    }
-  }, 50);
-}
-
-function openGridLightbox(card, album) {
-  var lb = document.getElementById('gridLightbox');
-  var bd = document.getElementById('gridLbBackdrop');
-  var inner = document.getElementById('gridLbInner');
-  var img = document.getElementById('gridLbImg');
-  var info = document.getElementById('gridLbInfo');
-
-  _lbOrigin = card.getBoundingClientRect();
-  inner.style.transform = '';
-  inner.style.transition = 'none';
-
-  var vw = window.innerWidth, vh = window.innerHeight;
-  var tw = Math.min(vw * 0.9, 440);
-  var infoH = 96;
-  var tx = (vw - tw) / 2;
-  var ty = Math.max(16, (vh - (tw + infoH)) / 2);
-
-  img.src = album.im || '';
-  img.style.height = tw + 'px';
-
-  var sc = album.sc || '';
-  var pill = document.getElementById('gridLbScorePill');
-  pill.textContent = sc;
-  pill.style.cssText = 'font-size:16px;font-weight:800;padding:4px 12px;border-radius:7px;color:#000;background:' + scoreColor(sc) + ';';
-  document.getElementById('gridLbAlbum').textContent = album.al || '';
-  document.getElementById('gridLbArtist').textContent = (album.ar || '') + (album.yr ? ' · ' + album.yr : '');
-  info.classList.remove('show');
-
-  inner.style.left = _lbOrigin.left + 'px';
-  inner.style.top = _lbOrigin.top + 'px';
-  inner.style.width = _lbOrigin.width + 'px';
-  inner.style.height = _lbOrigin.height + 'px';
-  inner.style.borderRadius = '5px';
-
-  lb.style.display = 'block';
-  bd.classList.remove('dim');
-
-  requestAnimationFrame(function() {
-    requestAnimationFrame(function() {
-      var sp = 'cubic-bezier(0.34,1.1,0.64,1)';
-      inner.style.transition = 'left 0.4s ' + sp + ',top 0.4s ' + sp + ',width 0.38s ' + sp + ',height 0.38s ' + sp + ',border-radius 0.3s ease';
-      inner.style.left = tx + 'px';
-      inner.style.top = ty + 'px';
-      inner.style.width = tw + 'px';
-      inner.style.height = (tw + infoH) + 'px';
-      inner.style.borderRadius = '16px';
-      bd.classList.add('dim');
-      setTimeout(function() { info.classList.add('show'); }, 260);
-    });
-  });
-}
-
-function closeGridLightbox() {
-  var lb = document.getElementById('gridLightbox');
-  var bd = document.getElementById('gridLbBackdrop');
-  var inner = document.getElementById('gridLbInner');
-  var info = document.getElementById('gridLbInfo');
-  if (!_lbOrigin) { lb.style.display = 'none'; return; }
-  info.classList.remove('show');
-  inner.style.transform = '';
-  var sp = 'cubic-bezier(0.4,0,0.6,1)';
-  inner.style.transition = 'left 0.3s ' + sp + ',top 0.3s ' + sp + ',width 0.3s ' + sp + ',height 0.3s ' + sp + ',border-radius 0.25s ease,transform 0.3s ease';
-  inner.style.left = _lbOrigin.left + 'px';
-  inner.style.top = _lbOrigin.top + 'px';
-  inner.style.width = _lbOrigin.width + 'px';
-  inner.style.height = _lbOrigin.height + 'px';
-  inner.style.borderRadius = '5px';
-  bd.classList.remove('dim');
-  setTimeout(function() { lb.style.display = 'none'; }, 310);
-}
-document.getElementById('gridLbBackdrop').addEventListener('click', closeGridLightbox);
-
-(function() {
-  var inner = document.getElementById('gridLbInner');
-  var bd = document.getElementById('gridLbBackdrop');
-
-  inner.addEventListener('touchstart', function(e) {
-    if (e.touches.length === 1) {
-      _lbSwipeStartY = e.touches[0].clientY;
-    }
-  }, {passive: false});
-
-  inner.addEventListener('touchmove', function(e) {
-    if (e.touches.length === 1) {
-      var dy = e.touches[0].clientY - _lbSwipeStartY;
-      if (dy > 0) {
-        inner.style.transition = 'none';
-        inner.style.transform = 'translateY(' + dy + 'px) scale(' + Math.max(0.85, 1 - dy / 500) + ')';
-        bd.style.opacity = String(Math.max(0, 1 - dy / 180));
-        e.preventDefault();
-      }
-    }
-  }, {passive: false});
-
-  inner.addEventListener('touchend', function(e) {
-    var dy = (e.changedTouches[0] ? e.changedTouches[0].clientY : _lbSwipeStartY) - _lbSwipeStartY;
-    if (e.touches.length === 0) {
-      if (dy > 90) { closeGridLightbox(); return; }
-      inner.style.transition = 'transform 0.3s cubic-bezier(0.34,1.1,0.64,1)';
-      inner.style.transform = '';
-      bd.style.opacity = '';
-      setTimeout(function() { inner.style.transition = ''; }, 300);
-    }
-  });
-})();
 // ════════════════════════════════════════════════════════════
 // JOURNEY PAGE (preserved retrospective)
 // ════════════════════════════════════════════════════════════
