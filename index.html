@@ -324,8 +324,10 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
   font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,0.35);
 }
 /* Album sleeve */
-#qvSheet{isolation:isolate;overflow-x:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding-inline:21px;}
-#qvSheet .sheet-close{background:#0b121ec9;color:white;border-color:#ffffff36;top:0;}
+#qvSheet{isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding:0;}
+#qvSheet .qv-hero{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;padding:0 21px calc(24px + env(safe-area-inset-bottom))}
+#qvSheet .qv-top{position:relative;flex:none;min-height:56px;padding:10px 21px 6px;}
+#qvSheet .sheet-close{position:absolute;right:16px;top:9px;margin:0;background:#0b121ec9;color:white;border-color:#ffffff36;}
 .qv-glow{position:absolute;inset:0 0 auto;height:390px;z-index:-1;overflow:hidden;mask-image:linear-gradient(black 10%,transparent);pointer-events:none;}
 .qv-glow img{width:100%;height:100%;object-fit:cover;filter:blur(36px) saturate(1.5);transform:scale(1.25);opacity:.63;}
 .qv-sleeve{--size:min(52vw,29vh,235px);width:calc(var(--size)*1.43);height:var(--size);margin:22px auto 24px;position:relative;}
@@ -944,10 +946,12 @@ html:not(.owner-mode) #railFooter{justify-content:center}
 <div class="sheet-wrap" id="qvWrap">
   <div class="sheet-backdrop" data-close="qv"></div>
   <div class="sheet" id="qvSheet">
-    <button class="sheet-close" data-close="qv" type="button" aria-label="Close album details">&times;</button>
     <div class="qv-glow" aria-hidden="true"><img id="qvBackdrop" alt=""></div>
-    <div class="qv-hero">
+    <div class="qv-top">
       <div id="coverTabs" hidden><button aria-pressed="true">Album</button><button aria-pressed="false">Tracks</button></div>
+      <button class="sheet-close" data-close="qv" type="button" aria-label="Close album details">&times;</button>
+    </div>
+    <div class="qv-hero">
       <div id="coverPages"><div><div class="qv-sleeve">
         <div class="qv-record" aria-hidden="true"><img id="qvLabel" alt=""></div>
         <img class="qv-art" id="qvArt" alt="">
@@ -4367,7 +4371,7 @@ function openQuickView(rec, opts) {
     chips.appendChild(rate);
   } else log.style.display = 'none';
 
-  document.getElementById('qvSheet').scrollTop = 0;
+  document.querySelector('#qvSheet .qv-hero').scrollTop = 0;
   document.getElementById('qvWrap').classList.add('open');
 }
 window.openQuickView = openQuickView;

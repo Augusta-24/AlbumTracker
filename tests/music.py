@@ -110,6 +110,13 @@ with sync_playwright() as pw:
     p.wait_for_selector('#coverTabs')
     p.wait_for_timeout(400)
     def popup_geometry():return [p.locator(selector).bounding_box() for selector in ("#qvSheet","#qvAl")]
+    sheet=p.locator('#qvSheet .qv-hero')
+    sheet.evaluate("e=>e.style.maxHeight='300px'")
+    header=p.locator('#coverTabs').bounding_box()
+    sheet.evaluate("e=>e.scrollTop=120")
+    assert sheet.evaluate('e=>e.scrollTop')>0
+    assert p.locator('#coverTabs').bounding_box()==header
+    sheet.evaluate("e=>{e.scrollTop=0;e.style.maxHeight=''}")
     album_geometry=popup_geometry()
     box=p.locator('#coverPages').bounding_box()
     touch=p.context.new_cdp_session(p)
