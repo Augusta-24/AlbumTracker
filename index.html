@@ -656,6 +656,7 @@ button{touch-action:manipulation;}
 <script defer src="assets/schedule.js?v=8"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=1">
+<link rel="stylesheet" href="assets/history.css?v=1">
 <script defer src="assets/music.js?v=4"></script>
 </head>
 <body>
@@ -747,15 +748,17 @@ button{touch-action:manipulation;}
   </div>
   <div id="diaryHistory">
     <div class="page-sub" id="diarySub">Every listen, remembered</div>
+  <div class="historyActions">
   <section id="diaryReview" hidden>
     <details class="home-fold" id="diaryReady" open><summary></summary><div></div></details>
     <details class="home-fold" id="diaryStarted"><summary></summary><div></div></details>
   </section>
   <details id="playlistLog" class="home-fold" hidden><summary>Playlist plays</summary><div></div></details>
-  <div class="seg" id="diarySeg">
-    <button data-df="all" class="active">Everything</button>
-    <button data-df="new">Since the Journey</button>
-    <button data-df="rated">Rated 90+</button>
+  </div>
+  <div id="diarySeg" role="group" aria-label="History filters">
+    <button data-df="all" aria-pressed="true" class="active">Everything</button>
+    <button data-df="new" aria-pressed="false">Since the Journey</button>
+    <button data-df="rated" aria-pressed="false">Rated 90+</button>
   </div>
   <div id="diaryList"></div>
   <button class="show-more" id="diaryMore" style="display:none;">Show earlier months</button>
@@ -2665,7 +2668,7 @@ function renderPrompts() {
     fold.querySelector('summary').textContent=title+' · '+items.length;
     renderPromptCards(fold.lastElementChild,items,true);
   }
-  group('diaryReady','Recent listens to rate',ready);
+  group('diaryReady','Ready to rate',ready);
   group('diaryStarted','Started',started);
 }
 function renderPromptCards(area,items,diary) {
@@ -4757,6 +4760,7 @@ document.querySelectorAll('#diarySeg button').forEach(function(b) {
   b.addEventListener('click', function() {
     document.querySelectorAll('#diarySeg button').forEach(function(x) { x.classList.remove('active'); });
     this.classList.add('active');
+    document.querySelectorAll('#diarySeg button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     diaryFilter = this.getAttribute('data-df');
     diaryShown = 0;
     renderDiary();
@@ -4787,13 +4791,14 @@ function sourceLabel(e, rec) {
   if (e.type === 'journey') return 'Journey · Day ' + (rec.jday || '?');
   if (e.type === 'revisit') return 'Revisit';
   var srcNames = {
+    homeReturn: 'Jump back in', homeRecent: 'Recent on Spotify', schedule: 'Daily albums',
     spotify: 'noticed via Spotify', manual: 'logged by hand', randomizer: 'the randomizer chose it',
     crate: 'found in the crate', forgotten: 'from Forgotten favorites', another: 'from Worth another listen',
     never: 'from Throwbacks', suggested: 'a friend suggested it', recentAdd: 'from the queue',
     short: 'a short listen', reconsider: 'a re-hearing', decade: 'from the era shelf', recommendation: 'from Discover recommendations',
     discover: 'from your queue', queue: 'from your queue', similar: 'via Similar'
   };
-  return srcNames[e.src] || (e.src ? e.src : 'listen');
+  return srcNames[e.src] || '';
 }
 
 var diaryMonth = new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'});
@@ -4810,13 +4815,26 @@ function renderDiary() {
 
   var newCount = DB.listens.length + DB.revisit.length;
   document.getElementById('diarySub').textContent =
-    entries.length + ' entries' + (newCount ? ' · ' + newCount + ' since the Journey ended' : '');
+    entries.length + (entries.length === 1 ? ' listen' : ' listens') +
+    (diaryFilter === 'all' && newCount ? ' · ' + newCount + ' since the Journey' : '');
+
+  if (!entries.length) {
+    list.innerHTML = '<p class="page-sub">No listens match this filter yet.</p>';
+    document.getElementById('diaryMore').style.display = 'none';
+    return;
+  }
 
   var html = '';
   var counts = {};
   entries.forEach(function(entry) {
     var key = monthKey(entry.date);
-    counts[key] = (counts[key] || 0) + 1;
+    const month = counts[key] ||= {total:0, rated:0, sum:0};
+    month.total++;
+    const score = entry.e.sc ?? (entry.e.type==='journey' ? entry.rec.jsc : null);
+    if (score != null && score !== '' && Number.isFinite(Number(score))) {
+      month.rated++;
+      month.sum += Number(score);
+    }
   });
   var lastMonth = null;
   var journeyEndMarked = false;
@@ -4824,8 +4842,9 @@ function renderDiary() {
     var key = monthKey(x.date);
     if (key !== lastMonth) {
       var mo = diaryMonth.format(x.date);
-      var moCount = counts[key];
-      html += '<div class="diary-month">' + esc(mo) + '<small>' + moCount + ' listen' + (moCount === 1 ? '' : 's') + '</small></div>';
+      const {total:moCount, rated, sum} = counts[key];
+      const average = rated ? '<span class="monthAvg">Avg. '+(sum/rated).toFixed(1)+'</span>' : '';
+      html += '<div class="diary-month">' + esc(mo) + '<small>' + moCount + ' listen' + (moCount === 1 ? '' : 's') + '</small>' + average + '</div>';
       lastMonth = key;
     }
     if (!journeyEndMarked && diaryFilter === 'all' && x.date <= JOURNEY_END && x.e.type === 'journey' && x.rec.jday === 334) {
@@ -4854,27 +4873,29 @@ function diaryEntryHtml(x) {
   if (e.rx && RX[e.rx]) {
     tags += '<span class="rx-tag" style="background:' + RX[e.rx].color + '22;color:' + RX[e.rx].color + ';border:1px solid ' + RX[e.rx].color + '55;">' + RX[e.rx].label + '</span>';
   }
+  var scores = '';
   var sc = e.sc != null ? e.sc : (e.type === 'journey' ? rec.jsc : null);
   if (sc != null) {
     if (e.type !== 'journey' && e.prevSc != null && e.prevSc !== sc) {
-      tags += '<span class="score-pill" style="background:' + scoreColor(e.prevSc) + ';opacity:0.75;">' + e.prevSc + '</span><span style="color:var(--dim);font-size:10px;">&#8594;</span>';
+      scores += '<span class="score-pill" style="background:' + scoreColor(e.prevSc) + ';opacity:0.75;">' + e.prevSc + '</span><span style="color:#bdcde0;font-size:12px;">&#8594;</span>';
     }
-    tags += '<span class="score-pill" style="background:' + scoreColor(sc) + ';">' + sc + (sc >= 90 ? ' &#9733;' : '') + '</span>';
+    scores += '<span class="score-pill" style="background:' + scoreColor(sc) + ';">' + sc + (sc >= 90 ? ' &#9733;' : '') + '</span>';
   }
-  tags += '<span class="src-tag">' + esc(sourceLabel(e, rec)) + '</span>';
-  var fav = favoriteTitles(e.fav).map(title=>'<div class="diary-fav">&#9835; '+esc(title)+'</div>').join('');
+  if (sourceLabel(e, rec)) tags += '<span class="src-tag">' + esc(sourceLabel(e, rec)) + '</span>';
+  var fav = favoriteTitles(e.fav).map(title=>'<span class="diary-fav">&#9835; '+esc(title)+'</span>').join('');
   var note = '';
-  if (e.note) note = '<div class="diary-note">&ldquo;' + esc(e.note) + '&rdquo;</div>';
-  else if (e.type === 'journey' && rec.th) note = '<div class="diary-note">&ldquo;' + esc(rec.th.length > 150 ? rec.th.substring(0, 148) + '…' : rec.th) + '&rdquo;</div>';
-  return '<div class="diary-entry" data-key="' + esc(rec.key) + '">' +
-    (rec.im ? '<img class="diary-art" src="' + esc(rec.im) + '" loading="lazy" alt="">' : '<div class="diary-art"></div>') +
-    '<div class="diary-body">' +
-      '<div class="diary-al">' + esc(rec.al) + '</div>' +
-      '<div class="diary-ar">' + esc(rec.ar) + '</div>' +
-      '<div class="diary-tags">' + tags + '</div>' + fav + note +
-    '</div>' +
-    '<div class="diary-right"><div class="diary-day">' + diaryDay.format(x.date) + '</div></div>' +
-  '</div>';
+  if (e.note) note = '<span class="diary-note">&ldquo;' + esc(e.note) + '&rdquo;</span>';
+  else if (e.type === 'journey' && rec.th) note = '<span class="diary-note">&ldquo;' + esc(rec.th.length > 150 ? rec.th.substring(0, 148) + '…' : rec.th) + '&rdquo;</span>';
+  return '<button type="button" class="diary-entry" data-key="' + esc(rec.key) + '">' +
+    (rec.im ? '<span class="historyTint"><img src="'+esc(rec.im)+'" alt="" loading="lazy"></span>' : '') +
+    (rec.im ? '<img class="diary-art" src="' + esc(rec.im) + '" loading="lazy" alt="">' : '<span class="diary-art"></span>') +
+    '<span class="diary-body">' +
+      '<span class="diary-al">' + esc(rec.al) + '</span>' +
+      '<span class="diary-ar">' + esc(rec.ar) + '</span>' +
+      '<span class="diary-tags">' + tags + '</span>' + fav + note +
+    '</span>' +
+    '<span class="diary-right"><span class="diary-day">' + diaryDay.format(x.date) + '</span><span class="historyScores">'+scores+'</span></span>' +
+  '</button>';
 }
 
 document.getElementById('diaryMore').addEventListener('click', function() {
