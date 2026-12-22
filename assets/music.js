@@ -70,7 +70,6 @@ window.createSpinMusic = function createSpinMusic(app) {
       d.dataset.average=average;
       const portrait=photo(top.get(key)) || records.find(r=>r.im)?.im;
       const avg=average.toFixed(1);
-      d.style.setProperty('--rated',100*rated/records.length+'%');
       d.style.setProperty('--tier',rated?app.scoreColor(average):'#93a6bf');
       d.innerHTML='<summary><i class="artistPortrait"><img alt="" loading="lazy"></i><span>'+esc(name)+
         '<small>'+records.length+' album'+(records.length===1?'':'s')+' · '+rated+' rated</small></span>'+

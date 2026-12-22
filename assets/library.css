@@ -58,8 +58,8 @@
 #artistList summary{position:relative;isolation:isolate;overflow:hidden;letter-spacing:-.02em;color:#f4f8ff}
 #artistList summary::before{content:"";position:absolute;inset:-20px;z-index:-1;background:var(--portrait) left center/65% 180% no-repeat;filter:blur(18px) saturate(1.45);opacity:.36;mask-image:linear-gradient(90deg,black,transparent 72%);pointer-events:none}
 #artistList summary small{letter-spacing:0;color:#c0cde0}
-.artistPortrait{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--tier) var(--rated),#ffffff28 0);box-shadow:0 3px 12px #0004}
-#artistList .artistPortrait img{border:2px solid #101824}
+.artistPortrait{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;box-shadow:0 3px 12px #0004}
+#artistList .artistPortrait img{width:100%;height:100%}
 .artistAverage{display:grid;justify-items:center;gap:2px;font-size:17px;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--tier),white 24%);letter-spacing:-.04em;line-height:1.15}
 .artistAverage em{font-weight:700;font-style:normal;font-size:9px;letter-spacing:.14em;color:#9bb0ca}
 #artistList details[open] summary{background:#a4ceff08;border-bottom:1px solid #ffffff12;margin-bottom:6px}
