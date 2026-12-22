@@ -614,7 +614,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=16">
+<link rel="stylesheet" href="assets/dashboard.css?v=17">
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <link rel="stylesheet" href="assets/journey.css?v=4">
@@ -5332,7 +5332,7 @@ function drawPanel(items,playerOnly) {
   });
   if (rec) {
     deskEl('deckTitle').textContent = snapshot ? snapshot.title : rec.al;
-    deskEl('deckArtist').textContent = rec.ar + (snapshot ? ' · '+rec.al : '');
+    deskEl('deckArtist').textContent = rec.ar + (snapshot && rec.al && rec.al!==rec.ar ? ' · '+rec.al : '');
     deck.onclick = function(){ openQuickView(CAT_BY_KEY[rec.key] || rec,{source:'dashboard'}); };
     bindSpotifyLink(listen, rec);
   }
