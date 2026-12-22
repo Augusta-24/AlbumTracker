@@ -465,8 +465,6 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .diary-body{flex:1;min-width:0;}
 .diary-al{font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .diary-ar{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
-.diary-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center;}
-.diary-tags .score-pill{font-size:14px;padding:3px 10px;min-width:46px;}
 .rx-tag{font-size:9px;font-weight:700;border-radius:9px;padding:2px 8px;letter-spacing:0.03em;}
 .src-tag{font-size:9px;color:var(--dim);}
 .diary-note{font-size:11px;color:var(--muted);font-style:italic;margin-top:6px;line-height:1.45;}
@@ -655,8 +653,8 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
-<link rel="stylesheet" href="assets/library.css?v=1">
-<link rel="stylesheet" href="assets/history.css?v=1">
+<link rel="stylesheet" href="assets/library.css?v=2">
+<link rel="stylesheet" href="assets/history.css?v=2">
 <script defer src="assets/music.js?v=4"></script>
 </head>
 <body>
@@ -4787,20 +4785,6 @@ function buildDiaryEntries() {
   return entries;
 }
 
-function sourceLabel(e, rec) {
-  if (e.type === 'journey') return 'Journey · Day ' + (rec.jday || '?');
-  if (e.type === 'revisit') return 'Revisit';
-  var srcNames = {
-    homeReturn: 'Jump back in', homeRecent: 'Recent on Spotify', schedule: 'Daily albums',
-    spotify: 'noticed via Spotify', manual: 'logged by hand', randomizer: 'the randomizer chose it',
-    crate: 'found in the crate', forgotten: 'from Forgotten favorites', another: 'from Worth another listen',
-    never: 'from Throwbacks', suggested: 'a friend suggested it', recentAdd: 'from the queue',
-    short: 'a short listen', reconsider: 'a re-hearing', decade: 'from the era shelf', recommendation: 'from Discover recommendations',
-    discover: 'from your queue', queue: 'from your queue', similar: 'via Similar'
-  };
-  return srcNames[e.src] || '';
-}
-
 var diaryMonth = new Intl.DateTimeFormat('en-US', {month: 'long', year: 'numeric'});
 var diaryDay = new Intl.DateTimeFormat('en-US', {month: 'short', day: 'numeric'});
 function monthKey(date) { return date.getFullYear() * 12 + date.getMonth(); }
@@ -4881,8 +4865,8 @@ function diaryEntryHtml(x) {
     }
     scores += '<span class="score-pill" style="background:' + scoreColor(sc) + ';">' + sc + (sc >= 90 ? ' &#9733;' : '') + '</span>';
   }
-  if (sourceLabel(e, rec)) tags += '<span class="src-tag">' + esc(sourceLabel(e, rec)) + '</span>';
-  var fav = favoriteTitles(e.fav).map(title=>'<span class="diary-fav">&#9835; '+esc(title)+'</span>').join('');
+  const tracks = favoriteTitles(e.fav);
+  const fav = tracks.length ? '<span class="diary-fav">&#9835; '+esc(tracks.join(' · '))+'</span>' : '';
   var note = '';
   if (e.note) note = '<span class="diary-note">&ldquo;' + esc(e.note) + '&rdquo;</span>';
   else if (e.type === 'journey' && rec.th) note = '<span class="diary-note">&ldquo;' + esc(rec.th.length > 150 ? rec.th.substring(0, 148) + '…' : rec.th) + '&rdquo;</span>';
@@ -4891,8 +4875,8 @@ function diaryEntryHtml(x) {
     (rec.im ? '<img class="diary-art" src="' + esc(rec.im) + '" loading="lazy" alt="">' : '<span class="diary-art"></span>') +
     '<span class="diary-body">' +
       '<span class="diary-al">' + esc(rec.al) + '</span>' +
-      '<span class="diary-ar">' + esc(rec.ar) + '</span>' +
-      '<span class="diary-tags">' + tags + '</span>' + fav + note +
+      '<span class="diary-artist-line"><span class="diary-ar">' + esc(rec.ar) + '</span>' + tags + '</span>' +
+      fav + note +
     '</span>' +
     '<span class="diary-right"><span class="diary-day">' + diaryDay.format(x.date) + '</span><span class="historyScores">'+scores+'</span></span>' +
   '</button>';
