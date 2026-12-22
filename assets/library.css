@@ -54,11 +54,22 @@
 }
 
 #artistSearch{width:100%;padding:12px 15px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff08;color:white;font-size:16px;margin-bottom:10px}
-#artistList details{border-radius:16px;margin-bottom:4px}
+#artistList details{border-radius:17px;overflow:hidden;background:#111c2b;border:1px solid #c7ddff14}
+#artistList summary{position:relative;isolation:isolate;overflow:hidden;letter-spacing:-.02em;color:#f4f8ff}
+#artistList summary::before{content:"";position:absolute;inset:-20px;z-index:-1;background:var(--portrait) left center/65% 180% no-repeat;filter:blur(18px) saturate(1.45);opacity:.36;mask-image:linear-gradient(90deg,black,transparent 72%);pointer-events:none}
+#artistList summary small{letter-spacing:0;color:#c0cde0}
+.artistPortrait{display:grid;place-items:center;flex:none;width:56px;height:56px;border-radius:50%;background:conic-gradient(var(--tier) var(--rated),#ffffff28 0);box-shadow:0 3px 12px #0004}
+#artistList .artistPortrait img{border:2px solid #101824}
+.artistAverage{display:grid;justify-items:center;gap:2px;font-size:17px;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--tier),white 24%);letter-spacing:-.04em;line-height:1.15}
+.artistAverage em{font-weight:700;font-style:normal;font-size:9px;letter-spacing:.14em;color:#9bb0ca}
+#artistList details[open] summary{background:#a4ceff08;border-bottom:1px solid #ffffff12;margin-bottom:6px}
+#artistList details[open]{border-color:#9ccaff44}
+#artistList summary:focus-visible{outline:2px solid #98c6ff;outline-offset:-3px;border-radius:16px}
+@container (max-width:340px){#artistList details summary{gap:8px;font-size:15px}#artistList summary small{font-size:11px}}
 #artistList details[open]{background:#99bdff0e;padding-bottom:10px}
 #artistList summary,.artistAlbum{display:flex;align-items:center;gap:13px;padding:10px;cursor:pointer;font-weight:650}
 #artistList summary::-webkit-details-marker{display:none}
-#artistList summary:after{content:"";width:8px;height:8px;border:solid #96b4d6;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:9px}
+#artistList summary:after{content:"";width:8px;height:8px;border:solid #96b4d6;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 7px 3px 2px;flex:none}
 #artistList details[open] summary:after{transform:rotate(225deg)}
 #artistList img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#142238}
 #artistList span{flex:1;overflow-wrap:anywhere}
@@ -71,12 +82,12 @@
 #artistList details>div{color:#bccbe1;font-size:13px;text-indent:16px}
 #artistList .artistAlbum{text-indent:0}
 @media(max-width:480px){#librarySwitch button{padding-inline:7px;font-size:13px}#librarySwitch{gap:2px}.libTabs{gap:3px}}
-@media(hover:hover){#artistList summary:hover,#artistList .artistAlbum:hover{background:#99bdff0d;border-radius:14px}}
+@media(hover:hover){#artistList details:hover{border-color:#b6d7ff44}#artistList .artistAlbum:hover{background:#99bdff0d;border-radius:14px}}
 @media(max-width:370px){.libTabs{flex-wrap:wrap}#libSeg{gap:0}#libSeg button{width:32px}#librarySwitch button{padding-inline:5px}}
 #artistLibrary{container-type:inline-size}
 .artistTools{display:flex;gap:8px;margin-bottom:10px}
 .artistTools #artistSearch{min-width:0;margin:0;flex:1}
 #artistSort{background:#142238;color:#cde1ff;border:1px solid #ffffff18;border-radius:14px;padding:0 9px;font-size:13px}
-#artistList{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;column-gap:16px}
+#artistList{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px 14px}
 @container (min-width:600px){#artistList{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:340px){.artistTools{flex-direction:column}#artistSort{height:38px}}

@@ -69,8 +69,15 @@ window.createSpinMusic = function createSpinMusic(app) {
       d.dataset.rated=rated;
       d.dataset.average=average;
       const portrait=photo(top.get(key)) || records.find(r=>r.im)?.im;
-      d.innerHTML='<summary><img alt="" loading="lazy" '+(portrait?'src="'+esc(portrait)+'"':'')+'><span>'+esc(name)+
-        '<small>'+records.length+' album'+(records.length===1?'':'s')+' · '+rated+' rated'+(rated?' · '+average.toFixed(1)+' avg':'')+'</small></span></summary>';
+      const avg=average.toFixed(1);
+      d.style.setProperty('--rated',100*rated/records.length+'%');
+      d.style.setProperty('--tier',rated?app.scoreColor(average):'#93a6bf');
+      d.innerHTML='<summary><i class="artistPortrait"><img alt="" loading="lazy"></i><span>'+esc(name)+
+        '<small>'+records.length+' album'+(records.length===1?'':'s')+' · '+rated+' rated</small></span>'+
+        (rated?'<strong class="artistAverage" aria-label="Average rating '+avg+'">'+avg+'<em>AVG</em></strong>':'')+'</summary>';
+      const avatar=d.querySelector('img');
+      avatar.onload=()=>avatar.closest('summary').style.setProperty('--portrait','url('+JSON.stringify(avatar.src)+')');
+      if(portrait)avatar.src=portrait;
       function profile(){
         return cached(profiles,key,async()=>{
           if(top.get(key)?.id)return top.get(key);
@@ -79,7 +86,7 @@ window.createSpinMusic = function createSpinMusic(app) {
           if(!artist?.id)throw Error('Artist not found');
           return artist;
         }).then(a=>{
-          if(photo(a))d.querySelector('img').src=photo(a);
+          if(photo(a))avatar.src=photo(a);
           return a;
         });
       }
