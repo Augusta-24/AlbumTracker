@@ -186,8 +186,8 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #homeRows .sec-action{margin-left:auto;}
 .try-card{display:flex;gap:13px;align-items:center;background:linear-gradient(145deg,rgba(167,139,250,0.13),rgba(20,31,46,0.96));border:1px solid rgba(167,139,250,0.3);border-radius:16px;padding:12px;min-height:112px;}
 .try-card img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--surface2);flex-shrink:0;box-shadow:0 5px 18px rgba(0,0,0,0.45);}
-.try-copy{flex:1;min-width:0;}.try-lane{font-size:9px;color:var(--purple);font-weight:800;text-transform:uppercase;letter-spacing:0.1em;}.try-al{font-size:14px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.try-ar{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.try-why{font-size:10px;color:var(--pale);line-height:1.4;margin-top:6px;}.try-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;}.try-actions button{border-radius:9px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer;}.try-open{background:var(--purple);color:#100b1d;border:none;}.try-again{background:transparent;color:var(--pale);border:1px solid var(--border-mid);}.try-dismiss{background:transparent;color:var(--red);border:1px solid rgba(224,112,112,0.35);}
-.discover-recs{margin-bottom:28px;}.discover-rec-section{margin-top:19px;}.discover-rec-head{font-size:14px;font-weight:800;color:var(--text);}.discover-rec-sub{font-size:10px;color:var(--muted);line-height:1.4;margin:3px 0 8px;}
+.try-copy{flex:1;min-width:0;}.try-al{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.try-ar{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.try-why{font-size:10px;color:var(--pale);line-height:1.4;margin-top:6px;}.try-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;}.try-actions button{border-radius:9px;padding:7px 10px;font-size:10px;font-weight:700;cursor:pointer;}.try-open{background:var(--purple);color:#100b1d;border:none;}.try-again{background:transparent;color:var(--pale);border:1px solid var(--border-mid);}.try-dismiss{background:transparent;color:var(--red);border:1px solid rgba(224,112,112,0.35);}
+.discover-recs{margin-bottom:28px;}.discover-rec-section{margin-top:19px;}.discover-rec-head{margin-bottom:8px;font-size:14px;font-weight:800;color:var(--text);}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px;}
 .sec-head .section-label{margin:0;}
 .sec-action{background:none;border:none;color:var(--sky);font-size:11px;font-weight:600;cursor:pointer;padding:2px 0;}
@@ -618,7 +618,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/dashboard.css?v=16">
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
-<link rel="stylesheet" href="assets/journey.css?v=3">
+<link rel="stylesheet" href="assets/journey.css?v=4">
 <script defer src="assets/journey.js?v=3"></script>
 <script defer src="assets/schedule.js?v=9"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
@@ -774,13 +774,12 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div id="discoverRecCards" style="display:none;">
       <div class="discover-rec-section" id="sessionSection" hidden>
         <div class="discover-rec-head">Shared favorites</div>
-        <div class="discover-rec-sub">Based on listening sessions from ListenBrainz</div>
         <div id="recSessions"></div>
       </div>
-      <div class="discover-rec-section"><div class="discover-rec-head">Maybe you&rsquo;re into&hellip;</div><div class="discover-rec-sub">A genre you rarely visit, surfaced by an unexpectedly strong rating.</div><div id="recEmerging"></div></div>
-      <div class="discover-rec-section"><div class="discover-rec-head">More from artists you liked</div><div class="discover-rec-sub">An unheard album from an artist you scored highly.</div><div id="recRatedArtist"></div></div>
-      <div class="discover-rec-section"><div class="discover-rec-head">Familiar territory, new artist</div><div class="discover-rec-sub">A new name from a genre that consistently works for you.</div><div id="recFamiliar"></div></div>
-      <div class="discover-rec-section"><div class="discover-rec-head">From your Spotify favorites</div><div class="discover-rec-sub">A missing album from one of your long-term Spotify artists.</div><div id="recSpotify"></div></div>
+      <div class="discover-rec-section"><div class="discover-rec-head">Maybe you&rsquo;re into&hellip;</div><div id="recEmerging"></div></div>
+      <div class="discover-rec-section"><div class="discover-rec-head">More from artists you liked</div><div id="recRatedArtist"></div></div>
+      <div class="discover-rec-section"><div class="discover-rec-head">Familiar territory, new artist</div><div id="recFamiliar"></div></div>
+      <div class="discover-rec-section"><div class="discover-rec-head">From your Spotify favorites</div><div id="recSpotify"></div></div>
     </div>
   </div>
 
@@ -3880,7 +3879,7 @@ function renderRecCard(areaId, pick, bumpKey, reload) {
   renderHomeRows();
   area.innerHTML = '<div class="try-card">' +
     (rec.im ? '<img src="' + esc(rec.im) + '" alt="">' : '<div style="width:88px;height:88px;background:var(--surface2);border-radius:10px;"></div>') +
-    '<div class="try-copy"><div class="try-lane">' + esc(pick.lane) + '</div><div class="try-al">' + esc(rec.al) + '</div><div class="try-ar">' + esc(rec.ar) + '</div><div class="try-why">' + esc(pick.why) + '</div>' +
+    '<div class="try-copy"><div class="try-al">' + esc(rec.al) + '</div><div class="try-ar">' + esc(rec.ar) + '</div><div class="try-why">' + esc(pick.why) + '</div>' +
     '<div class="try-actions"><button class="try-open">View album</button><button class="try-again">Try another</button><button class="try-dismiss">Dismiss</button></div></div></div>';
   area.querySelector('.try-open').addEventListener('click', function() { openQuickView(rec, {why: pick.why, source: 'recommendation'}); });
   area.querySelector('.try-again').addEventListener('click', replace);
@@ -3947,7 +3946,7 @@ function loadEmergingRecommendation() {
   var signal = signals[bump % signals.length];
   loadGenreCatalogPick(signal.genre, bump, function(album) {
     var a = signal.anchor;
-    renderRecCard(areaId, album ? {album:album, lane:'Maybe you’re into ' + signal.genre, why:'You only have ' + signal.count + ' rated ' + signal.genre + ' album' + (signal.count === 1 ? '' : 's') + ', but you gave ' + a.ar + ' — ' + a.al + ' a ' + signal.max + '.'} : null, key, loadEmergingRecommendation);
+    renderRecCard(areaId, album ? {album:album, why:'You only have ' + signal.count + ' rated ' + signal.genre + ' album' + (signal.count === 1 ? '' : 's') + ', but you gave ' + a.ar + ' — ' + a.al + ' a ' + signal.max + '.'} : null, key, loadEmergingRecommendation);
   });
 }
 function loadRatedArtistRecommendation() {
@@ -3980,7 +3979,7 @@ function loadRatedArtistRecommendation() {
     if (!artist) { renderRecCard(areaId, null, key, loadRatedArtistRecommendation); return; }
     loadArtistAlbumCandidate(artist, bump, function(album) {
       var score = anchor.latestScore != null ? anchor.latestScore : anchor.jsc;
-      renderRecCard(areaId, album ? {album:album, lane:'More from ' + anchor.ar, why:'You gave ' + anchor.al + ' a ' + score + '. This is another ' + anchor.ar + ' album you have not logged.'} : null, key, loadRatedArtistRecommendation);
+      renderRecCard(areaId, album ? {album:album, why:'You gave ' + anchor.al + ' a ' + score + '. This is another ' + anchor.ar + ' album you have not logged.'} : null, key, loadRatedArtistRecommendation);
     });
   });
 }
@@ -4002,7 +4001,7 @@ function loadFamiliarRecommendation() {
   if (!signals.length) { renderRecCard(areaId, null, key, loadFamiliarRecommendation); return; }
   var signal = signals[bump % signals.length];
   loadGenreCatalogPick(signal.genre, bump, function(album) {
-    renderRecCard(areaId, album ? {album:album, lane:'New artist · ' + signal.genre, why:'Your ' + signal.count + ' rated ' + signal.genre + ' albums average ' + Math.round(signal.avg) + '. This artist is not in your Spin Tracker history.'} : null, key, loadFamiliarRecommendation);
+    renderRecCard(areaId, album ? {album:album, why:'Your ' + signal.count + ' rated ' + signal.genre + ' albums average ' + Math.round(signal.avg) + '. This artist is not in your Spin Tracker history.'} : null, key, loadFamiliarRecommendation);
   });
 }
 // Shared ListenBrainz session rankings. Taste signals stay on this device.
@@ -4084,7 +4083,7 @@ function loadSessionRecommendation() {
         if (!album) return next();
         var names = match.sources.slice(0,-1).join(', ') + ' and ' + match.sources[match.sources.length-1];
         section.hidden = false;
-        renderRecCard(area,{album:album,lane:'Because you like ' + names,
+        renderRecCard(area,{album:album,
           why:'ListenBrainz listeners play ' + match.name + ' in the same sessions as ' + names + '.'},
           key,loadSessionRecommendation);
       });
@@ -4111,7 +4110,7 @@ function loadDiscoverRecommendations() {
 function loadKnownArtistPick(artists, bump, cb) {
   var artist = artists[bump % Math.min(artists.length, 15)];
   loadArtistAlbumCandidate(artist, bump, function(a) {
-    cb(a ? {album: a, lane: 'More from an artist you love', why: 'A new album for you from ' + artist.name + ', one of your most-played artists.'} : null);
+    cb(a ? {album: a, why: 'A new album for you from ' + artist.name + ', one of your most-played artists.'} : null);
   });
 }
 
