@@ -56,7 +56,7 @@ window.createSpinMusic = function createSpinMusic(app) {
       row.className='artistAlbum';
       row.innerHTML=(rec.im?'<img loading="lazy" alt="" src="'+esc(rec.im)+'">':'<span>♫</span>')+
         '<span>'+esc(rec.al)+'<small>'+esc(rec.yr || '')+'</small></span>'+
-        (outside?'›':score==null?'<small>Unrated</small>':'<b style="background:'+app.scoreColor(score)+'">'+esc(score)+'</b>');
+        (outside?'›':score==null?'<small>Unrated</small>':'<b style="background:'+app.scoreFinish(score)+'">'+esc(score)+'</b>');
       return row;
     }
     function artistRow([key,records]){

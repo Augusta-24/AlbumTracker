@@ -215,6 +215,9 @@ with sync_playwright() as pw:
     p.fill('#rdScoreOut','101')
     p.click('#rdSave')
     assert p.is_visible('#rdWrap.open')
+    for score in [89,90,100]:
+        p.fill('#rdScoreOut',str(score))
+        assert p.locator('#rdScoreOut').evaluate("e=>getComputedStyle(e).backgroundImage.includes('linear-gradient')")== (score>=90)
     p.fill('#rdScoreOut','97')
     assert p.input_value('#rdSlider')=='97'
     p.click('#rdPlus')

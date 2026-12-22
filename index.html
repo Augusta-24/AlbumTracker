@@ -33,6 +33,13 @@ if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)
   --muted: #7A9CC0;
   --dim: #3D5A78;
   --gold: #F5C842;
+  --gold-flare:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M8 0Q8.8 7 16 8Q8.8 9 8 16Q7.2 9 0 8Q7.2 7 8 0'/%3E%3C/svg%3E");
+  --gold-foil:
+    var(--gold-flare) right 1px top 0 / 9px 9px no-repeat,
+    var(--gold-flare) left 1px bottom 1px / 6px 6px no-repeat,
+    linear-gradient(112deg,transparent 39%,#fff9 48%,#fff5 51%,transparent 59%) 100% 0 / 280% 100% no-repeat,
+    linear-gradient(128deg,#f3a925,#ffe78b 29%,#ffcf42 55%,#ffbb29 78%,#ffea99) #f5c842;
+
   --red: #E07070;
   --purple: #a78bfa;
   --green: #6ee7b7;
@@ -322,6 +329,24 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
   display:flex;align-items:center;justify-content:center;border-radius:50%;
   border:1px solid var(--border-mid);background:rgba(20,31,46,0.94);color:var(--pale);
   font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,0.35);
+}
+#qvScore.gold-score::after{content:"";position:absolute;top:-4px;right:0;width:15px;height:15px;background:var(--gold-flare) center/contain no-repeat;filter:drop-shadow(0 0 3px #ffd971);pointer-events:none}
+[style*="--gold-foil"]:not([aria-invalid=true]){
+  box-shadow:inset 0 1px 0 #fff7cdac,0 1px 4px #0004,0 0 10px #ffba2638;
+}
+#qvScore.gold-score{
+  position:relative;
+  background:var(--gold-foil);color:#261701!important;border-color:#ffe394;
+  box-shadow:0 0 18px #ffbc3654;
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes scoreShine{
+    0%{background-position:right 1px top 0,left 1px bottom 1px,100% 0,0 0}
+    24%,100%{background-position:right 1px top 0,left 1px bottom 1px,0% 0,0 0}
+  }
+  #qvWrap.open .gold-score,#rdWrap.open #rdScoreOut[style*="--gold-foil"]:not([aria-invalid=true]),
+  .daily-score[style*="--gold-foil"],.pickScore[style*="--gold-foil"]{animation:scoreShine 6s ease-in-out infinite}
+  :is(button,.cover):hover [style*="--gold-foil"]{animation:scoreShine 3s ease-out}
 }
 /* Album sleeve */
 #qvSheet{isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding:0;}
@@ -672,7 +697,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=6">
 <link rel="stylesheet" href="assets/history.css?v=3">
-<script defer src="assets/music.js?v=12"></script>
+<script defer src="assets/music.js?v=13"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
@@ -1287,6 +1312,9 @@ function scoreColor(sc) {
   return '#E07070';
 }
 window.scoreColor = scoreColor;
+function scoreFinish(score){
+  return score>=90?'var(--gold-foil)':scoreColor(score);
+}
 function daysAgo(d) { return (Date.now() - d.getTime()) / 864e5; }
 function fmtDate(d) {
   return d.toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'});
@@ -1645,7 +1673,7 @@ var tabs = document.querySelectorAll('.tab-btn');
 var pages = document.querySelectorAll('.page');
 function renderJourney() {
   if (!window.spinJourney || !DB.journey.length) return;
-  window.spinJourney(DB.journey,scoreColor,a=>{
+  window.spinJourney(DB.journey,scoreFinish,a=>{
     const rec=CAT_BY_KEY[recKey(a.id || '',a.ar,a.al)];
     if(rec) openQuickView(rec,{why:rec.wh || 'Journey · Day '+rec.jday,source:'journey'});
   });
@@ -2749,7 +2777,7 @@ function updateRatingControl() {
   const slider=deskEl('rdSlider');
   slider.style.setProperty('--tone',scoreColor(v));
   slider.style.setProperty('--fill',((v-1)/99*100)+'%');
-  out.style.background = scoreColor(v);
+  out.style.background = scoreFinish(v);
   document.getElementById('rdSave').textContent = 'Save ' + v;
 }
 const typedScore=deskEl('rdScoreOut');
@@ -3666,7 +3694,7 @@ function makeCover(rec, shelf, tag) {
   d.className = 'cover';
   var badge = '';
   var sc = rec.latestScore != null ? rec.latestScore : rec.jsc;
-  if (sc != null) badge = '<span class="cover-badge" style="background:' + scoreColor(sc) + '">' + sc + '</span>';
+  if (sc != null) badge = '<span class="cover-badge" style="background:' + scoreFinish(sc) + '">' + sc + '</span>';
   d.innerHTML =
     '<div class="cover-img">' + (rec.im ? '<img src="' + esc(rec.im) + '" alt="" loading="lazy">' : '') + badge + '</div>' +
     '<div class="cover-al">' + esc(rec.al) + '</div>' +
@@ -3788,7 +3816,7 @@ function renderTonight() {
     }else if(score != null){
       var badge=document.createElement('span');
       badge.className='pickScore';
-      badge.style.background=scoreColor(score);
+      badge.style.background=scoreFinish(score);
       badge.textContent=score;
       badge.setAttribute('aria-label','Score '+score);
       card.appendChild(badge);
@@ -4278,6 +4306,7 @@ function openQuickView(rec, opts) {
   var score = prevScoreOf(rec);
   badge.hidden = score == null;
   badge.textContent = score == null ? '' : score;
+  badge.classList.toggle('gold-score',score>=90);
   badge.style.color = score == null ? '' : scoreColor(score);
   badge.setAttribute('aria-label', 'Your rating ' + score + ' out of 100');
   document.getElementById('qvAl').textContent = rec.al;
@@ -4387,7 +4416,7 @@ function openReactionSheetMaybe(rec, rx, ts, prev) {
 function addHistRow(container, label, date, sc, rx) {
   var row = document.createElement('div');
   row.className = 'qv-hist-row';
-  var scHtml = sc != null ? '<span class="score-pill" style="background:' + scoreColor(sc) + ';margin-left:auto;">' + sc + '</span>' : '';
+  var scHtml = sc != null ? '<span class="score-pill" style="background:' + scoreFinish(sc) + ';margin-left:auto;">' + sc + '</span>' : '';
   var rxHtml = (!scHtml && rx && RX[rx]) ? '<span class="rx-tag" style="margin-left:auto;background:' + RX[rx].color + '22;color:' + RX[rx].color + ';border:1px solid ' + RX[rx].color + '55;">' + RX[rx].label + '</span>' : '';
   row.innerHTML = '<strong style="color:var(--text);flex-shrink:0;">' + esc(label) + '</strong><span>' + esc(date) + '</span>' + scHtml + rxHtml;
   container.appendChild(row);
@@ -4748,9 +4777,9 @@ function diaryEntryHtml(x) {
   var sc = e.sc != null ? e.sc : (e.type === 'journey' ? rec.jsc : null);
   if (sc != null) {
     if (e.type !== 'journey' && e.prevSc != null && e.prevSc !== sc) {
-      scores += '<span class="score-pill" style="background:' + scoreColor(e.prevSc) + ';opacity:0.75;">' + e.prevSc + '</span><span style="color:#bdcde0;font-size:12px;">&#8594;</span>';
+      scores += '<span class="score-pill" style="background:' + scoreFinish(e.prevSc) + ';opacity:0.75;">' + e.prevSc + '</span><span style="color:#bdcde0;font-size:12px;">&#8594;</span>';
     }
-    scores += '<span class="score-pill" style="background:' + scoreColor(sc) + ';">' + sc + (sc >= 90 ? ' &#9733;' : '') + '</span>';
+    scores += '<span class="score-pill" style="background:' + scoreFinish(sc) + ';">' + sc + (sc >= 90 ? ' &#9733;' : '') + '</span>';
   }
   const tracks = favoriteTitles(e.fav);
   const fav = tracks.length ? '<span class="diary-fav">&#9835; '+esc(tracks.join(' · '))+'</span>' : '';
@@ -4781,7 +4810,7 @@ function makeQCard(a, badgeScore) {
   var card = document.createElement('div');
   card.className = 'q-card';
   var scoreHtml = badgeScore != null
-    ? '<span class="q-score-badge" style="background:' + scoreColor(badgeScore) + ';">' + badgeScore + '</span>' : '';
+    ? '<span class="q-score-badge" style="background:' + scoreFinish(badgeScore) + ';">' + badgeScore + '</span>' : '';
   card.innerHTML =
     '<img class="q-card-img" src="' + esc(a.im || '') + '" alt="" loading="lazy" onerror="this.style.opacity=0">' +
     '<div class="q-card-info">' +
@@ -5168,7 +5197,7 @@ function renderHistory() {
       var idx = cursor;
       var a = sorted[idx];
       const score = a.rs ?? a.sc;
-      const badge = score == null ? '' : '<span class="score-pill" style="background:'+scoreColor(score)+'">'+Number(score)+(score>=90?' ★':'')+'</span>';
+      const badge = score == null ? '' : '<span class="score-pill" style="background:'+scoreFinish(score)+'">'+Number(score)+(score>=90?' ★':'')+'</span>';
       const previous = a.rs != null && a.sc != null && a.rs !== a.sc
         ? '<span class="libPrior">'+Number(a.sc)+' → </span>' : '';
       const image = a.im ? '<img loading="lazy" alt="" src="'+esc(a.im)+'">' : '';
@@ -5678,7 +5707,7 @@ function railSpotlight(){
   badge.hidden=dailyScore==null;
   if(!badge.hidden){
     badge.textContent=dailyScore;
-    badge.style.background=scoreColor(dailyScore);
+    badge.style.background=scoreFinish(dailyScore);
   }
   tile.querySelector('b').textContent=dailyPick?.al || 'View schedule';
   tile.querySelector('small').textContent=dailyPick?.ar || '';
@@ -5764,7 +5793,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(spCfg().cid)spBeginAuth(spCfg().cid,true,true);
       else openSpSetup(true);
     }),
-    topArtists:()=>TRY_TOP_ARTISTS || [],editionBase,spotifyAlbumRec,scoreColor,details:openQuickView,
+    topArtists:()=>TRY_TOP_ARTISTS || [],editionBase,spotifyAlbumRec,scoreColor,scoreFinish,details:openQuickView,
     libraryRecords,catalog:()=>CAT,trackHeart,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
     matches:graph=>rankSessionArtists(graph,[]),
     graph:()=>sessionGraph || fetch('similarity.json').then(r=>r.json()),
@@ -5777,7 +5806,7 @@ document.addEventListener('DOMContentLoaded', function() {
     view:r=>openQuickView(r,{source:'songs'}),isSaved,toggleSaved
   });
   if(window.createSchedule) schedule=window.createSchedule({
-    el:deskEl,esc,lsGet,lsSet,editionBase,excludedRelease,scoreColor,score:prevScoreOf,
+    el:deskEl,esc,lsGet,lsSet,editionBase,excludedRelease,scoreColor:scoreFinish,score:prevScoreOf,
     ready:()=>queueReady && !pendingQueue.size,
     catalog:()=>CAT,queue:()=>queueAlbums().map(x=>x.rec),
     dismissed:()=>new Set(Object.keys(lsGet('rec_dismissed',{}) || {})),dismissKey:recommendationDismissKey,
