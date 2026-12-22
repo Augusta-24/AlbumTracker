@@ -1,12 +1,19 @@
 'use strict';
-// Keep unfinished picks in order across missed days. Only a listen consumes a pick.
-function dailyOrder(queue, library, saved, options, completed) {
+// A saved order is a calendar, not a ranking. Only a deliberate plan edit
+// admits new queue entries ahead of existing picks. Rollover fills the tail.
+function dailyOrder(queue, library, saved, options, {remix=false, refill=false}={}) {
   const pool = new Map([...queue,...library].map(r=>[r.key,r]));
   const keys = queue.map(r=>r.key);
-  const old = new Set(saved.queue || []);
-  const added = saved.queue ? keys.filter(k=>!old.has(k)) : [];
-  const order = (saved.order || []).filter(k=>pool.has(k) && !added.includes(k));
-  order.splice(completed ? 0 : 1,0,...added);
+  const order = [...(saved.order || [])];
+  if(order.length && !remix && !refill)return {order,queue:saved.queue || []};
+  if(remix){
+    const old = new Set(saved.queue || []);
+    const added = saved.queue ? keys.filter(k=>!old.has(k) && !order.includes(k)) : [];
+    // Keep the selected first slot even when it was already rated or removed.
+    const keep=order.filter((k,i)=>!i || pool.has(k));
+    order.splice(0,order.length,...keep);
+    order.splice(1,0,...added);
+  }
   const pattern = options.mix==='balanced'?'QU':'QQQUQUQ';
   const used = new Set(order);
   const q = queue.filter(r=>!used.has(r.key));
@@ -14,7 +21,7 @@ function dailyOrder(queue, library, saved, options, completed) {
   while(order.length<30 && (q.length || u.length)){
     const prefer = pattern[(order.length+(saved.offset||0))%pattern.length]==='Q';
     const list = (prefer && q.length) || !u.length ? q : u;
-    const recent = order.slice(-6).map(k=>pool.get(k).ar);
+    const recent = order.slice(-6).map(k=>pool.get(k)?.ar);
     const at = options.variety ? list.findIndex(r=>!recent.includes(r.ar)) : 0;
     order.push(list.splice(Math.max(0,at),1)[0].key);
   }
@@ -38,7 +45,7 @@ function createSchedule(a){
   document.body.append(dialog);
   dialog.onclick=e=>{if(e.target===dialog)dialog.close()};
   let revision=null,busy=false,dirty=false,lastRead=0,status='On this device';
-  let changed=false,inputs='',pending=a.lsGet('pendingPlan',null);
+  let changed=false,pending=a.lsGet('pendingPlan',null);
   function report(text){
     status=text;
     if(el('planStatus'))el('planStatus').textContent=text;
@@ -48,7 +55,7 @@ function createSchedule(a){
       editable=a.owner();
       state=editable?a.lsGet('dailyPlan',{}):{};
       opts=state.options ||= {mix:'priority',variety:true,exclude:true,max:0};
-      inputs='';changed=false;
+      changed=false;
     }
   }
   function sync(force=false){
@@ -89,7 +96,6 @@ function createSchedule(a){
         state=result.plan;
         opts=state.options;
         dirty=false;
-        inputs='';
         if(dialog.open)dialog.close();
       }
       if(!dirty){
@@ -157,14 +163,15 @@ function createSchedule(a){
               if(state.missed?.day===miss.day)delete state.missed;
               if(state.pin?.key===r.key)delete state.pin;
               state.heard=[...new Set([...state.heard,identity(r)])];
-              changed=true;draw();
+              state.order=state.order.filter(k=>k!==miss.r.key);
+              changed=true;draw(false,true);
             });
             return;
           }
           delete state.missed;
           a.toast('Schedule shifted forward');
         }
-        changed=true;activeMonth='';draw();
+        changed=true;activeMonth='';draw(true);
       };
     }
     el('planPause').hidden=paused;
@@ -184,11 +191,11 @@ function createSchedule(a){
       if(state.pin && rows[0]?.tag!=='Listened')state.pin.day=state.resume;
       else delete state.pin;
       delete state.missed;
-      changed=true;activeMonth='';dialog.close();draw();
+      changed=true;activeMonth='';dialog.close();draw(true);
     };
     dialog.showModal();
   };
-  function draw(){
+  function draw(remix=false,refill=false){
     if(!a.ready())return;
     checkMode();
     const now=new Date(), day=now.toDateString();
@@ -198,21 +205,30 @@ function createSchedule(a){
     const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
     const since=state.midnight || midnight;
     const prior=new Set();
+    const rollover=state.day!==day;
+    const previous=state.missed?.r || state.assigned || (!state.completedKey && state.snapshot?.[0]);
     const dueDay=state.missed?.day || state.resume || state.day;
     let loggedOnDueDay=false;
     for(const r of catalog)for(const e of r.events||[]){
       if(e.type!=='listen')continue;
-      if(e.date.toDateString()===dueDay)loggedOnDueDay=true;
+      if(previous && identity(r)===identity(previous) && e.date.toDateString()===dueDay)loggedOnDueDay=true;
       if(today(e.date))logged.push({r,date:e.date});
       else if(e.date>=since && e.date<midnight)prior.add(identity(r));
     }
     const heard=logged.sort((x,y)=>x.date-y.date).map(x=>x.r).concat(a.detected(today));
     const resume=state.resume && new Date(state.resume);
     const paused=resume && resume>plusDays(now,0);
+    if(rollover && previous && since<midnight && a.detected(d=>d>=since && d<midnight).some(r=>identity(r)===identity(previous))){
+      loggedOnDueDay=true;
+    }
+    if(previous && loggedOnDueDay && (rollover || state.missed)){
+      state.order=state.order.filter(k=>k!==previous.key);
+      refill=true;
+    }
     if(!paused && state.day!==day && state.missed && state.pin)state.pin.day=day;
     if(state.day!==day && !paused && !state.missed){
       // Keep one unresolved assignment across missed days. Skip days covered by a snooze.
-      const prev=state.assigned || (!state.completedKey && state.snapshot?.[0]);
+      const prev=previous;
       const due=state.resume || state.day;
       if(prev && due && !loggedOnDueDay && new Date(due)<midnight){
         state.missed={r:prev,day:due};
@@ -227,9 +243,6 @@ function createSchedule(a){
         changed=true;
       }
     }
-    const signature=JSON.stringify([day,queue.map(r=>r.key).sort(),heard.map(identity)]);
-    if(inputs && signature!==inputs && revision!==null)changed=true;
-    inputs=signature;
     if(state.day!==day && revision!==null)changed=true;
     // Keep Spotify completions visible even on devices without Spotify.
     if(state.day!==day){state.completed=[];delete state.completedKey;}
@@ -246,14 +259,22 @@ function createSchedule(a){
     const request=/^#today=([a-zA-Z0-9]{22})$/.exec(location.hash);
     if(a.owner() && request && catalog.some(r=>r.id===request[1])){
       changed=true;
+      remix=true;
       state.pin={day,id:request[1]};
       history.replaceState(history.state,'',location.pathname+location.search);
     }
     if(!paused && state.pin?.day!==day)delete state.pin;
     const pin=state.pin && catalog.concat(queue).find(r=>state.pin.key ? r.key===state.pin.key : r.id===state.pin.id);
-    const done=pin ? heard.find(r=>identity(r)===identity(pin)) :
-      heard.find(r=>r.key===state.completedKey) || heard[0];
-    state.completedKey=done?.key;
+    // Completion belongs only to the assigned album. A saved completion
+    // stays visible for the rest of its day, including on another device.
+    const assigned=pin || (!rollover && !remix ? state.assigned : null);
+    const done=!paused && (assigned ? heard.find(r=>identity(r)===identity(assigned)) :
+      heard.find(r=>r.key===state.completedKey));
+    if(done){
+      state.order=state.order.filter(k=>k!==assigned?.key && k!==done.key);
+      if(state.completedKey!==done.key && revision!==null)changed=true;
+      state.completedKey=done.key;
+    }else delete state.completedKey;
     if(state.day!==day){
       state.day=day;activeMonth='';
       if(since<midnight)for(const r of a.detected(d=>d>=since && d<midnight))prior.add(identity(r));
@@ -287,17 +308,15 @@ function createSchedule(a){
     }
     state.heard=[...seen].slice(-500);
     const known=new Map([...catalog,...queue].map(r=>[r.key,r]));
-    if(revision!==null && !changed && state.snapshot){
-      const shared=state.snapshot.map(r=>known.get(r.key)||{...r,srcs:[],events:[],gn:[]});
-      const byKey=new Map(shared.map(r=>[r.key,r]));
-      rows=state.order.map(k=>byKey.get(k)).filter(Boolean);
-    }else{
-      const plan=dailyOrder(q,lib,state,opts,done);
-      state.order=plan.order;
-      state.queue=queue.map(r=>r.key);
-      rows=state.order.map(k=>known.get(k));
-      state.snapshot=rows.map(({key,id,ar,al,im,yr,tc,rt})=>({key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc,rt}));
+    for(const r of state.snapshot||[]){
+      if(!known.has(r.key))known.set(r.key,{...r,srcs:[],events:[],gn:[]});
     }
+    const plan=dailyOrder(q,lib,state,opts,{remix,refill:refill || rollover});
+    if(revision!==null && !state.order?.length && plan.order.length)changed=true;
+    state.order=plan.order;
+    if(remix || !state.queue || !state.snapshot?.length)state.queue=queue.map(r=>r.key);
+    rows=state.order.map(k=>known.get(k)).filter(Boolean);
+    state.snapshot=rows.map(brief);
     if(pin)rows=[pin,...rows.filter(r=>identity(r)!==identity(pin))];
     else if(done && !paused)rows.unshift(done);
     state.assigned=rows.length && (paused || !done) ? brief(rows[0]) : null;
@@ -355,13 +374,13 @@ function createSchedule(a){
       const previous=rows[0].r.key;
       if(state.order.includes(previous))state.order.push(state.order.splice(state.order.indexOf(previous),1)[0]);
       state.pin={day:state.day,key:rows[i].r.key};
-      activeMonth='';draw();return;
+      activeMonth='';draw(true);return;
     }
     const k=rows[i].r.key;
     state.order.splice(state.order.indexOf(k),1);
     state.order.unshift(k);
     activeMonth='';
-    draw();
+    draw(true);
   }
   function actions(e){
     const b=e.target.closest('button');
@@ -375,7 +394,7 @@ function createSchedule(a){
       changed=true;
       if(state.pin){swap(1);return;}
       state.order.push(state.order.shift());
-      activeMonth='';draw();
+      activeMonth='';draw(true);
     }
     if('more' in d){
       const r=rows[d.more].r;
@@ -406,7 +425,7 @@ function createSchedule(a){
     f.onsubmit=e=>{
       e.preventDefault();
       Object.assign(opts,{mix:f.elements.mix.value,max:+f.elements.max.value,variety:f.elements.variety.checked,exclude:f.elements.exclude.checked});
-      changed=true;state.order=[];state.offset=0;activeMonth='';dialog.close();draw();
+      changed=true;state.order=[];state.offset=0;activeMonth='';dialog.close();draw(true);
     };
     dialog.showModal();
   };

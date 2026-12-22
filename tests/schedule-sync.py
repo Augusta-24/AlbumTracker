@@ -118,7 +118,9 @@ with sync_playwright() as pw:
  assert not errors
  print('Daily score and adding a rating passed')
  db.update(revision=0,plan=None)
- r=d['past'][0]
+ initial=device()
+ r=next(x for x in d['past'] if x['id']==db['plan']['assigned']['id'])
+ initial.close()
  d['listens']=[dict(id=r['id'],ar=r['ar'],al=r['al'],ts='2027-02-01T13:00:00Z',nt='Keep this',ft='Track one',rv=1)]
  p=device()
  tile=p.locator('#tonightGrid .tonight-card').first
@@ -132,3 +134,61 @@ with sync_playwright() as pw:
  assert logged[-1]['note']=='Keep this' and logged[-1]['favTrack']=='Track one'
  assert not errors
  print('Existing listen updated in place')
+
+ # A rating and a queue change on another device must not reseat the calendar.
+ db.update(revision=0,plan=None)
+ d['listens']=[]
+ d['discover']=d['journey'][:4]
+ first=device()
+ original=names(first)
+ first.close()
+ other_album=d['journey'][12]
+ d['listens']=[dict(id=other_album['id'],ar=other_album['ar'],al=other_album['al'],ts='2027-02-01T13:00:00Z',sc=96)]
+ fresh=d['journey'][8]
+ d['discover'].insert(0,fresh)
+ second=device()
+ assert names(second)==original,(names(second),original)
+ assert db['plan'].get('completedKey') is None
+ second.click('[data-swap]')
+ second.wait_for_timeout(450)
+ assert names(second)[0]==original[1] and fresh['al'] in names(second)
+ assert not errors
+ print('Off-plan rating and new queue entry held until swap')
+
+ # Reproduce from album details without reloading the page.
+ db.update(revision=0,plan=None)
+ d['listens']=[]
+ d['discover']=d['past'][:4]
+ page=device()
+ original=names(page)
+ def open_album(album):
+  page.click('[data-page=library]')
+  page.fill('#searchInput',album['al'])
+  page.locator('.libItem').filter(has_text=album['ar']).first.click()
+  page.wait_for_selector('#qvAl')
+  assert page.inner_text('#qvAl')==album['al']
+ open_album(other_album)
+ page.click('#qvLog button')
+ page.click('#rdSave')
+ page.wait_for_timeout(600)
+ page.click('[data-page=diary]')
+ assert names(page)==original
+ open_album(fresh)
+ page.click('#qvSave')
+ page.wait_for_function("document.getElementById('qvSave').classList.contains('saved')")
+ page.click('#qvSheet .sheet-close')
+ page.click('[data-page=diary]')
+ page.wait_for_timeout(450)
+ assert names(page)==original
+ page.click('[data-rate-today]')
+ page.click('#rdSave')
+ page.wait_for_selector('.daily-score')
+ assert names(page)==original
+ page.clock.set_fixed_time('2027-02-02T15:00:00Z')
+ page.click('[data-page=listen]')
+ page.click('[data-page=diary]')
+ page.wait_for_timeout(450)
+ assert names(page)[:len(original)-1]==original[1:],names(page)
+ assert not page.is_visible('#planNotice [data-rate]')
+ assert not errors
+ print('Album details, completion and next-day dates passed')
