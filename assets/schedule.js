@@ -102,7 +102,20 @@ function createSchedule(a){
         pending=null;
         a.lsSet('pendingPlan',null);
       }
-      if(!writing && !result.plan){dirty=true;changed=true;}
+      if(!writing && !result.plan){state.checkedDec22=true;dirty=true;changed=true;}
+      // One-time owner correction for the off-plan rating on Dec 22.
+      // Consume on first read so a later legitimate completion stays put.
+      const now=new Date();
+      if(!writing && !dirty && result.plan && !state.checkedDec22 &&
+          now.getFullYear()===2026 && now.getMonth()===11 && now.getDate()===22){
+        state.checkedDec22=true;
+        changed=true;
+        if(state.day===now.toDateString() && state.completedKey && !state.assigned &&
+            !state.pin && !state.resume && !state.missed && state.order?.length &&
+            state.snapshot?.[0]?.key===state.order[0]){
+          promoteTomorrow();
+        }
+      }
       if(!writing || result.conflict)draw();
       if(dirty)sync();
       else if(!busy)report('Synced across devices');
@@ -368,6 +381,15 @@ function createSchedule(a){
       '<div class="daily-actions"><button data-play><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1L15 8 3 15Z"/></svg> Listen</button>'+
       (!a.owner() || tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
   }
+  function promoteTomorrow(){
+    // A completed pick is displayed ahead of the saved order. Keep its
+    // listen and score, and let the next assignment take the first slot.
+    delete state.completedKey;
+    delete state.pin;
+    state.assigned=state.snapshot[0];
+    activeMonth='';
+    changed=true;
+  }
   function swap(i){
     changed=true;
     if(state.pin){
@@ -398,11 +420,14 @@ function createSchedule(a){
     }
     if('more' in d){
       const r=rows[d.more].r;
-      dialog.innerHTML='<div>'+title(r)+'<button>Listen now</button><button>Move to '+(state.resume?'first day back':rows[0].tag==='Listened'?'tomorrow':'today')+'</button><button>Album details</button><button>Cancel</button></div>';
+      const promote=d.more==='1' && rows[0].tag==='Listened' && !state.resume &&
+        !state.missed && state.snapshot?.[0]?.key===r.key;
+      dialog.innerHTML='<div>'+title(r)+'<button>Listen now</button><button>Move to '+(state.resume?'first day back':!promote && rows[0].tag==='Listened'?'tomorrow':'today')+'</button><button>Album details</button><button>Cancel</button></div>';
       dialog.querySelectorAll('button').forEach((btn,i)=>btn.onclick=()=>{
         dialog.close();
         if(i===0)a.listen(r);
-        if(i===1){const at=rows.findIndex(x=>x.r.key===r.key);if(at>0)swap(at);}
+        if(i===1){const at=rows.findIndex(x=>x.r.key===r.key);if(promote && at===1 && rows[0].tag==='Listened'){promoteTomorrow();draw();}
+          else if(at>0)swap(at);}
         if(i===2)a.details(r);
       });
       dialog.showModal();

@@ -24,13 +24,13 @@ def route(r):
  r.abort()
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- def device():
+ def device(date="2027-02-01"):
   p=b.new_page()
   p.on('pageerror',lambda e:(errors.append(e),print(e)))
   p.add_init_script('localStorage.aj4_pin=JSON.stringify("test")')
   p.route('**/*',route)
   p.set_default_timeout(6000)
-  p.clock.set_fixed_time("2027-02-01T15:00:00Z")
+  p.clock.set_fixed_time(date+"T15:00:00Z")
   p.goto('http://localhost/')
   p.click('[data-page=diary]')
   p.wait_for_selector('#planDaily b')
@@ -167,6 +167,7 @@ with sync_playwright() as pw:
   page.locator('.libItem').filter(has_text=album['ar']).first.click()
   page.wait_for_selector('#qvAl')
   assert page.inner_text('#qvAl')==album['al']
+  assert not page.locator("#qvSheet .sheet-grab").count()
  open_album(other_album)
  page.click('#qvLog button')
  page.click('#rdSave')
@@ -192,3 +193,30 @@ with sync_playwright() as pw:
  assert not page.is_visible('#planNotice [data-rate]')
  assert not errors
  print('Album details, completion and next-day dates passed')
+
+ # A completed pick sits ahead of the order. Restore the next pick once.
+ db.update(revision=0,plan=None)
+ d['listens']=[]
+ d['discover']=d['past'][:4]
+ dec='2026-12-22'
+ first=device(dec)
+ original=names(first)
+ first.click('[data-rate-today]')
+ first.click('#rdSave')
+ first.wait_for_selector('.daily-score')
+ first.wait_for_timeout(500)
+ db['plan'].pop('checkedDec22',None)  # Simulate the pre-fix shared plan.
+ second=device(dec)
+ assert names(second)[:len(original)-1]==original[1:],(original,names(second))
+ second.click('[data-rate-today]')
+ second.click('#rdSave')
+ second.wait_for_selector('.daily-score')
+ second.wait_for_timeout(500)
+ third=device(dec)
+ assert names(third)[:len(original)-1]==original[1:]
+ third.click('[data-more="1"]')
+ third.get_by_role('button',name='Move to today').click()
+ third.wait_for_timeout(500)
+ assert names(device(dec))[:len(original)-2]==original[2:]
+ assert not errors
+ print('One-time restoration and explicit promotion passed')
