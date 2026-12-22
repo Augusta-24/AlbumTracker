@@ -1,7 +1,6 @@
 #planTabs:not([hidden]){background:none;padding:0;margin:0 0 12px;gap:6px}
 #planTabs button{flex:none;padding:10px 14px;border-radius:0;border-bottom:2px solid transparent}
 #planTabs [aria-pressed=true]{background:none;border-color:#58ddda;text-shadow:0 0 14px #45eee987}
-#diarySub{font-size:13px;color:#b2c6de;margin:0 0 14px}
 .historyActions{display:flex;gap:8px;flex-wrap:wrap}
 #diaryReview:not([hidden]){display:contents}
 #diaryHistory details{margin:0;border:0;background:#19263b88;border-radius:14px;flex:1 1 125px;min-width:0}

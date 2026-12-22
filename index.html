@@ -635,7 +635,7 @@ button{touch-action:manipulation;}
 <script defer src="assets/schedule.js?v=12"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=2">
-<link rel="stylesheet" href="assets/history.css?v=2">
+<link rel="stylesheet" href="assets/history.css?v=3">
 <script defer src="assets/music.js?v=6"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
@@ -741,7 +741,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div id="planRows"></div>
   </div>
   <div id="diaryHistory">
-    <div class="page-sub" id="diarySub">Every listen, remembered</div>
   <div class="historyActions">
   <section id="diaryReview" hidden>
     <details class="home-fold" id="diaryReady" open><summary></summary><div></div></details>
@@ -4573,11 +4572,6 @@ function renderDiary() {
   var entries = buildDiaryEntries();
   if (!diaryShown) diaryShown = DIARY_PAGE;
   var slice = entries.slice(0, diaryShown);
-
-  var newCount = DB.listens.length + DB.revisit.length;
-  document.getElementById('diarySub').textContent =
-    entries.length + (entries.length === 1 ? ' listen' : ' listens') +
-    (diaryFilter === 'all' && newCount ? ' · ' + newCount + ' since the Journey' : '');
 
   if (!entries.length) {
     list.innerHTML = '<p class="page-sub">No listens match this filter yet.</p>';
