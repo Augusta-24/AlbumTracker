@@ -671,7 +671,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=14">
+<link rel="stylesheet" href="assets/dashboard.css?v=15">
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
@@ -1468,7 +1468,26 @@ button{touch-action:manipulation;}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l4-8 4 6 3-4 4 6"/><path d="M3 20h18"/></svg>
     Journey
   </button>
-  <div id="stats" class="desk"><span class="kicker">Collection</span><section id="figures"></section>
+  <div id="stats" class="desk">
+    <div id="railSlides" role="region" aria-label="Album and collection" tabindex="0">
+      <button id="railAlbum" aria-label="Open Schedule">
+        <span class="railCaption">Today’s album</span>
+        <span class="railCover"><img alt="" draggable="false" hidden><strong hidden></strong></span>
+        <b>View schedule</b><small></small>
+      </button>
+      <section id="figures" aria-label="Your collection">
+        <b>Your collection</b>
+        <div class="railSummary">
+          <div id="railRing"><strong></strong><small>rated</small></div>
+          <div class="railTotal"><strong></strong>Albums</div>
+        </div>
+        <div class="railMetric">Rated<strong></strong></div>
+        <div class="railMetric">Unrated<strong></strong></div>
+        <div class="railMetric">Avg. score<strong></strong></div>
+      </section>
+    </div>
+    <div id="railDots"><button aria-label="Today’s album" aria-pressed="true"></button><button aria-label="Your collection" aria-pressed="false"></button></div>
+    <div id="railFooter"><span id="railStatus"></span></div>
   </div>
 </nav>
 
@@ -3024,6 +3043,7 @@ document.getElementById('rdSave').addEventListener('click', function() {
 // SETUP CARDS + SETTINGS
 // ════════════════════════════════════════════════════════════
 window.renderSpotifySetup = function() {
+  railStatus();
   var area = document.getElementById('spotifySetupArea');
   if (!area) return;
   area.innerHTML = '';
@@ -3870,6 +3890,7 @@ function updateDailyPick(rec,score){
   if(dailyPick===rec && dailyScore===score)return;
   dailyScore=score;
   dailyPick=rec;
+  railSpotlight();
   if(dailyDeck){
     dailyDeck=rec && rec.key===dailyDeck.key ? rec : null;
     drawPanel(queueAlbums(),true);
@@ -3975,10 +3996,7 @@ function renderTonight() {
     }
     card.addEventListener('click', function() {
       if(p.daily && wide.matches){
-        dailyDeck=p.rec;
-        trackMode=true;
-        drawPanel(queueAlbums(),true);
-        deskEl('player').scrollTop=0;
+        showDailyDeck(p.rec);
         return;
       }
       openQuickView(p.rec, {why: why, source: p.shelf.id});
@@ -6069,7 +6087,10 @@ function drawQueue(items){
   });
   var rated=CAT.filter(function(r){return prevScoreOf(r)!=null;});
   var avg=rated.reduce(function(sum,r){return sum+Number(prevScoreOf(r));},0)/rated.length;
-  deskEl('figures').innerHTML='<div>Albums<strong>'+CAT.length+'</strong></div><div>Rated<strong>'+rated.length+'</strong></div><div>Avg. rating<strong>'+(rated.length ? avg.toFixed(1) : '—')+'</strong></div>';
+  const percent=CAT.length?Math.round(100*rated.length/CAT.length):0;
+  deskEl('railRing').style.setProperty('--progress',percent+'%');
+  const values=[percent+'%',CAT.length,rated.length,CAT.length-rated.length,rated.length?avg.toFixed(1):'—'];
+  deskEl('figures').querySelectorAll('strong').forEach((node,i)=>node.textContent=values[i]);
 }
 
 function toggleDashboardPreview(){
@@ -6088,7 +6109,64 @@ function toggleDashboardPreview(){
   button.setAttribute('aria-expanded',show);
   button.textContent = show ? 'Close' : 'Preview';
 }
+function showDailyDeck(rec){
+  dailyDeck=rec;
+  trackMode=true;
+  drawPanel(queueAlbums(),true);
+  deskEl('player').scrollTop=0;
+}
+function railStatus(){
+  const connected=isOwner() && spConnected();
+  const status=deskEl('railStatus');
+  status.classList.toggle('connected',connected);
+  status.textContent=connected?'Spotify connected':'Spotify offline';
+  status.title=status.textContent;
+}
+function railSpotlight(){
+  const tile=deskEl('railAlbum'),img=tile.querySelector('img'),badge=tile.querySelector('strong');
+  img.hidden=!dailyPick?.im;
+  if(!img.hidden)img.src=dailyPick.im;
+  badge.hidden=dailyScore==null;
+  if(!badge.hidden){
+    badge.textContent=dailyScore;
+    badge.style.background=scoreColor(dailyScore);
+  }
+  tile.querySelector('b').textContent=dailyPick?.al || 'View schedule';
+  tile.querySelector('small').textContent=dailyPick?.ar || '';
+  tile.title=dailyPick ? dailyPick.al+' · '+dailyPick.ar : 'View schedule';
+  tile.setAttribute('aria-label',tile.title);
+}
+function initRail(){
+  const slides=deskEl('railSlides'),dots=[...deskEl('railDots').children];
+  let selected=lsGet('railPanel',0)===1?1:0;
+  function mark(i){
+    if(i!==selected)lsSet('railPanel',i);
+    selected=i;
+    dots.forEach((dot,n)=>dot.setAttribute('aria-pressed',String(n===i)));
+  }
+  function go(i){
+    slides.scrollTo({left:i*slides.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+  }
+  dots.forEach((dot,i)=>dot.onclick=()=>go(i));
+  slides.onkeydown=e=>{
+    if(['ArrowLeft','ArrowRight'].includes(e.key)){
+      e.preventDefault();go(Number(e.key==='ArrowRight'));
+    }
+  };
+  slides.onscroll=()=>{if(slides.clientWidth)mark(Number(slides.scrollLeft>=slides.clientWidth/2));};
+  new ResizeObserver(()=>{if(slides.clientWidth)slides.scrollLeft=selected*slides.clientWidth;}).observe(slides);
+  mark(selected);
+  deskEl('railAlbum').onclick=()=>dailyPick?showDailyDeck(dailyPick):showPage('diary');
+  function positionSettings(){
+    const target=wide.matches?deskEl('railFooter'):document.querySelector('.lp-top');
+    target.appendChild(deskEl('settingsBtn'));
+  }
+  positionSettings();
+  wide.addEventListener('change',positionSettings);
+  railStatus();
+}
 function initDesk(){
+  initRail();
   deskEl('closeDaily').onclick=function(){
     dailyDeck=null;
     trackMode=!!liveTrack;
