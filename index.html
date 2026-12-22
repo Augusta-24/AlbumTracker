@@ -317,7 +317,6 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
   box-shadow:0 -12px 48px rgba(0,0,0,0.6);
 }
 .sheet-wrap.open .sheet{transform:none;}
-.sheet-grab{width:38px;height:4px;border-radius:2px;background:var(--dim);margin:4px auto 14px;}
 .sheet-close{
   position:sticky;top:4px;z-index:4;margin:0 0 -38px auto;width:38px;height:38px;
   display:flex;align-items:center;justify-content:center;border-radius:50%;
@@ -405,9 +404,17 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .rd-sub{font-size:11px;color:var(--muted);margin-top:2px;}
 .rd-block{margin:15px 0;}
 .rd-label{font-size:10px;font-weight:700;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:8px;}
-.score-slider-row{display:flex;align-items:center;gap:13px;}
-.score-slider-row input[type=range]{flex:1;accent-color:var(--sky);height:28px;}
-.score-out{font-size:22px;font-weight:800;min-width:44px;text-align:center;border-radius:9px;padding:3px 0;color:#000;background:var(--dim);}
+.score-slider-row{display:flex;align-items:center;gap:10px}
+#rdSlider{appearance:none;-webkit-appearance:none;flex:1;min-width:0;height:44px;margin:0;cursor:pointer;background:linear-gradient(to right,var(--tone) var(--fill),#ffffff26 var(--fill)) center/100% 7px no-repeat}
+#rdSlider::-webkit-slider-thumb{-webkit-appearance:none;width:25px;height:25px;border-radius:50%;background:white;border:4px solid var(--tone);box-shadow:0 2px 7px #0009}
+#rdSlider::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:white;border:4px solid var(--tone)}
+#rdScoreOut{width:64px;height:44px;border:none;flex:none;border-radius:12px;color:#070d18;font:800 22px/1 system-ui;text-align:center;padding:0}
+#rdScoreOut:focus{outline:2px solid white;outline-offset:3px}
+#rdScoreOut[aria-invalid=true]{background:#ffc0bc!important}
+#rdSave:disabled{opacity:.6}
+#qvLibrary{display:block;margin:14px auto 0;background:none;border:none;color:#ffaca8;padding:12px;font-size:13px}
+#qvLibrary[hidden]{display:none}
+#removedAlbums summary{cursor:pointer;padding:14px 0;color:var(--pale)}
 .score-step{width:44px;height:44px;border-radius:12px;border:1px solid var(--border-mid);background:var(--surface);color:var(--pale);font-size:22px;font-weight:800;cursor:pointer;flex-shrink:0;}
 .track-list{display:flex;flex-direction:column;gap:5px;max-height:200px;overflow-y:auto;}
 .track-opt{
@@ -418,11 +425,6 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .track-opt::after{content:"";margin-left:auto;flex:none;width:17px;height:17px;line-height:17px;text-align:center;border-radius:5px;border:1px solid var(--border-mid)}
 .track-opt.sel::after{content:"✓";background:var(--sky);color:#07111e;font-weight:800}
 .track-opt.sel{border-color:var(--sky);background:rgba(91,155,248,0.1);}
-.rd-note{
-  width:100%;background:var(--surface2);border:1px solid var(--border-mid);border-radius:10px;
-  color:var(--text);padding:10px 12px;font-size:16px;font-family:inherit;outline:none;resize:vertical;min-height:60px;
-}
-.rd-note:focus{border-color:var(--sky);}
 .toggle-row{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:12px;}
 .rd-save{width:100%;margin-top:6px;background:var(--blue);border:none;border-radius:12px;padding:13px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;}
 
@@ -659,12 +661,12 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=6">
 <link rel="stylesheet" href="assets/history.css?v=3">
-<script defer src="assets/music.js?v=11"></script>
+<script defer src="assets/music.js?v=12"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
-  #review,#diaryReview,#playlistLog,#rdWrap,#qvLog,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
+  #review,#diaryReview,#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
   #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionForm,#suggestionsSection,
   #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
@@ -980,6 +982,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <button type="button" id="qvDismiss" hidden>Not interested in this album</button>
       <div class="qv-embed" id="qvEmbed"></div>
       <div class="qv-history" id="qvHistory"></div>
+      <button id="qvLibrary" hidden></button>
     </div>
   </div>
 </div>
@@ -989,7 +992,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   <div class="sheet-backdrop" data-close="rd"></div>
   <div class="sheet" id="rdSheet">
     <button class="sheet-close" data-close="rd" type="button" aria-label="Close rating">&times;</button>
-    <div class="sheet-grab"></div>
     <div class="rd-head">
       <img id="rdArt" src="" alt="">
       <div>
@@ -998,15 +1000,11 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       </div>
     </div>
     <div class="rd-block">
-      <div class="rd-label">Reaction <span style="opacity:0.6;text-transform:none;letter-spacing:0;">(optional)</span></div>
-      <div class="chips" id="rdChips" style="padding:0;"></div>
-    </div>
-    <div class="rd-block">
-      <div class="rd-label">Score <span style="opacity:0.6;text-transform:none;letter-spacing:0;">(required · 1–100)</span></div>
+      <div class="rd-label">Score <span style="opacity:0.6;text-transform:none;letter-spacing:0;">1–100 · Tap the score to type</span></div>
       <div class="score-slider-row">
         <button class="score-step" id="rdMinus" type="button" aria-label="Decrease score">&minus;</button>
-        <input type="range" id="rdSlider" min="1" max="100" value="75">
-        <div class="score-out" id="rdScoreOut">&ndash;</div>
+        <input type="range" aria-label="Score slider" id="rdSlider" min="1" max="100" value="75">
+        <input id="rdScoreOut" type="text" inputmode="numeric" autocomplete="off" aria-label="Score from 1 to 100" enterkeyhint="done">
         <button class="score-step" id="rdPlus" type="button" aria-label="Increase score">+</button>
       </div>
       <div id="rdCompare" style="font-size:11px;color:var(--muted);margin-top:7px;display:none;"></div>
@@ -1014,10 +1012,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div class="rd-block" id="rdTracksBlock" style="display:none;">
       <div class="rd-label">Favorite tracks <span id="favoriteCount" aria-live="polite" style="color:var(--sky);text-transform:none;letter-spacing:0;">Select any</span></div>
       <div class="track-list" id="rdTracks"></div>
-    </div>
-    <div class="rd-block">
-      <div class="rd-label">Note <span style="opacity:0.6;text-transform:none;letter-spacing:0;">(optional)</span></div>
-      <textarea class="rd-note" id="rdNote" rows="2" placeholder="A line to remember it by..."></textarea>
     </div>
     <div class="rd-block">
       <div class="toggle-row">
@@ -1364,11 +1358,14 @@ function fetchAllData(cb) {
   var previous = null;
 
   function display(data, refresh) {
+    librarySyncReady=Array.isArray(data.hiddenLibrary);
+    sharedHidden=new Set(data.hiddenLibrary || []);
     Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
     window.ALBUMS = DB.journey;
     buildCatalog();
     if(document.getElementById('page-journey').classList.contains('active')) renderJourney();
     cb(refresh);
+    syncLibraryChanges();
     if (overlay) overlay.style.display = 'none';
   }
 
@@ -1614,6 +1611,7 @@ function withOwner(fn) {
 function updateOwnerUi() {
   document.documentElement.classList.toggle('owner-mode',isOwner());
   if(schedule && isOwner())schedule.sync();
+  syncLibraryChanges();
   refreshSuggestionSource();
   schedulePlayer(0);
   document.getElementById('ownerDot').style.display = isOwner() ? 'block' : 'none';
@@ -2654,26 +2652,7 @@ window.openReactionSheet = function(ctx) {
   document.getElementById('rdTitle').textContent = ctx.album;
   document.getElementById('rdSub').textContent = ctx.artist;
 
-  var chipsEl = document.getElementById('rdChips');
-  chipsEl.innerHTML = '';
-  var chipSet = ctx.prevScore != null ? REVISIT_CHIPS.concat(FIRST_CHIPS) : FIRST_CHIPS;
-  chipSet = chipSet.filter(function(v, i, a) { return a.indexOf(v) === i; });
-  chipSet.forEach(function(rx) {
-    var b = document.createElement('button');
-    b.className = 'chip';
-    b.setAttribute('data-rx', rx);
-    b.textContent = RX[rx].label;
-    if (rx === ctx.reaction) b.style.outline = '2px solid ' + RX[rx].color;
-    b.addEventListener('click', function() {
-      rdCtx.reaction = rx;
-      chipsEl.querySelectorAll('.chip').forEach(function(c) { c.style.outline = ''; });
-      b.style.outline = '2px solid ' + RX[rx].color;
-    });
-    chipsEl.appendChild(b);
-  });
-
   var slider = document.getElementById('rdSlider');
-  var out = document.getElementById('rdScoreOut');
   slider.value = ctx.prevScore != null ? ctx.prevScore : 75;
   updateRatingControl();
   var cmp = document.getElementById('rdCompare');
@@ -2682,7 +2661,6 @@ window.openReactionSheet = function(ctx) {
     cmp.innerHTML = 'Most recent score: <strong style="color:' + scoreColor(ctx.prevScore) + '">' + ctx.prevScore + '</strong> — this listen will be saved separately.';
   } else cmp.style.display = 'none';
 
-  document.getElementById('rdNote').value = ctx.note || '';
   document.getElementById('rdRevisit').checked = !!ctx.revisitFlag;
 
   // favorite track list — only when Spotify can supply it (or mock)
@@ -2747,10 +2725,29 @@ document.getElementById('rdSlider').addEventListener('input', function() {
 function updateRatingControl() {
   var v = parseInt(document.getElementById('rdSlider').value);
   var out = document.getElementById('rdScoreOut');
-  out.textContent = v;
+  out.value = v;
+  out.setAttribute('aria-invalid','false');
+  const slider=deskEl('rdSlider');
+  slider.style.setProperty('--tone',scoreColor(v));
+  slider.style.setProperty('--fill',((v-1)/99*100)+'%');
   out.style.background = scoreColor(v);
   document.getElementById('rdSave').textContent = 'Save ' + v;
 }
+const typedScore=deskEl('rdScoreOut');
+typedScore.onfocus=()=>typedScore.select();
+typedScore.onclick=()=>typedScore.select();
+typedScore.oninput=()=>{
+  if(!/^(?:[1-9]\d?|100)$/.test(typedScore.value)){
+    typedScore.setAttribute('aria-invalid','true');
+    deskEl('rdSave').textContent='Enter a score from 1 to 100';
+    return;
+  }
+  deskEl('rdSlider').value=typedScore.value;
+  updateRatingControl();
+};
+typedScore.onkeydown=e=>{
+  if(e.key==='Enter'){e.preventDefault();typedScore.blur();}
+};
 function stepRating(delta) {
   var slider = document.getElementById('rdSlider');
   slider.value = Math.max(1, Math.min(100, parseInt(slider.value) + delta));
@@ -2763,9 +2760,10 @@ window.closeReactionSheet = function() { document.getElementById('rdWrap').class
 
 document.getElementById('rdSave').addEventListener('click', function() {
   if (!rdCtx) return;
-  var score = parseInt(document.getElementById('rdSlider').value);
+  if(typedScore.getAttribute('aria-invalid')==='true'){typedScore.focus();return;}
+  var score = Number(typedScore.value);
   if (!isFinite(score) || score < 1 || score > 100) { toast('Choose a score from 1 to 100'); return; }
-  var note = document.getElementById('rdNote').value.trim();
+  var note = rdCtx.note || '';
   var revisit = document.getElementById('rdRevisit').checked;
   var saveBtn = document.getElementById('rdSave');
   saveBtn.disabled = true;
@@ -2792,10 +2790,9 @@ document.getElementById('rdSave').addEventListener('click', function() {
     apiPost({
       action: 'updateListen', pin: pin,
       ts: rdCtx.ts, albumId: rdCtx.albumId || '',
-      reaction: rdCtx.reaction || '',
       score: score != null ? score : '',
       favTrack: rdCtx.favTrack || '',
-      note: note, revisitFlag: revisit ? 1 : ''
+      revisitFlag: revisit ? 1 : ''
     }, function(res) {
       saveBtn.disabled = false;
       if (res.error) { toast('Could not save details: ' + res.error); return; }
@@ -2806,7 +2803,6 @@ document.getElementById('rdSave').addEventListener('click', function() {
           e.rx = rdCtx.reaction || e.rx;
           if (score != null) e.sc = score;
           e.fav = rdCtx.favTrack || '';
-          e.note = note;
           e.revisitFlag = revisit;
         }
       });
@@ -2927,6 +2923,8 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   if(isOwner() && spConnected())rows+='<div class="set-row"><div>Playlist Discoveries<div id="discoveryStatus" class="sub" role="status"></div></div><button class="btn-ghost" id="syncDiscoveriesBtn">Sync</button></div>';
   if(isOwner() && !MOCK_SPOTIFY)rows+='<div class="set-row"><div>Hourly history<div class="sub" id="historyState">Checking…</div></div><button disabled class="btn-ghost" id="historyConnect">Enable</button></div>';
   body.innerHTML = '<div class="queue-sync-row"><button id="settingsQueueSync">Sync queue</button><span role="status"></span></div>'+rows;
+  body.insertAdjacentHTML('beforeend','<details id="removedAlbums" hidden></details>');
+  renderRemovedAlbums();
   setupHistory();
   queueSyncLabel();
   deskEl('settingsQueueSync').onclick=function(){
@@ -4290,6 +4288,14 @@ function openQuickView(rec, opts) {
     hist.appendChild(tr);
   }
 
+  const member=CAT_BY_KEY[rec.key] || CAT_BY_ID[rec.id];
+  const manage=deskEl('qvLibrary');
+  manage.hidden=!isOwner() || !member;
+  if(!manage.hidden){
+    const hidden=libraryHidden(member);
+    manage.textContent=hidden?'Restore to Library':'Remove from Library';
+    manage.onclick=()=>setLibraryHidden(member,!hidden);
+  }
   // save state
   document.getElementById('qvSave').disabled = pendingQueue.has(rec.key);
   document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(rec) || pendingQueue.has(rec.key);
@@ -5024,15 +5030,69 @@ document.querySelectorAll('#libChips button').forEach(button => {
   };
 });
 
+let sharedHidden=new Set(), librarySyncReady=false, savingLibrary=false;
+const libraryChanges=new Map(lsGet('libraryChanges',[]));
+function libraryHidden(r){
+  return isOwner() && libraryChanges.has(r.key)?libraryChanges.get(r.key):sharedHidden.has(r.key);
+}
+function libraryRecords(){return CAT.filter(r=>!libraryHidden(r));}
+function syncLibraryChanges(){
+  if(!isOwner() || savingLibrary || !librarySyncReady || !libraryChanges.size)return;
+  const changes=Array.from(libraryChanges);
+  savingLibrary=true;
+  apiPost({action:'setLibraryVisibility',pin:OWNER.pin,changes},result=>{
+    savingLibrary=false;
+    if(!Array.isArray(result?.hiddenLibrary)){
+      toast('Saved on this device. Library sync will retry on reload.');
+      return;
+    }
+    sharedHidden=new Set(result.hiddenLibrary);
+    for(const [key,value] of changes)if(libraryChanges.get(key)===value)libraryChanges.delete(key);
+    lsSet('libraryChanges',Array.from(libraryChanges));
+    refreshLibraryViews();
+    syncLibraryChanges();
+  });
+}
+function refreshLibraryViews(){
+  if(deskEl('page-library').classList.contains('active'))renderLibrary();
+  if(wide.matches)drawQueue(queueAlbums());
+  renderRemovedAlbums();
+}
+function setLibraryHidden(rec,hide){
+  if(!isOwner())return;
+  if(hide && !confirm('Remove “'+rec.al+'” by '+rec.ar+' from Library? Your ratings and history will stay intact. You can restore it in Settings.'))return;
+  libraryChanges.set(rec.key,hide);
+  lsSet('libraryChanges',Array.from(libraryChanges));
+  closeQuickView();
+  refreshLibraryViews();
+  toast((hide?'Removed from Library':'Restored to Library')+(librarySyncReady?'':' · This device only'));
+  syncLibraryChanges();
+}
+function renderRemovedAlbums(){
+  const panel=deskEl('removedAlbums');
+  if(!panel || !isOwner())return;
+  const removed=CAT.filter(libraryHidden);
+  panel.hidden=!removed.length;
+  panel.innerHTML='<summary>Removed albums · '+removed.length+'</summary>';
+  for(const r of removed){
+    const row=document.createElement('div');
+    row.className='set-row';
+    row.innerHTML='<div>'+esc(r.al)+'<div class="sub">'+esc(r.ar)+'</div></div><button class="btn-ghost">Restore</button>';
+    row.lastChild.onclick=()=>setLibraryHidden(r,false);
+    panel.append(row);
+  }
+}
+
 function renderLibrary() {
+  const visible=libraryRecords();
   music?.showArtists();
-  document.getElementById('libSummary').textContent = CAT.length.toLocaleString() + ' albums · ' +
-    CAT.filter(r => prevScoreOf(r) != null).length.toLocaleString() + ' rated';
+  document.getElementById('libSummary').textContent = visible.length.toLocaleString() + ' albums · ' +
+    visible.filter(r => prevScoreOf(r) != null).length.toLocaleString() + ' rated';
   applyFilters();
 }
 
 function buildHistoryData() {
-  return CAT.map(function(r) {
+  return libraryRecords().map(function(r) {
     var post = r.events.filter(function(e) { return e.type !== 'journey' && e.sc != null; });
     var rs = post.length ? post[post.length - 1].sc : null;
     return {
@@ -5539,11 +5599,12 @@ function drawQueue(items){
     row.ondrop=function(e){e.preventDefault();row.classList.remove('dragover');moveQueued(getSaved().indexOf(e.dataTransfer.getData('text/plain')),idx);};
     stack.appendChild(row);
   });
-  var rated=CAT.filter(function(r){return prevScoreOf(r)!=null;});
+  const visible=libraryRecords();
+  var rated=visible.filter(function(r){return prevScoreOf(r)!=null;});
   var avg=rated.reduce(function(sum,r){return sum+Number(prevScoreOf(r));},0)/rated.length;
-  const percent=CAT.length?Math.round(100*rated.length/CAT.length):0;
+  const percent=visible.length?Math.round(100*rated.length/visible.length):0;
   deskEl('railRing').style.setProperty('--progress',percent+'%');
-  const values=[percent+'%',CAT.length,rated.length,CAT.length-rated.length,rated.length?avg.toFixed(1):'—'];
+  const values=[percent+'%',visible.length,rated.length,visible.length-rated.length,rated.length?avg.toFixed(1):'—'];
   deskEl('figures').querySelectorAll('strong').forEach((node,i)=>node.textContent=values[i]);
 }
 
@@ -5673,7 +5734,7 @@ document.addEventListener('DOMContentLoaded', function() {
       else openSpSetup(true);
     }),
     topArtists:()=>TRY_TOP_ARTISTS || [],editionBase,spotifyAlbumRec,scoreColor,details:openQuickView,
-    catalog:()=>CAT,trackHeart,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
+    libraryRecords,catalog:()=>CAT,trackHeart,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
     matches:graph=>rankSessionArtists(graph,[]),
     graph:()=>sessionGraph || fetch('similarity.json').then(r=>r.json()),
     play:body=>{

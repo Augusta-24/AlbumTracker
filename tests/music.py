@@ -204,8 +204,17 @@ with sync_playwright() as pw:
     assert p.inner_text('#favoriteCount')=='3 selected'
     p.click('.track-opt:nth-child(1)')
     assert p.locator('.track-opt.sel').count()==2
+    assert not p.locator('#rdChips,#rdNote').count()
+    p.fill('#rdScoreOut','101')
+    p.click('#rdSave')
+    assert p.is_visible('#rdWrap.open')
+    p.fill('#rdScoreOut','97')
+    assert p.input_value('#rdSlider')=='97'
+    p.click('#rdPlus')
+    assert p.input_value('#rdScoreOut')=='98'
     with p.expect_request(lambda req: req.method=='POST' and 'logListen' in (req.post_data or '')) as saved:
         p.click('#rdSave')
+    assert json.loads(saved.value.post_data)['score']==98
     assert json.loads(saved.value.post_data)['favTrack']=='Second Song\nThird, Song'
     p.wait_for_selector('#rdWrap.open',state='detached')
     p.click("#player .songHeart")
@@ -255,6 +264,22 @@ with sync_playwright() as pw:
     p.wait_for_selector('text=Enable Spotify playlists')
     p.click('#librarySwitch button:first-child')
     assert p.is_visible('#libSeg')
+    p.fill('#searchInput','Sleep Token')
+    p.locator('.libItem').first.click()
+    p.once('dialog',lambda d:d.dismiss())
+    p.click('#qvLibrary')
+    assert p.is_visible('#qvLibrary')
+    p.once('dialog',lambda d:d.accept())
+    p.click('#qvLibrary')
+    p.wait_for_selector('.libItem',state='detached')
+    p.click('[data-page=listen]')
+    p.click('#settingsBtn')
+    p.click('#removedAlbums summary')
+    p.click('#removedAlbums button')
+    p.click('#settingsClose')
+    p.click('[data-page=library]')
+    p.wait_for_selector('.libItem')
+    assert '98' in p.locator('.libItem').first.inner_text()
     p.click('[data-page=discover]')
     assert p.is_visible('#queueTitle')
     assert p.is_visible('#discoverAlbums')

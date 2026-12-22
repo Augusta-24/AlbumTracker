@@ -44,7 +44,7 @@ window.createSpinMusic = function createSpinMusic(app) {
     const groups=new Map(), opened=new Set();
     for(const d of list.querySelectorAll('details[open]'))opened.add(d.dataset.artist);
     const top=new Map(app.topArtists().map(a=>[artistKey(a.name),a]));
-    for(const rec of app.catalog()){
+    for(const rec of app.libraryRecords()){
       if(!rec.ar)continue;
       const key=artistKey(rec.ar);
       if(!groups.has(key))groups.set(key,[]);

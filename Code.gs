@@ -42,6 +42,7 @@ function doPost(e) {
     else if (action === 'updateSuggestion') result = updateSuggestionStatus(data);
     else if (action === 'verifyPin')        result = verifyPin(data);
     else if (action === 'playHistory')      result = playHistory_(data);
+    else if (action === 'setLibraryVisibility') result = setLibraryVisibility_(data);
     else if (action === 'syncSchedule')     result = syncSchedule_(data);
     else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
     else if (action === 'logListen')        result = logListen(data);
@@ -81,7 +82,7 @@ function sheetToObjects(sheet) {
 // The initial payload is much larger than CacheService's per-value limit, so
 // store it in small chunks. The cache keeps ordinary refreshes from rereading
 // every sheet while every successful write explicitly clears it.
-var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v1:';
+var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v2:';
 var ALL_DATA_CACHE_TTL = 300; // seconds
 var ALL_DATA_CACHE_CHUNK_SIZE = 60000;
 var ALL_DATA_CACHE_MAX_CHUNKS = 20;
@@ -271,6 +272,7 @@ function getAllData() {
   var cached = getAllDataCache_();
   if (cached) return cached;
   var data = {
+    hiddenLibrary: hiddenLibrary_(),
     journey:     getJourney(),
     past:        getPast(),
     discover:    getDiscover(),
@@ -878,4 +880,32 @@ function historyRows_(items,read){
   });
   return out.filter(function(r){return new Date(r[0]).getTime()>=cutoff;})
     .sort(function(a,b){return new Date(b[0])-new Date(a[0]);}).slice(0,500);
+}
+
+// A library preference only. Never modify source albums or listening events.
+function hiddenLibrary_(){
+  var sheet=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Spin Tracker Library');
+  if(!sheet || sheet.getRange('A1').getValue()!=='Hidden album keys v1')return [];
+  return JSON.parse(sheet.getRange('A2').getValue() || '[]');
+}
+function setLibraryVisibility_(data){
+  if(!checkPin(data.pin))return {error:'Unauthorized'};
+  if(!Array.isArray(data.changes) || !data.changes.every(function(pair){
+    return Array.isArray(pair) && typeof pair[0]==='string' && /^(sp|nm):/.test(pair[0]) && typeof pair[1]==='boolean';
+  }))return {error:'Invalid library changes'};
+  var lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  try{
+    var ss=SpreadsheetApp.getActiveSpreadsheet(), sheet=ss.getSheetByName('Spin Tracker Library');
+    if(sheet && sheet.getRange('A1').getValue()!=='Hidden album keys v1')return {error:'Unexpected library format'};
+    var keys=new Set(hiddenLibrary_());
+    data.changes.forEach(function(pair){if(pair[1])keys.add(pair[0]);else keys.delete(pair[0]);});
+    var hidden=Array.from(keys), raw=JSON.stringify(hidden);
+    if(raw.length>49000)return {error:'Library preference too large'};
+    if(!sheet)sheet=ss.insertSheet('Spin Tracker Library');
+    sheet.getRange('A1:A2').setValues([['Hidden album keys v1'],[raw]]);
+    SpreadsheetApp.flush();
+    clearAllDataCache_();
+    return {hiddenLibrary:hidden};
+  }finally{lock.releaseLock();}
 }

@@ -131,7 +131,7 @@ with sync_playwright() as pw:
  assert tile.locator('.daily-icon').count()==0
  assert tile.locator('.pickScore').text_content()=='75'
  assert logged[-1]['action']=='updateListen'
- assert logged[-1]['note']=='Keep this' and logged[-1]['favTrack']=='Track one'
+ assert 'note' not in logged[-1] and 'reaction' not in logged[-1] and logged[-1]['favTrack']=='Track one'
  assert not errors
  print('Existing listen updated in place')
 
