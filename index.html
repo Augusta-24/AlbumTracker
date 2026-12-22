@@ -34,6 +34,14 @@ if (window.navigator.standalone || window.matchMedia('(display-mode: standalone)
   --dim: #3D5A78;
   --gold: #F5C842;
   --gold-flare:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='white' d='M8 0Q8.8 7 16 8Q8.8 9 8 16Q7.2 9 0 8Q7.2 7 8 0'/%3E%3C/svg%3E");
+  --score-red:#823544;
+  --score-orange:#864322;
+  --score-green:#115342;
+  --silver-foil:
+    var(--gold-flare) right 1px top 0 / 9px 9px no-repeat,
+    var(--gold-flare) left 1px bottom 1px / 6px 6px no-repeat,
+    linear-gradient(112deg,transparent 39%,#fffd 48%,#fff5 51%,transparent 59%) 100% 0 / 280% 100% no-repeat,
+    linear-gradient(128deg,#92a7c0,#eff6ff 29%,#c4d1e3 55%,#9eafc8 78%,#e6effa) #c4d1e3;
   --gold-foil:
     var(--gold-flare) right 1px top 0 / 9px 9px no-repeat,
     var(--gold-flare) left 1px bottom 1px / 6px 6px no-repeat,
@@ -330,6 +338,12 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
   border:1px solid var(--border-mid);background:rgba(20,31,46,0.94);color:var(--pale);
   font-size:25px;line-height:1;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,0.35);
 }
+[style*="var(--score-red)"]:not([aria-invalid=true]){color:#ffe2e6!important;box-shadow:inset 0 0 0 1px #ff96a544}
+[style*="var(--score-orange)"]:not([aria-invalid=true]){color:#ffe7d1!important;box-shadow:inset 0 0 0 1px #ffb27b55}
+[style*="var(--score-green)"]:not([aria-invalid=true]){color:#c1fbe4!important;box-shadow:inset 0 0 0 1px #62dfa955}
+[style*="--silver-foil"]:not([aria-invalid=true]){box-shadow:inset 0 1px 0 #fff9,0 1px 4px #0004,0 0 9px #a5caff30}
+#qvScore.silver-score{position:relative;background:var(--silver-foil);color:#101c32!important;border-color:#dceaff;box-shadow:0 0 18px #aacdff44}
+#qvScore.silver-score::after{content:"";position:absolute;top:-4px;right:0;width:15px;height:15px;background:var(--gold-flare) center/contain no-repeat;filter:drop-shadow(0 0 3px #cde4ff);pointer-events:none}
 #qvScore.gold-score::after{content:"";position:absolute;top:-4px;right:0;width:15px;height:15px;background:var(--gold-flare) center/contain no-repeat;filter:drop-shadow(0 0 3px #ffd971);pointer-events:none}
 [style*="--gold-foil"]:not([aria-invalid=true]){
   box-shadow:inset 0 1px 0 #fff7cdac,0 1px 4px #0004,0 0 10px #ffba2638;
@@ -344,9 +358,9 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
     0%{background-position:right 1px top 0,left 1px bottom 1px,100% 0,0 0}
     24%,100%{background-position:right 1px top 0,left 1px bottom 1px,0% 0,0 0}
   }
-  #qvWrap.open .gold-score,#rdWrap.open #rdScoreOut[style*="--gold-foil"]:not([aria-invalid=true]),
-  .daily-score[style*="--gold-foil"],.pickScore[style*="--gold-foil"]{animation:scoreShine 6s ease-in-out infinite}
-  :is(button,.cover):hover [style*="--gold-foil"]{animation:scoreShine 3s ease-out}
+  #qvWrap.open :is(.gold-score,.silver-score),#rdWrap.open #rdScoreOut[style*="-foil"]:not([aria-invalid=true]),
+  .daily-score[style*="-foil"],.pickScore[style*="-foil"]{animation:scoreShine 6s ease-in-out infinite}
+  :is(button,.cover):hover [style*="-foil"]{animation:scoreShine 3s ease-out}
 }
 /* Album sleeve */
 #qvSheet{isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding:0;}
@@ -929,7 +943,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     </div>
     <div class="library-controls" id="libOptions" hidden>
       <div class="library-select"><label for="collectionSelect">Collection</label><select id="collectionSelect"><option value="all">All albums</option><option value="journey">Journey</option><option value="past">Throwbacks</option><option value="discover">Discover queue</option><option value="suggestion">Suggestions</option></select></div>
-      <div class="library-select"><label for="ratingSelect">Rating</label><select id="ratingSelect"><option value="all">All ratings</option><option value="rated">Rated</option><option value="unrated">Unrated</option><option value="90">90+</option><option value="80">80–89</option><option value="70">70–79</option><option value="low">Under 70</option></select></div>
+      <div class="library-select"><label for="ratingSelect">Rating</label><select id="ratingSelect"><option value="all">All ratings</option><option value="rated">Rated</option><option value="unrated">Unrated</option><option value="90">90+</option><option value="80">80–89</option><option value="70">70–79</option><option value="60">60–69</option><option value="red">0–59</option><option value="low">Under 70</option></select></div>
     </div>
     <div id="libChips" role="group" aria-label="Rating shortcuts">
       <button data-tier="all">All</button><button data-tier="rated">Rated</button>
@@ -1307,13 +1321,18 @@ function esc(s) {
 }
 function scoreColor(sc) {
   if (sc >= 90) return '#F5C842';
-  if (sc >= 70) return '#5B9BF8';
-  if (sc >= 50) return '#fb923c';
-  return '#E07070';
+  if (sc >= 80) return '#C4D1E3';
+  if (sc >= 70) return '#72DBB5';
+  if (sc >= 60) return '#FFAA70';
+  return '#FF899A';
 }
 window.scoreColor = scoreColor;
 function scoreFinish(score){
-  return score>=90?'var(--gold-foil)':scoreColor(score);
+  if(score>=90)return 'var(--gold-foil)';
+  if(score>=80)return 'var(--silver-foil)';
+  if(score>=70)return 'var(--score-green)';
+  if(score>=60)return 'var(--score-orange)';
+  return 'var(--score-red)';
 }
 function daysAgo(d) { return (Date.now() - d.getTime()) / 864e5; }
 function fmtDate(d) {
@@ -4307,6 +4326,9 @@ function openQuickView(rec, opts) {
   badge.hidden = score == null;
   badge.textContent = score == null ? '' : score;
   badge.classList.toggle('gold-score',score>=90);
+  badge.classList.toggle('silver-score',score>=80 && score<90);
+  badge.style.background=score!=null && score<80?scoreFinish(score):'';
+  badge.style.borderColor=score!=null && score<80?scoreColor(score):'';
   badge.style.color = score == null ? '' : scoreColor(score);
   badge.setAttribute('aria-label', 'Your rating ' + score + ' out of 100');
   document.getElementById('qvAl').textContent = rec.al;
@@ -5251,7 +5273,10 @@ function tierOk(a) {
   var score = a.rs != null ? a.rs : a.sc;
   if (activeTier === 'rated') return score != null && Number.isFinite(Number(score));
   if (activeTier === 'unrated') return score == null || score === '' || isNaN(Number(score));
-  var sc = parseInt(score) || 0;
+  if(score==null || score==='' || !Number.isFinite(Number(score)))return false;
+  var sc = Number(score);
+  if (activeTier === '60') return sc>=60 && sc<70;
+  if (activeTier === 'red') return sc>=0 && sc<60;
   if (activeTier === '90') return sc >= 90;
   if (activeTier === '80') return sc >= 80 && sc < 90;
   if (activeTier === '70') return sc >= 70 && sc < 80;

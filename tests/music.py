@@ -215,9 +215,11 @@ with sync_playwright() as pw:
     p.fill('#rdScoreOut','101')
     p.click('#rdSave')
     assert p.is_visible('#rdWrap.open')
-    for score in [89,90,100]:
+    for score in [1,59,60,69,70,79,80,89,90,100]:
         p.fill('#rdScoreOut',str(score))
-        assert p.locator('#rdScoreOut').evaluate("e=>getComputedStyle(e).backgroundImage.includes('linear-gradient')")== (score>=90)
+        assert p.locator('#rdScoreOut').evaluate("e=>getComputedStyle(e).backgroundImage.includes('linear-gradient')")== (score>=80)
+        tier="gold-foil" if score>=90 else "silver-foil" if score>=80 else "score-green" if score>=70 else "score-orange" if score>=60 else "score-red"
+        assert tier in p.get_attribute("#rdScoreOut","style")
     p.fill('#rdScoreOut','97')
     assert p.input_value('#rdSlider')=='97'
     p.click('#rdPlus')
