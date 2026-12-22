@@ -4463,10 +4463,24 @@ function resetPopupSongs(){
   list.songs=null;
   list.replaceChildren();
   list.hidden=tabs.hidden=true;
-  pages.scrollLeft=list.scrollTop=0;
-  pages.onscroll=()=>Array.from(tabs.children).forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===Number(pages.scrollLeft>pages.clientWidth/2))));
-  pages.onscroll();
-  Array.from(tabs.children).forEach((btn,i)=>btn.onclick=()=>pages.scrollTo({left:i*pages.clientWidth,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'}));
+  list.scrollTop=0;
+  const buttons=Array.from(tabs.children);
+  function syncTab(){
+    const tracks=!list.hidden && pages.clientWidth>0 && pages.scrollLeft>pages.clientWidth/2;
+    buttons.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===Number(tracks))));
+  }
+  function selectTab(i){
+    // A second tap must cancel any ongoing swipe or snap.
+    pages.scrollTo({left:i*pages.clientWidth,behavior:'instant'});
+    syncTab();
+  }
+  pages.onscroll=pages.onscrollend=syncTab;
+  if(window.ResizeObserver && !pages.tabObserver){
+    pages.tabObserver=new ResizeObserver(syncTab);
+    pages.tabObserver.observe(pages);
+  }
+  buttons.forEach((btn,i)=>btn.onclick=()=>selectTab(i));
+  selectTab(0);
 }
 function showAlbumMeta(rec,id) {
   var timing=albumTimes.get(id);
