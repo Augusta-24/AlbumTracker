@@ -620,11 +620,23 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <link rel="stylesheet" href="assets/journey.css?v=2">
 <script defer src="assets/journey.js?v=2"></script>
-<script defer src="assets/schedule.js?v=8"></script>
+<script defer src="assets/schedule.js?v=9"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=2">
 <link rel="stylesheet" href="assets/history.css?v=2">
 <script defer src="assets/music.js?v=4"></script>
+<style>
+/* Start read-only, including controls created or moved after the first paint. */
+html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
+  #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
+  #review,#diaryReview,#playlistLog,#rdWrap,#qvLog,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
+  #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionForm,#suggestionsSection,
+  #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#musicLibrary,#musicDialog,
+  #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
+#ownerLogin{color:var(--muted);flex:none}
+#ownerLogin svg{width:18px;height:18px}
+html:not(.owner-mode) #railFooter{justify-content:center}
+</style>
 </head>
 <body>
 <!-- Background SVG -->
@@ -661,6 +673,9 @@ button{touch-action:manipulation;}
   <div class="lp-top">
     <img class="listen-note" src="assets/favicon-32.png?v=8" width="32" height="32" alt=""><h1 class="page-title">Listen</h1>
     <button id="queueShortcut">Queue</button>
+    <button class="icon-btn" id="ownerLogin" aria-label="Owner sign in" title="Owner sign in">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+    </button>
     <button class="icon-btn" id="settingsBtn" aria-label="Settings" style="position:relative;">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       <span class="owner-dot" id="ownerDot" style="display:none;"></span>
@@ -774,8 +789,8 @@ button{touch-action:manipulation;}
     <div id="suggestList" class="q-album-list"></div>
   </div>
 
-  <!-- Public suggestion form -->
-  <div style="background:rgba(8,15,26,0.92);border:1px solid rgba(91,155,248,0.18);border-radius:18px;padding:16px 16px 14px;box-shadow:0 6px 32px rgba(0,0,0,0.5);">
+  <!-- Album suggestions -->
+  <div id="suggestionForm" style="background:rgba(8,15,26,0.92);border:1px solid rgba(91,155,248,0.18);border-radius:18px;padding:16px 16px 14px;box-shadow:0 6px 32px rgba(0,0,0,0.5);">
     <div style="font-size:10px;font-weight:700;color:var(--sky);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;opacity:0.75;">Suggest an Album</div>
     <div id="suggestSources" role="group" aria-label="Album search service" hidden>
       <button data-service="spotify">Spotify</button>
@@ -1175,7 +1190,7 @@ button{touch-action:manipulation;}
 // ════════════════════════════════════════════════════════════
 var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwcgTCqYOu6WeJ2hJ0WdQPRvWGqUVfsb9lVQz4LIWfuh7ubkVjnzP7cWJgQ4irAu6APXg/exec';
 var JOURNEY_END = new Date('2026-03-26T12:00:00');
-var MOCK_SPOTIFY = /mock=spotify/.test(location.hash) || /mock=spotify/.test(location.search);
+var MOCK_SPOTIFY = ['localhost','127.0.0.1'].includes(location.hostname) && /mock=spotify/.test(location.hash+location.search);
 
 var DB = { journey: [], past: [], discover: [], revisit: [], suggestions: [], listens: [] };
 var CAT = [];            // unified album records
@@ -1259,6 +1274,7 @@ function invalidateCatalog() {
 }
 
 function apiPost(body, cb) {
+  if(body.action!=='verifyPin' && !isOwner()){cb({error:'Owner sign-in required'});return;}
   // A GET already in flight may predate this edit.
   var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule' && body.action !== 'playHistory';
   if (writing) invalidateCatalog();
@@ -1475,7 +1491,30 @@ function prevScoreBefore(rec, date) {
 // ════════════════════════════════════════════════════════════
 // OWNER MODE
 // ════════════════════════════════════════════════════════════
-var OWNER = { pin: lsGet('pin', null) };
+var OWNER = { pin: null };
+var rememberedPin = lsGet('pin', null);
+var restoreOwner = new Promise(resolve=>{
+  if(!rememberedPin || MOCK_SPOTIFY)return resolve();
+  const timeout=setTimeout(resolve,12000);
+  apiPost({action:'verifyPin',pin:rememberedPin},result=>{
+    clearTimeout(timeout);
+    resolve(result?.ok===true ? rememberedPin : null);
+  });
+});
+function signOut(){
+  OWNER.pin=null;
+  document.documentElement.classList.remove('owner-mode');
+  location.reload();
+}
+window.addEventListener('storage',e=>{
+  if((e.key==='aj4_pin' || e.key===null) && isOwner() && lsGet('pin',null)!==OWNER.pin)signOut();
+});
+document.getElementById('ownerLogin').onclick=()=>askPin(()=>{
+  refreshQueue();
+  if(document.getElementById('page-discover').classList.contains('active'))renderDiscoverPage();
+  spSync(true);
+  toast('Owner mode on');
+});
 function isOwner() { return !!OWNER.pin; }
 
 var pinModal = document.getElementById('pinModal');
@@ -1488,12 +1527,17 @@ function askPin(cb) {
 }
 document.getElementById('pinSubmit').addEventListener('click', function() {
   var pin = (document.getElementById('pinInput').value || '').trim();
-  if (!pin) return;
+  if (!pin || !pendingPinCb) return;
+  const attempt=pendingPinCb;
   var remember = document.getElementById('pinRemember').checked;
   apiPost({action: 'verifyPin', pin: pin}, function(res) {
-    if (res.ok) {
+    if (attempt!==pendingPinCb)return;
+    if (res?.ok===true) {
       pinModal.classList.remove('open');
-      if (remember) { OWNER.pin = pin; lsSet('pin', pin); updateOwnerUi(); }
+      OWNER.pin = pin;
+      if (remember && !MOCK_SPOTIFY) lsSet('pin', pin);
+      else if (!MOCK_SPOTIFY) lsDel('pin');
+      updateOwnerUi();
       var cb = pendingPinCb; pendingPinCb = null;
       if (cb) cb(pin);
     } else {
@@ -1516,7 +1560,8 @@ function withOwner(fn) {
   else askPin(fn);
 }
 function updateOwnerUi() {
-  if(schedule)schedule.sync();
+  document.documentElement.classList.toggle('owner-mode',isOwner());
+  if(schedule && isOwner())schedule.sync();
   refreshSuggestionSource();
   schedulePlayer(0);
   document.getElementById('ownerDot').style.display = isOwner() ? 'block' : 'none';
@@ -1596,6 +1641,7 @@ function getPending() {
   return p;
 }
 function addPending(rec) {
+  if (!isOwner()) return;
   var p = getPending().filter(function(x) { return x.key !== rec.key; });
   p.push({key: rec.key, id: rec.id, ar: rec.ar, al: rec.al, ts: Date.now()});
   lsSet('pending', p);
@@ -1769,6 +1815,7 @@ function updateQueueControls() {
   if (current) document.getElementById('crateSave').textContent = queueLabel(current);
 }
 function toggleSaved(rec, ownerPin) {
+  if (!isOwner()) return;
   if (pendingQueue.has(rec.key)) return;
   var item = queueAlbums().find(function(x){return x.key === rec.key;});
   var key = rec.key;
@@ -1842,7 +1889,7 @@ function renderQueue() {
   var items = queueAlbums();
   document.getElementById('queueTitle').textContent = 'Listening queue · ' + items.length;
   document.getElementById('shuffleQueue').disabled = items.length < 2;
-  list.innerHTML = items.length ? '' : '<div class="q-empty">Open an album and tap + Add to queue.</div>';
+  list.innerHTML = items.length ? '' : '<div class="q-empty">'+(isOwner()?'Open an album and tap + Add to queue.':'The queue is empty.')+'</div>';
   var expand=document.getElementById('queueExpand');
   expand.hidden=items.length<=3;
   if(expand.hidden)queueExpanded=false;
@@ -1853,6 +1900,7 @@ function renderQueue() {
     var card = makeQCard(rec, null);
     card.querySelector('.q-card-meta').textContent = queueInfo(item);
     card.onclick = function(){ openQuickView(rec,{source:'queue',why:queueInfo(item)}); };
+    if(!isOwner()){list.appendChild(card);return;}
     var actions = document.createElement('div');
     actions.className = 'queueActions';
     actions.innerHTML = '<button>✓ Listened</button><button>Remove</button>';
@@ -1865,6 +1913,7 @@ function renderQueue() {
   });
 }
 document.getElementById('shuffleQueue').onclick = function() {
+  if (!isOwner()) return;
   var items = queueAlbums();
   if (items.length < 2) return;
   var before = items[0];
@@ -2541,6 +2590,7 @@ function favoriteTitles(value){
 var rdCtx = null;
 
 window.openReactionSheet = function(ctx) {
+  if (!isOwner()) return;
   rdCtx = ctx;
   document.getElementById('rdArt').src = ctx.img || '';
   document.getElementById('rdTitle').textContent = ctx.album;
@@ -2798,6 +2848,7 @@ function queueCheck() {
 }
 
 document.getElementById('settingsBtn').addEventListener('click', function() {
+  if (!isOwner()) return;
   var body = document.getElementById('settingsBody');
   var rows = '';
   if (isOwner()) {
@@ -2809,8 +2860,6 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
     } else {
       rows += '<div class="set-row"><div>Spotify<div class="sub">Not connected</div></div><button class="btn-ghost" id="setSpBtn">Connect</button></div>';
     }
-  } else {
-    rows += '<div class="set-row"><div>Owner mode<div class="sub">Enter the PIN to log listens &amp; manage queues</div></div><button class="btn-ghost" id="setPinBtn">Enter PIN</button></div>';
   }
   if(isOwner() && spConnected())rows+='<div class="set-row"><div>Playlist Discoveries<div id="discoveryStatus" class="sub" role="status"></div></div><button class="btn-ghost" id="syncDiscoveriesBtn">Sync</button></div>';
   if(isOwner() && !MOCK_SPOTIFY)rows+='<div class="set-row"><div>Hourly history<div class="sub" id="historyState">Checking…</div></div><button disabled class="btn-ghost" id="historyConnect">Enable</button></div>';
@@ -2842,16 +2891,8 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   };
   var forget = document.getElementById('setForgetPin');
   if (forget) forget.addEventListener('click', function() {
-    OWNER.pin = null; lsDel('pin');
-    clearHomeSpotify();
-    updateOwnerUi();
-    document.getElementById('settingsModal').classList.remove('open');
-    toast('Owner mode off');
-  });
-  var pinBtn = document.getElementById('setPinBtn');
-  if (pinBtn) pinBtn.addEventListener('click', function() {
-    document.getElementById('settingsModal').classList.remove('open');
-    askPin(function() { toast('Owner mode on'); spSync(true); });
+    lsDel('pin');
+    signOut();
   });
   var spBtn = document.getElementById('setSpBtn');
   if (spBtn) spBtn.addEventListener('click', function() {
@@ -3750,6 +3791,7 @@ function dismissRecommendedAlbum(a) {
   queueDiscoverySync(true);
 }
 function dismissHomePick(rec) {
+  if (!isOwner()) return;
   dismissRecommendedAlbum(rec);
   Object.values(homePicks).forEach(function(pick) {
     if (recommendationDismissKey(pick.rec) === recommendationDismissKey(rec)) pick.replace();
@@ -5303,6 +5345,7 @@ function drawPanel(items,playerOnly) {
   if(!playerOnly)drawQueue(items);
 }
 function moveQueued(from,to){
+  if (!isOwner()) return;
   var list=getSaved();
   if(from<0||to<0||from>=list.length||to>=list.length||from===to)return;
   list.splice(to,0,list.splice(from,1)[0]);
@@ -5313,18 +5356,19 @@ function drawQueue(items){
   var stack=deskEl('queueStack');
   var minutes=items.every(function(item){return item.rec.rt>0;}) ?
     Math.round(items.reduce(function(sum,item){return sum+Number(item.rec.rt);},0)) : 0;
-  deskEl('queueDuration').textContent=items.length?items.length+' album'+(items.length===1?'':'s')+(minutes ? ' · '+Math.floor(minutes/60)+'h '+minutes%60+'m' : ''):'Add an album to plan your next listen.';
+  deskEl('queueDuration').textContent=items.length?items.length+' album'+(items.length===1?'':'s')+(minutes ? ' · '+Math.floor(minutes/60)+'h '+minutes%60+'m' : ''):(isOwner()?'Add an album to plan your next listen.':'The queue is empty.');
   deskEl('queueShuffle').disabled=items.length<2;
   stack.innerHTML='';
   items.forEach(function(item,idx){
     var r=item.rec;
     var row=document.createElement('div');
-    row.className='queueLine'; row.draggable=true;
+    row.className='queueLine'; row.draggable=isOwner();
     row.innerHTML='<button><img alt=""><span><b>'+esc(r.al)+'</b><small>'+esc(r.ar)+'</small></span></button>';
     if (r.im) { row.querySelector("img").loading="lazy"; row.querySelector("img").src=r.im; }
     else row.querySelector('img').hidden=true;
     row.querySelector('img').draggable=false;
     row.firstChild.onclick=function(){openQuickView(r,{source:'queue',why:queueInfo(item)});};
+    if(!isOwner()){stack.appendChild(row);return;}
     [-1,1].forEach(function(dir){
       var step=document.createElement('button');
       step.className='step';step.textContent=dir<0?'↑':'↓';
@@ -5416,7 +5460,7 @@ function initRail(){
   deskEl('railAlbum').onclick=()=>dailyPick?showDailyDeck(dailyPick):showPage('diary');
   function positionSettings(){
     const target=wide.matches?deskEl('railFooter'):document.querySelector('.lp-top');
-    target.appendChild(deskEl('settingsBtn'));
+    target.append(deskEl('ownerLogin'),deskEl('settingsBtn'));
   }
   positionSettings();
   wide.addEventListener('change',positionSettings);
@@ -5516,23 +5560,30 @@ document.addEventListener('DOMContentLoaded', function() {
     daily:updateDailyPick,go:()=>showPage('diary')
   });
   initDesk();
-  spHandleRedirect(function() {
-    fetchAllData(function(refresh) {
-      queueReady=true;
-      if(schedule)schedule.refresh();
-
-      renderShelves();
-      renderTonight();
-      updateOwnerUi();
-      if (isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('diary_recent',[]).length)
-        reviewRecent([],syncedTrack && syncedTrack.rec.id);
-      if(!refresh && isOwner() && spConnected() && !MOCK_SPOTIFY) updatePlaylistPicks([]);
-      if (!refresh) spSync(true);
-      if (document.getElementById('page-diary').classList.contains('active')) renderDiary();
-      if (document.getElementById('page-library').classList.contains('active')) renderLibrary();
-      if (document.getElementById('page-discover').classList.contains('active')) renderDiscoverPage();
-    });
+  // Load public albums immediately. Only a Spotify callback needs to wait for authentication.
+  const redirect=new URLSearchParams(location.search).has('code');
+  if(!redirect)fetchAllData(renderCatalog);
+  restoreOwner.then(pin=>{
+    if(pin && pin===lsGet('pin',null) && !isOwner()){
+      OWNER.pin=pin;
+      if(queueReady)renderCatalog(false);
+    }
+    if(redirect)spHandleRedirect(()=>fetchAllData(renderCatalog));
   });
+  function renderCatalog(refresh){
+    queueReady=true;
+    if(schedule)schedule.refresh();
+    renderShelves();
+    renderTonight();
+    updateOwnerUi();
+    if (isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('diary_recent',[]).length)
+      reviewRecent([],syncedTrack && syncedTrack.rec.id);
+    if(!refresh && isOwner() && spConnected() && !MOCK_SPOTIFY) updatePlaylistPicks([]);
+    if (!refresh) spSync(true);
+    if (document.getElementById('page-diary').classList.contains('active')) renderDiary();
+    if (document.getElementById('page-library').classList.contains('active')) renderLibrary();
+    if (document.getElementById('page-discover').classList.contains('active')) renderDiscoverPage();
+  }
 });
 
 document.addEventListener('visibilitychange', function() {

@@ -24,7 +24,8 @@ if(typeof module!=='undefined')module.exports=dailyOrder;
 
 function createSchedule(a){
   const {el,esc}=a;
-  let state=a.lsGet('dailyPlan',{});
+  let editable=a.owner();
+  let state=editable?a.lsGet('dailyPlan',{}):{};
   let opts=state.options ||= {mix:'priority',variety:true,exclude:true,max:0};
   const tabs=el('planTabs');
   const fmt=(d,o)=>d.toLocaleDateString('en-US',o);
@@ -42,7 +43,16 @@ function createSchedule(a){
     status=text;
     if(el('planStatus'))el('planStatus').textContent=text;
   }
+  function checkMode(){
+    if(editable!==a.owner()){
+      editable=a.owner();
+      state=editable?a.lsGet('dailyPlan',{}):{};
+      opts=state.options ||= {mix:'priority',variety:true,exclude:true,max:0};
+      inputs='';changed=false;
+    }
+  }
   function sync(force=false){
+    checkMode();
     if(!a.owner()){report('On this device · Enable owner mode to sync');return;}
     if(!a.ready() || busy)return;
     const writing=revision!==null && dirty;
@@ -93,8 +103,8 @@ function createSchedule(a){
     });
   }
   function save(){
-    a.lsSet('dailyPlan',state);
     if(!a.owner()){changed=false;return;}
+    a.lsSet('dailyPlan',state);
     if(changed){
       dirty=true;
       changed=false;
@@ -134,6 +144,7 @@ function createSchedule(a){
       const box=el(id);
       if(box.innerHTML!==html)box.innerHTML=html;
       box.onclick=e=>{
+        if(!a.owner())return;
         const b=e.target.closest('button');
         if(!b)return;
         if(b.hasAttribute('data-resume')){
@@ -159,6 +170,7 @@ function createSchedule(a){
     el('planPause').hidden=paused;
   }
   el('planPause').onclick=()=>{
+    if(!a.owner())return;
     const start=plusDays(new Date(),rows[0]?.tag==='Listened'?1:0);
     dialog.innerHTML='<form><strong>Snooze schedule</strong><label>Days off <input name="days" type="number" min="1" max="365" required value="1" inputmode="numeric"></label><small></small><button>Snooze</button><button type="button">Cancel</button></form>';
     const f=dialog.firstChild, days=f.elements.days;
@@ -178,6 +190,7 @@ function createSchedule(a){
   };
   function draw(){
     if(!a.ready())return;
+    checkMode();
     const now=new Date(), day=now.toDateString();
     const today=d=>d.toDateString()===day;
     const catalog=a.catalog(), queue=a.queue();
@@ -231,7 +244,7 @@ function createSchedule(a){
       return {...brief(r),score};
     });
     const request=/^#today=([a-zA-Z0-9]{22})$/.exec(location.hash);
-    if(request && catalog.some(r=>r.id===request[1])){
+    if(a.owner() && request && catalog.some(r=>r.id===request[1])){
       changed=true;
       state.pin={day,id:request[1]};
       history.replaceState(history.state,'',location.pathname+location.search);
@@ -289,7 +302,7 @@ function createSchedule(a){
     else if(done && !paused)rows.unshift(done);
     state.assigned=rows.length && (paused || !done) ? brief(rows[0]) : null;
     save();
-    notices(now,paused);
+    if(a.owner())notices(now,paused);
     const first=paused?resume:now;
     rows=rows.slice(0,30).map((r,i)=>({
       r,date:plusDays(first,i),
@@ -304,13 +317,13 @@ function createSchedule(a){
     };
     const card=rows.length?hero(rows[0]):'';
     const area=el('planDaily');
-    const html=card || '<p>Add an album to your queue or adjust your plan settings.</p>';
+    const html=card || (a.owner()?'<p>Add an album to your queue or adjust your plan settings.</p>':'<p>No albums scheduled yet.</p>');
     if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
     const daily=!paused && rows.length ? rows[0].r : null;
     a.daily(daily,daily ? dailyScore(daily) : null);
     const list=rows.map(({date,r,tag},i)=>!i || month(date)!==months[index]?'':
       '<div class="plan-row"><button data-item="'+i+'"><span class="plan-date"><small>'+fmt(date,{weekday:'short'})+'</small>'+date.getDate()+'</span>'+art(r)+
-      title(r)+'<small class="plan-tag '+tag+'">'+tag+'</small></button><button data-more="'+i+'" aria-label="Options for '+esc(r.al)+'">•••</button></div>').join('') ||
+      title(r)+'<small class="plan-tag '+tag+'">'+tag+'</small></button>'+(a.owner()?'<button data-more="'+i+'" aria-label="Options for '+esc(r.al)+'">•••</button>':'')+'</div>').join('') ||
       (months.length>1?'<p>The next picks start in '+months[1]+'.</p>':'<p>No more albums scheduled yet.</p>');
     if(el('planRows').planHTML!==list){
       el('planRows').innerHTML=list;
@@ -326,7 +339,7 @@ function createSchedule(a){
     const score=dailyScore(r);
     const rating=score!=null
       ? '<span class="daily-score" aria-label="Score '+esc(score)+'" style="background:'+a.scoreColor(score)+'">'+esc(score)+'</span>'
-      : '<button data-rate-today>'+icon('M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z')+' Add rating</button>';
+      : !a.owner() ? '' : '<button data-rate-today>'+icon('M12 2l3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z')+' Add rating</button>';
     const min=Math.round(a.minutes(r));
     const info=[r.yr,r.tc && r.tc+' tracks',min && min+' min'].filter(Boolean).join(' · ');
     return '<article class="daily-card"><button data-item="0" aria-label="Album details">'+art(r)+'</button>'+
@@ -334,7 +347,7 @@ function createSchedule(a){
         (state.resume?'<span>'+(tag==='Queue'?bookmark+' From queue':tag)+'</span>':rating)+'</div>'+
       '<button data-item="0" class="daily-info">'+fmt(date,{weekday:'long',month:'long',day:'numeric'})+title(r)+esc(info)+'</button>'+
       '<div class="daily-actions"><button data-play><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1L15 8 3 15Z"/></svg> Listen</button>'+
-      (tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
+      (!a.owner() || tag==='Listened'?'<button data-item="0">Details</button>':'<button data-swap '+(rows.length<2?'disabled':'')+'>'+shuffle+' Swap</button>')+'</div></article>';
   }
   function swap(i){
     changed=true;
@@ -354,9 +367,10 @@ function createSchedule(a){
     const b=e.target.closest('button');
     if(!b || !rows.length)return;
     const d=b.dataset;
-    if('rateToday' in d)a.rate(rows[0].r,new Date(),refresh);
+    if('rateToday' in d && a.owner())a.rate(rows[0].r,new Date(),refresh);
     if('play' in d)a.listen(rows[0].r);
     if('item' in d)a.details(rows[d.item].r);
+    if(!a.owner())return;
     if('swap' in d){
       changed=true;
       if(state.pin){swap(1);return;}
@@ -379,6 +393,7 @@ function createSchedule(a){
   el('planPause').innerHTML=icon('M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z');
   el('planSettings').innerHTML=icon('M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z');
   el('planSettings').onclick=()=>{
+    if(!a.owner())return;
     dialog.innerHTML='<form><strong>Plan settings</strong><small id="planStatus"></small><label>Album mix<select name="mix"><option value="priority">Queue first · 5 of 7</option><option value="balanced">Balanced</option><option value="only">Queue only</option></select></label>'+
       '<label>Maximum length<select name="max"><option value="0">Any length</option><option value="40">40 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option></select></label>'+
       '<small>A time limit skips albums with unknown lengths.</small><label><input type="checkbox" name="variety"> Space out repeat artists</label><label><input type="checkbox" name="exclude"> Skip live and instrumental editions</label><button>Save plan</button><button type="button">Cancel</button></form>';

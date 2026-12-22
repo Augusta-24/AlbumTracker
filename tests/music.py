@@ -34,6 +34,7 @@ def route(r):
         if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/music.css','/assets/favicon-32.png','/similarity.json']:
             return r.fulfill(path=url.path[1:] or 'index.html')
     if url.hostname=='script.google.com':
+        if req.method=='POST' and json.loads(req.post_data)['action']=='verifyPin':return r.fulfill(json={'ok':True})
         return r.fulfill(json=[] if 'action=discover' in url.query else catalog)
     if url.hostname=='itunes.apple.com':
         artist=parse_qs(url.query)['term'][0]
