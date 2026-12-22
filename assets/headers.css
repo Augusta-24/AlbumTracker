@@ -43,3 +43,8 @@
 #queueExpand::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
 #queueExpand[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
 #queueExpand:hover{background:#ffffff10}
+#page-listen.playing-art #listenGlow{background:none}
+#page-listen.playing-art .page-mist::before{
+ background:linear-gradient(90deg,#8950df 12%,#8950dfaa 32%,transparent 70%),var(--playing-cover) center/100% 100% no-repeat;
+ filter:blur(30px) saturate(145%)
+}

@@ -675,7 +675,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
-<link rel="stylesheet" href="assets/headers.css?v=4">
+<link rel="stylesheet" href="assets/headers.css?v=5">
 <script defer src="assets/music.js?v=4"></script>
 </head>
 <body>
@@ -3359,7 +3359,26 @@ function clearHomeSpotify() {
 // Playback samples are provisional until matched to a Spotify history event.
 // Keep one observation across pauses. Seeking ahead does not earn listening time.
 var observation=null, observerTimer;
+let listenArt = '';
+function updateListenClouds(data){
+  const url = data?.is_playing && !data.device?.is_private_session
+    ? data.item?.album?.images?.[0]?.url || '' : '';
+  if(url === listenArt)return;
+  listenArt = url;
+  const header = document.getElementById('page-listen');
+  header.style.removeProperty('--playing-cover');
+  header.classList.remove('playing-art');
+  if(!url)return;
+  const cover = new Image();
+  cover.onload = () => {
+    if(listenArt !== url)return;
+    header.classList.add("playing-art");
+    header.style.setProperty('--playing-cover','url('+JSON.stringify(cover.src)+')');
+  };
+  cover.src = url;
+}
 function observePlaylist(data){
+  updateListenClouds(data);
   var track=data && data.item, now=Date.now();
   if (!track || !track.id || !track.album || !data.context || data.context.type!=='playlist' ||
       data.device && data.device.is_private_session || !Number.isFinite(data.progress_ms)) {
@@ -3954,8 +3973,6 @@ function renderTonight() {
   quickKeys = picks.map(function(p) { return p.rec.key; });
   renderHomeRows();
   grid.innerHTML = '';
-  var glow = document.getElementById('listenGlow');
-  glow.replaceChildren();
   if (!picks.length) grid.textContent='No matching albums. Try another mix.';
   picks.forEach(function(p) {
     var why = p.shelf.reason(p.rec);
@@ -3992,7 +4009,6 @@ function renderTonight() {
       tint.className = 'pick-tint';
       tint.appendChild(wash);
       card.appendChild(tint);
-      glow.appendChild(cover.cloneNode(false));
     }
     card.addEventListener('click', function() {
       if(p.daily && wide.matches){
@@ -5923,13 +5939,14 @@ async function playerRequest(action,body,rec){
     if(valid()){
       playerMessage(e.message || 'Spotify connection failed');
       if(action && (!wide.matches || !rec))toast(e.message || playbackHint);
-      if(!action){liveTrack=null;drawPanel(queueAlbums(),true);}
+      if(!action){updateListenClouds(null);liveTrack=null;drawPanel(queueAlbums(),true);}
     }
   } finally {
     if(version===playerVersion){playerBusy=false;schedulePlayer(delay);}
   }
 }
 function resetPlayer(){
+  updateListenClouds(null);
   ++playerVersion;
   playerBusy=false;
   liveTrack=null;
