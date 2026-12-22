@@ -220,3 +220,22 @@ with sync_playwright() as pw:
  assert names(device(dec))[:len(original)-2]==original[2:]
  assert not errors
  print('One-time restoration and explicit promotion passed')
+
+ # Rating tomorrow early replaces only that slot, including on another device.
+ db.update(revision=0,plan=None)
+ d['listens']=[]
+ d['discover']=d["past"][:4]+d["journey"][:32]
+ page=device()
+ before=names(page)
+ target=next(r for r in d['past'] if r['al']==before[1])
+ open_album(target)
+ page.click('#qvLog button')
+ page.click('#rdSave')
+ page.wait_for_timeout(600)
+ page.click('[data-page=diary]')
+ page.wait_for_timeout(400)
+ after=names(page)
+ assert after[0]==before[0] and before[1] not in after and after[2:]==before[2:],(before,after)
+ assert names(device())==after
+ assert not errors
+ print('Early rating replaced only tomorrow and synced')

@@ -1,10 +1,22 @@
 'use strict';
 // A saved order is a calendar, not a ranking. Only a deliberate plan edit
 // admits new queue entries ahead of existing picks. Rollover fills the tail.
-function dailyOrder(queue, library, saved, options, {remix=false, refill=false}={}) {
+function dailyOrder(queue, library, saved, options, {remix=false, refill=false, replace=new Set()}={}) {
   const pool = new Map([...queue,...library].map(r=>[r.key,r]));
   const keys = queue.map(r=>r.key);
   const order = [...(saved.order || [])];
+  // Reserve unaffected dates before filling holes left by early ratings.
+  if(replace.size){
+    const reserved=new Set(order);
+    const spare=[...queue,...library].filter(r=>!reserved.has(r.key) && !replace.has(r.key));
+    for(let i=0;i<order.length;i++){
+      if(!replace.has(order[i]))continue;
+      const at=options.variety ? spare.findIndex(r=>!order.slice(Math.max(0,i-6),i+7).some(k=>pool.get(k)?.ar===r.ar)) : 0;
+      const next=spare.splice(Math.max(0,at),1)[0];
+      if(next)order[i]=next.key;
+      else order.splice(i--,1);
+    }
+  }
   if(order.length && !remix && !refill)return {order,queue:saved.queue || []};
   if(remix){
     const old = new Set(saved.queue || []);
@@ -218,12 +230,14 @@ function createSchedule(a){
     const midnight=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
     const since=state.midnight || midnight;
     const prior=new Set();
+    const early=new Set();
     const rollover=state.day!==day;
     const previous=state.missed?.r || state.assigned || (!state.completedKey && state.snapshot?.[0]);
     const dueDay=state.missed?.day || state.resume || state.day;
     let loggedOnDueDay=false;
     for(const r of catalog)for(const e of r.events||[]){
       if(e.type!=='listen')continue;
+      if(e.sc!=null && e.date>=since)early.add(identity(r));
       if(previous && identity(r)===identity(previous) && e.date.toDateString()===dueDay)loggedOnDueDay=true;
       if(today(e.date))logged.push({r,date:e.date});
       else if(e.date>=since && e.date<midnight)prior.add(identity(r));
@@ -324,7 +338,17 @@ function createSchedule(a){
     for(const r of state.snapshot||[]){
       if(!known.has(r.key))known.set(r.key,{...r,srcs:[],events:[],gn:[]});
     }
-    const plan=dailyOrder(q,lib,state,opts,{remix,refill:refill || rollover});
+    // A completed today is already outside order, so even slot zero can be tomorrow.
+    const todayPick=paused ? null : pin || done || state.assigned || previous;
+    const replace=new Set();
+    for(const k of state.order || []){
+      const r=known.get(k);
+      if(!r || (todayPick && identity(r)===identity(todayPick)))continue;
+      const id=identity(r);
+      if(early.has(id) || (!state.queue?.includes(k) && !queue.some(x=>x.key===k) && rated.has(id)))replace.add(k);
+    }
+    if(replace.size && revision!==null)changed=true;
+    const plan=dailyOrder(q,lib,state,opts,{remix,refill:refill || rollover,replace});
     if(revision!==null && !state.order?.length && plan.order.length)changed=true;
     state.order=plan.order;
     if(remix || !state.queue || !state.snapshot?.length)state.queue=queue.map(r=>r.key);
