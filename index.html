@@ -107,7 +107,8 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #popupTracks .trackHeart[aria-pressed=true]{color:#ff739f;fill:currentColor}
 #popupTracks .trackHeart svg{width:18px;height:18px}
 #popupTracks .popupSong{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-align:left;padding:12px 5px;border:none;background:none;color:white;font-size:14px}
-#popupTracks .popupSong span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#popupTracks .popupSong :is(.songNum,.meters){flex:none;width:16px}
+#popupTracks .popupSong .songName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 #popupTracks small{color:#9eb0c9}
 #popupTracks .popupSong[aria-current=true]{color:#83edc3;background:#ffffff0c;border-radius:9px}
 #popupTracks button:disabled{opacity:.5}
@@ -4436,10 +4437,11 @@ function popupSongs(rec,id,songs){
   songs.forEach((song,position)=>{
     const row=document.createElement('button');
     row.className='popupSong';
+    row.dataset.original=song.linked_from?.id || '';
     row.dataset.id=song.id;
     row.disabled=!song.id || song.is_playable===false || !!song.restrictions;
     const sec=Math.floor(song.duration_ms/1000);
-    row.innerHTML='<small>'+(position+1)+'</small><span>'+esc(song.name)+'</span><small>'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'</small>';
+    row.innerHTML='<small class="songNum">'+(position+1)+'</small><span class="meters" aria-hidden="true"><i></i><i></i><i></i></span><span class="songName">'+esc(song.name)+'</span><small>'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+'</small>';
     row.onclick=()=>{
       if(!canControl()){spBeginAuth(spCfg().cid,true);return;}
       playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position}},rec);
@@ -4449,7 +4451,12 @@ function popupSongs(rec,id,songs){
   markPopupSong();
 }
 function markPopupSong(){
-  document.querySelectorAll('.popupSong').forEach(btn=>btn.setAttribute('aria-current',String(btn.dataset.id===liveTrack?.trackId)));
+  const id=liveTrack?.trackId;
+  document.querySelectorAll('.popupSong').forEach(btn=>{
+    const active=!!id && (btn.dataset.id===id || btn.dataset.original===id);
+    btn.setAttribute('aria-current',String(active));
+    btn.classList.toggle('playing',active && liveTrack.playing);
+  });
 }
 function resetPopupSongs(){
   const pages=deskEl('coverPages'), list=deskEl('popupTracks'), tabs=deskEl('coverTabs');
