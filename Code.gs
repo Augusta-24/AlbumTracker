@@ -42,6 +42,7 @@ function doPost(e) {
     else if (action === 'updateSuggestion') result = updateSuggestionStatus(data);
     else if (action === 'verifyPin')        result = verifyPin(data);
     else if (action === 'playHistory')      result = playHistory_(data);
+    else if (action === 'quickRate') result = quickRate_(data);
     else if (action === 'setLibraryVisibility') result = setLibraryVisibility_(data);
     else if (action === 'syncSchedule')     result = syncSchedule_(data);
     else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
@@ -82,7 +83,7 @@ function sheetToObjects(sheet) {
 // The initial payload is much larger than CacheService's per-value limit, so
 // store it in small chunks. The cache keeps ordinary refreshes from rereading
 // every sheet while every successful write explicitly clears it.
-var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v2:';
+var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v3:';
 var ALL_DATA_CACHE_TTL = 300; // seconds
 var ALL_DATA_CACHE_CHUNK_SIZE = 60000;
 var ALL_DATA_CACHE_MAX_CHUNKS = 20;
@@ -273,6 +274,7 @@ function getAllData() {
   if (cached) return cached;
   var data = {
     hiddenLibrary: hiddenLibrary_(),
+    quickRatings: readQuickRatings_(),
     journey:     getJourney(),
     past:        getPast(),
     discover:    getDiscover(),
@@ -907,5 +909,42 @@ function setLibraryVisibility_(data){
     SpreadsheetApp.flush();
     clearAllDataCache_();
     return {hiddenLibrary:hidden};
+  }finally{lock.releaseLock();}
+}
+
+// Standalone library scores. No listen dates, queue edits, or schedule changes.
+function readQuickRatings_(){
+  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Spin Tracker Ratings');
+  if(!sh || sh.getRange('A1').getValue()!=='Album key v1')return [];
+  var n=sh.getLastRow()-1;
+  return n>0?sh.getRange(2,1,n,2).getValues():[];
+}
+function quickRate_(data){
+  if(!checkPin(data.pin))return {error:'Unauthorized'};
+  var batch=data.ratings;
+  if(!Array.isArray(batch) || !batch.length || batch.length>50 || !batch.every(function(row){
+    return Array.isArray(row) && typeof row[0]==='string' && /^(sp|nm):.+$/.test(row[0]) &&
+      row[0].length<=500 && Number.isInteger(row[1]) && row[1]>=1 && row[1]<=100;
+  }))return {error:'Invalid ratings'};
+  var lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  try{
+    var ss=SpreadsheetApp.getActiveSpreadsheet(), sh=ss.getSheetByName('Spin Tracker Ratings');
+    if(sh && sh.getRange('A1').getValue()!=='Album key v1')return {error:'Unexpected ratings sheet'};
+    var scores=new Map(readQuickRatings_()), added=[];
+    batch.forEach(function(row){
+      // Retries are safe, and a second device cannot overwrite an earlier score.
+      if(!scores.has(row[0])){scores.set(row[0],row[1]);added.push([row[0],row[1]]);}
+    });
+    if(!sh){
+      sh=ss.insertSheet('Spin Tracker Ratings');
+      sh.getRange(1,1,1,2).setValues([['Album key v1','Score']]);
+    }
+    if(added.length){
+      sh.getRange(sh.getLastRow()+1,1,added.length,2).setValues(added);
+      SpreadsheetApp.flush();
+      clearAllDataCache_();
+    }
+    return {ratings:batch.map(function(row){return [row[0],scores.get(row[0])];})};
   }finally{lock.releaseLock();}
 }

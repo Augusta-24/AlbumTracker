@@ -362,6 +362,32 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
   .daily-score[style*="-foil"],.pickScore[style*="-foil"]{animation:scoreShine 6s ease-in-out infinite}
   :is(button,.cover):hover [style*="-foil"]{animation:scoreShine 3s ease-out}
 }
+#page-library .page-header{position:relative}
+#qrOpen{position:absolute;right:0;top:0;background:#88bfff18;border:1px solid #aecfff38;color:#c8deff;border-radius:22px;padding:10px 14px;font-weight:650}
+html:not(.owner-mode) #qrOpen{display:none}
+#quickRate{width:min(410px,94vw);max-height:90dvh;margin:auto;color:#eff5ff;background:linear-gradient(150deg,#203451,#111c2e 44%,#0d1522);border:1px solid #ffffff24;border-radius:22px;padding:20px;box-shadow:0 16px 72px #0009;overscroll-behavior:contain}
+#quickRate::backdrop{background:#01060dcc;backdrop-filter:blur(6px)}
+#quickRate :is(header,.qrTools,.qrAlbum,.qrEntry){display:flex;align-items:center;gap:10px}
+#quickRate header{font-size:20px}
+#quickRate button{background:none;color:#b9d8ff;border:0;min-height:40px;font-size:14px;font-weight:650;cursor:pointer}
+#quickRate #qrClose{font-size:26px;width:36px}
+#qrCount{margin-left:auto;font-size:13px;color:#bbd1f0}
+#qrProgress{width:100%;height:4px;accent-color:#74e1c6}
+#quickRate .qrTools{justify-content:space-between;font-size:12px;color:#bacbe2;gap:4px;margin-top:8px}
+#quickRate input{background:#0b1424;border:1px solid #92baff47;color:white;border-radius:11px;text-align:center;font-family:inherit}
+#quickRate input[type=number]{width:60px;height:36px;font-size:16px;appearance:textfield}
+#quickRate input::-webkit-inner-spin-button{appearance:none}
+#qrError,#quickRate #qrRemove{color:#ffacb8}
+#quickRate .qrAlbum{gap:16px;margin:22px 0}
+#qrArt{width:38%;aspect-ratio:1;object-fit:cover;border-radius:12px;box-shadow:0 6px 20px #0007}
+#qrName{font-size:21px;line-height:1.15;letter-spacing:-.03em;margin:6px 0;overflow-wrap:anywhere}
+#qrArtist{color:#c0d1e9;overflow-wrap:anywhere}
+#qrYear{color:#87e4d3}
+#quickRate #qrValue{width:31%;font-size:22px;height:52px;font-weight:800}
+#quickRate #qrValue::placeholder{font-size:16px}
+#quickRate [type=submit]{flex:1;background:#3167ec;color:white;border-radius:13px;height:52px;font-size:16px}
+#quickRate footer{border-top:1px solid #ffffff14;color:#9fb3cf;padding-top:12px;font-size:12px;line-height:1.6}
+#qrStatus{color:#a8e7dd}
 /* Album sleeve */
 #qvSheet{isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding:0;}
 #qvSheet .qv-hero{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;padding:0 21px calc(24px + env(safe-area-inset-bottom))}
@@ -906,7 +932,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   <div class="page-mist" aria-hidden="true"></div>
   <div class="page-header">
     <div class="page-title">Library</div>
-   <span id="libSummary"></span>
+   <span id="libSummary"></span><button id="qrOpen">Quick Rate</button>
   </div>
   <div class="libTabs">
       <div class="music-switch" id="librarySwitch" role="group" aria-label="Library">
@@ -982,6 +1008,20 @@ html:not(.owner-mode) #railFooter{justify-content:center}
 </div><!-- /page-journey -->
 
 <!-- ══════════ QUICK VIEW SHEET ══════════ -->
+<dialog id="quickRate" aria-labelledby="qrTitle">
+  <header><strong id="qrTitle">Quick Rate</strong><span id="qrCount"></span><button id="qrClose" aria-label="Close Quick Rate">×</button></header>
+  <progress id="qrProgress" aria-label="Albums reviewed"></progress>
+  <div class="qrTools"><label>Release years <input id="qrFrom" aria-label="From year" type="number" min="1900"></label> – <input id="qrTo" aria-label="Through year" type="number" min="1900"><button id="qrApply">Apply</button></div>
+  <p id="qrError" role="alert" hidden></p>
+  <form id="qrForm">
+    <div class="qrAlbum"><img id="qrArt" alt=""><div><small id="qrYear"></small><h2 id="qrName"></h2><div id="qrArtist"></div></div></div>
+    <div class="qrEntry"><input id="qrValue" aria-label="Album score" inputmode="numeric" pattern="[1-9][0-9]?|100" required placeholder="1–100" enterkeyhint="next" autocomplete="off"><button type="submit">Save &amp; Next →</button></div>
+    <div class="qrTools"><button type="button" id="qrSkip">Skip</button><button type="button" id="qrRemove">Remove from Library</button></div>
+  </form>
+  <p id="qrEmpty" hidden></p>
+  <button id="qrReview" hidden>Review skipped</button>
+  <footer>Ratings won’t add listens to History.<div role="status" id="qrStatus"></div><button id="qrRetry" hidden>Retry sync</button></footer>
+</dialog>
 <div class="sheet-wrap" id="qvWrap">
   <div class="sheet-backdrop" data-close="qv"></div>
   <div class="sheet" id="qvSheet">
@@ -1398,7 +1438,7 @@ function apiPost(body, cb) {
   }
   fetch(SCRIPT_URL, {
     method: 'POST',
-    keepalive: body.action === 'syncSchedule' || body.action === 'addDiscover' || body.action === 'removeDiscover',
+    keepalive: body.action === 'quickRate' || body.action === 'syncSchedule' || body.action === 'addDiscover' || body.action === 'removeDiscover',
     headers: {'Content-Type': 'text/plain'},
     body: JSON.stringify(body)
   })
@@ -1429,6 +1469,7 @@ function fetchAllData(cb) {
     Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
     window.ALBUMS = DB.journey;
     buildCatalog();
+    quickRate.load(data);
     if(document.getElementById('page-journey').classList.contains('active')) renderJourney();
     cb(refresh);
     syncLibraryChanges();
@@ -1592,6 +1633,7 @@ function buildCatalog() {
     rec.events.forEach(function(e) { if (e.rx) lastRx = e.rx; });
     rec.lastRx = lastRx;
   });
+  quickRate.apply();
 }
 
 // Effective "previous score" for comparisons: latest known score
@@ -1678,6 +1720,7 @@ function updateOwnerUi() {
   document.documentElement.classList.toggle('owner-mode',isOwner());
   if(schedule && isOwner())schedule.sync();
   syncLibraryChanges();
+  quickRate.sync();
   refreshSuggestionSource();
   schedulePlayer(0);
   document.getElementById('ownerDot').style.display = isOwner() ? 'block' : 'none';
@@ -3052,8 +3095,145 @@ function hasPostJourneyListen(rec) {
   return rec.events.some(function(e) { return e.type !== 'journey'; });
 }
 
+// Quick scores belong to the Library, never to a dated listen.
+const quickRate=(()=>{
+  const dialog=deskEl('quickRate'), input=deskEl('qrValue'), form=deskEl('qrForm');
+  const from=deskEl('qrFrom'), to=deskEl('qrTo'), year=new Date().getFullYear();
+  const pending=new Map(lsGet('quickPending',[]));
+  let scores=new Map(), ready=false, busy=false, failed='', timer, session, current;
+  function apply(){
+    for(const r of CAT){
+      if(!r.srcs.includes('past') || r.jsc!=null || r.events.some(e=>e.sc!=null))continue;
+      r.latestScore=scores.get(r.key) ?? (isOwner()?pending.get(r.key):null) ?? null;
+    }
+  }
+  function status(){
+    const n=pending.size;
+    deskEl('qrRetry').hidden=!n || busy || !failed;
+    deskEl('qrStatus').textContent=!n?(failed || (ready?'All ratings synced':'Device only · Update Apps Script to sync ratings')):
+      n+' saved on device · '+(!ready?'Update Apps Script to sync':failed || (busy?'Syncing…':'Waiting to sync'));
+    deskEl('qrOpen').textContent='Quick Rate'+(n?' · '+n:'');
+  }
+  function sync(){
+    if(!isOwner())return;
+    clearTimeout(timer);timer=null;
+    apply();
+    if(!ready || busy || !pending.size){status();return;}
+    const batch=Array.from(pending).slice(0,50);
+    busy=true;failed='';status();
+    apiPost({action:'quickRate',ratings:batch,pin:OWNER.pin},res=>{
+      busy=false;
+      const ack=res?.ratings;
+      if(!Array.isArray(ack) || ack.length!==batch.length || !ack.every((row,i)=>
+        row?.[0]===batch[i][0] && Number.isInteger(row[1]) && row[1]>=1 && row[1]<=100)){
+        failed='Sync failed. Scores kept on this device.';status();return;
+      }
+      for(const [key,value] of ack){
+        if(value!==pending.get(key))failed='An existing shared score was kept.';
+        scores.set(key,value);pending.delete(key);
+      }
+      lsSet('quickPending',Array.from(pending));
+      apply();status();
+      if(!dialog.open)refreshLibraryViews();
+      if(pending.size)sync();
+    });
+  }
+  function eligible(){
+    const queue=queueAlbums(), keys=new Set(queue.map(x=>x.key));
+    const titles=new Set(queue.map(x=>recommendationDismissKey(x.rec)));
+    return libraryRecords().filter(r=>isThrowback(r) && !r.srcs.includes('discover') &&
+      !keys.has(r.key) && !titles.has(recommendationDismissKey(r)) &&
+      +r.yr>=session.from && +r.yr<=session.to)
+      .sort((a,b)=>b.yr-a.yr || a.ar.localeCompare(b.ar) || a.al.localeCompare(b.al));
+  }
+  function show(){
+    const available=eligible(), skipped=new Set(session.skipped);
+    const left=available.filter(r=>!skipped.has(r.key));
+    current=left[0];
+    const count=session.done+left.length;
+    deskEl('qrCount').textContent=(session.done+(current?1:0))+' of '+count;
+    deskEl('qrProgress').max=count||1;
+    deskEl('qrProgress').value=session.done;
+    deskEl('qrReview').hidden=!available.some(r=>skipped.has(r.key));
+    form.hidden=!current;
+    deskEl('qrEmpty').hidden=!!current;
+    deskEl('qrEmpty').textContent=session.done?'All caught up for these years.':'No unrated past albums in this range.';
+    input.value='';input.style.background='';input.style.color='';
+    deskEl('qrError').hidden=true;
+    lsSet('quickSession',session);status();
+    if(!current)return;
+    deskEl('qrYear').textContent=current.yr;
+    deskEl('qrName').textContent=current.al;
+    deskEl('qrArtist').textContent=current.ar;
+    const img=deskEl('qrArt');
+    img.hidden=!current.im;img.onerror=()=>img.hidden=true;
+    if(current.im)img.src=current.im;
+    input.focus({preventScroll:true});
+  }
+  function error(text){
+    deskEl('qrError').textContent=text;deskEl('qrError').hidden=false;
+  }
+  function start(){
+    if(!isOwner())return;
+    const lo=from.valueAsNumber, hi=to.valueAsNumber;
+    if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<1900||hi>year||lo>hi)
+      return error('Choose years from 1900 to '+year+', earliest first.');
+    session={from:lo,to:hi,skipped:[],done:0};show();
+  }
+  deskEl('qrOpen').onclick=()=>{
+    if(!isOwner())return;
+    session=lsGet('quickSession',null) || {from:year-9,to:year,skipped:[],done:0};
+    from.max=to.max=year;from.value=session.from;to.value=session.to;
+    dialog.showModal();show();
+  };
+  deskEl('qrApply').onclick=start;
+  deskEl('qrReview').onclick=start;
+  deskEl('qrClose').onclick=()=>dialog.close();
+  deskEl('qrRetry').onclick=sync;
+  dialog.onclose=()=>{
+    sync();refreshLibraryViews();renderTonight();renderShelves();
+    if(schedule)schedule.refresh();
+  };
+  input.oninput=()=>{
+    const valid=/^([1-9]\d?|100)$/.test(input.value);
+    input.style.background=valid?scoreFinish(+input.value):'';
+    input.style.color=valid && +input.value>=80?'#101827':'white';
+  };
+  function advance(action){
+    if(!isOwner() || !current)return;
+    const key=current.key;
+    if(!eligible().some(r=>r.key===key)){show();error('The list changed. Check this album before rating.');return;}
+    if(action==='save'){
+      const score=Number(input.value);
+      if(!Number.isInteger(score)||score<1||score>100)return error('Enter a whole score from 1 to 100.');
+      pending.set(key,score);
+      try{localStorage.setItem('aj4_quickPending',JSON.stringify(Array.from(pending)));}
+      catch(e){pending.delete(key);return error('Device storage unavailable. Score was not saved.');}
+      current.latestScore=score;
+      failed='';
+      if(!timer)timer=setTimeout(()=>{timer=null;sync();},2500);
+    }else if(action==='remove'){
+      setLibraryHidden(current,true);
+      if(!libraryHidden(current))return;
+    }else session.skipped.push(key);
+    session.done++;show();
+    if(!current)sync();
+  }
+  form.onsubmit=e=>{e.preventDefault();advance('save');};
+  deskEl('qrSkip').onclick=()=>advance('skip');
+  deskEl('qrRemove').onclick=()=>advance('remove');
+  window.addEventListener('online',sync);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)sync();});
+  return {apply,sync,load(data){
+    ready=Array.isArray(data.quickRatings);
+    scores=new Map(data.quickRatings||[]);
+    apply();
+    if(dialog.open)show();
+  }};
+})();
+
 function isThrowback(rec) {
-  return rec.srcs.includes('past') && !rec.events.length;
+  return rec.srcs.includes('past') && !rec.events.length && prevScoreOf(rec)==null;
 }
 function buildShelves() {
   var shelves = [];
@@ -5176,7 +5356,7 @@ function renderLibrary() {
 function buildHistoryData() {
   return libraryRecords().map(function(r) {
     var post = r.events.filter(function(e) { return e.type !== 'journey' && e.sc != null; });
-    var rs = post.length ? post[post.length - 1].sc : null;
+    var rs = post.length ? post[post.length - 1].sc : r.jsc==null ? r.latestScore : null;
     return {
       rec: r, ar: r.ar, al: r.al, sc: r.jsc, rs: rs,
       d: r.jday, yr: r.yr, im: r.im, au: r.au, am: r.am, id: r.id,

@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         for el in ['#settingsBtn','#qvLog','#qvSave','#qvDismiss','#planPause','#planSettings',
                    '[data-rate-today]','[data-more]','[data-swap]','.queueActions','.step',
                    '#suggestionForm','#queueShuffle','#shuffleQueue','#viewQueue','#crateSave',
-                   '#librarySwitch','#discoverSwitch','#listenNotice','#planNotice','#review','.like-dismiss']:
+                   '#qrOpen','#librarySwitch','#discoverSwitch','#listenNotice','#planNotice','#review','.like-dismiss']:
             assert not p.locator(el+':visible').count(),el
     for width in [1440,375]:
         p.set_viewport_size(dict(width=width,height=850))

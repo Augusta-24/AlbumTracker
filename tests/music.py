@@ -163,7 +163,7 @@ with sync_playwright() as pw:
     assert json.loads(calls[-1][2])['offset']['position']==1
     p.click('#albumSongs .trackActions:first-child button:last-child')
     p.click('#musicDialog .musicLead')
-    p.wait_for_selector('dialog',state='hidden')
+    p.wait_for_selector('#musicDialog',state='hidden')
     assert calls[-1][1]=='/playlists/1/items'
     p.click('[data-page=library]')
     p.set_viewport_size(dict(width=375,height=812))
@@ -201,8 +201,8 @@ with sync_playwright() as pw:
     p.fill('[name=titleText]','New name')
     p.fill('[name=details]','Test edit')
     p.set_input_files('[name=art]',dict(name='cover.jpg',mimeType='image/jpeg',buffer=b'test'))
-    p.click('dialog button[type=submit]')
-    p.wait_for_selector('dialog',state='hidden')
+    p.click('#musicDialog button[type=submit]')
+    p.wait_for_selector('#musicDialog',state='hidden')
     assert calls[-1][1]=='/playlists/1/images'
     p.evaluate('''openReactionSheet({isNew:true,albumId:"demo0",artist:"Sleep Token",album:"Velvet Sky",favTrack:"Single Favorite"})''')
     p.wait_for_selector('.track-opt[aria-pressed="true"]')
@@ -232,9 +232,9 @@ with sync_playwright() as pw:
     p.click("#player .songHeart")
     p.click('text=Build from favorites')
     p.wait_for_function("document.querySelectorAll('.favoriteChoice').length===4")
-    p.click('dialog button:has-text("Create playlist")')
-    p.click('dialog button[type=submit]')
-    p.wait_for_selector('dialog',state='hidden')
+    p.click('#musicDialog button:has-text("Create playlist")')
+    p.click('#musicDialog button[type=submit]')
+    p.wait_for_selector('#musicDialog',state='hidden')
     assert json.loads(calls[-2][2])['public'] is False and calls[-1][1]=='/playlists/3/items'
     p.click('#musicLibrary .musicLead:has-text("Rotation 2")')
     p.wait_for_selector('#musicLibrary p a')
@@ -245,7 +245,7 @@ with sync_playwright() as pw:
     p.click('text=New Artists')
     p.wait_for_selector('.musicResult')
     p.click('.musicResult button:has-text("•••")')
-    p.click('dialog button:text-is("Not interested")')
+    p.click('#musicDialog button:text-is("Not interested")')
     p.click('text=Deep Cuts')
     p.wait_for_selector('.musicResult')
     for width in [1440,1024,390,320]:
@@ -263,8 +263,8 @@ with sync_playwright() as pw:
     p.click('#musicLibrary .musicLead')
     p.click('#musicLibrary .trackActions button:last-child')
     p.wait_for_selector('#musicDialog .musicLead')
-    p.click('dialog button[aria-label=Close]')
-    assert not p.locator('dialog').is_visible()
+    p.click('#musicDialog button[aria-label=Close]')
+    assert not p.locator('#musicDialog').is_visible()
     p.click('[data-page=listen]')
     p.wait_for_selector('.playlistCover')
     if os.getenv('SPIN_CAPTURE'):
@@ -303,9 +303,9 @@ with sync_playwright() as pw:
     p.click('#discoverSwitch button:last-child')
     p.wait_for_selector('.musicResult')
     p.click('.musicResult button:has-text("＋")')
-    p.wait_for_selector('dialog button:text-is("Enable Spotify playlists")')
+    p.wait_for_selector('#musicDialog button:text-is("Enable Spotify playlists")')
     with p.expect_request('https://accounts.spotify.com/authorize**') as auth:
-        p.click('dialog button:text-is("Enable Spotify playlists")')
+        p.click('#musicDialog button:text-is("Enable Spotify playlists")')
     scopes = parse_qs(urlsplit(auth.value.url).query)['scope'][0].split()
     assert {'playlist-read-private','playlist-read-collaborative','playlist-modify-public',
             'playlist-modify-private','ugc-image-upload','user-modify-playback-state'} <= set(scopes)
