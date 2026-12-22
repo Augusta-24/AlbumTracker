@@ -3947,7 +3947,7 @@ function renderTonight() {
       return {rec:rec,shelf:{id:'mode',reason:function(){return mode + ' · Quick pick';}}};
     });
   }
-  if(dailyPick){
+  if(mode === 'Mix' && dailyPick){
     picks=picks.filter(p=>p.rec.key!==dailyPick.key && recommendationDismissKey(p.rec)!==recommendationDismissKey(dailyPick)).slice(0,3);
     picks.unshift({rec:dailyPick,daily:true,shelf:{id:'schedule',reason:()=> 'Today’s Album'}});
   }
