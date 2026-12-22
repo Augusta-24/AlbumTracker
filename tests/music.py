@@ -102,6 +102,8 @@ with sync_playwright() as pw:
     p.click('#miniAlbum')
     p.wait_for_selector('#coverTabs')
     p.wait_for_timeout(400)
+    def popup_geometry():return [p.locator(selector).bounding_box() for selector in ("#qvSheet","#qvAl")]
+    album_geometry=popup_geometry()
     box=p.locator('#coverPages').bounding_box()
     touch=p.context.new_cdp_session(p)
     for i in range(11):
@@ -109,6 +111,7 @@ with sync_playwright() as pw:
         touch.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[point]))
     touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
     p.wait_for_function("document.querySelector('#coverPages').scrollLeft>300")
+    assert popup_geometry()==album_geometry
     p.click('#popupTracks .trackActions:last-child .trackHeart')
     p.click('#popupTracks .trackActions:last-child .trackHeart')
     p.click('#popupTracks .popupSong:has-text("Jaded")')
