@@ -73,3 +73,10 @@
 @media(max-width:480px){#librarySwitch button{padding-inline:7px;font-size:13px}#librarySwitch{gap:2px}.libTabs{gap:3px}}
 @media(hover:hover){#artistList summary:hover,#artistList .artistAlbum:hover{background:#99bdff0d;border-radius:14px}}
 @media(max-width:370px){.libTabs{flex-wrap:wrap}#libSeg{gap:0}#libSeg button{width:32px}#librarySwitch button{padding-inline:5px}}
+#artistLibrary{container-type:inline-size}
+.artistTools{display:flex;gap:8px;margin-bottom:10px}
+.artistTools #artistSearch{min-width:0;margin:0;flex:1}
+#artistSort{background:#142238;color:#cde1ff;border:1px solid #ffffff18;border-radius:14px;padding:0 9px;font-size:13px}
+#artistList{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;column-gap:16px}
+@container (min-width:600px){#artistList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:340px){.artistTools{flex-direction:column}#artistSort{height:38px}}

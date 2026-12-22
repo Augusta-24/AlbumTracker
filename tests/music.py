@@ -161,6 +161,17 @@ with sync_playwright() as pw:
     p.click('[data-page=library]')
     p.set_viewport_size(dict(width=375,height=812))
     p.click('#librarySwitch button:text-is("Artists")')
+    def columns():return p.locator('#artistList').evaluate("e=>getComputedStyle(e).gridTemplateColumns.split(' ').length")
+    assert columns()==1
+    assert p.input_value('#artistSort')=='average'
+    for field in ['average','rated','name']:
+        p.select_option('#artistSort',field)
+        assert p.locator('#artistList').evaluate('''(e,key)=>Array.from(e.children).every((d,i,a)=>!i || (key==="name" ?
+          a[i-1].dataset.artist.localeCompare(d.dataset.artist,undefined,{numeric:true,sensitivity:"base"})<=0 :
+          +a[i-1].dataset[key]>=+d.dataset[key]))''',field)
+    p.set_viewport_size(dict(width=1440,height=900))
+    assert columns()==2
+    p.set_viewport_size(dict(width=375,height=812))
     p.fill('#artistSearch','sleep token')
     p.click('#artistList summary:visible')
     p.wait_for_selector('#artistList .artistAlbum b')

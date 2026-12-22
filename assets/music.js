@@ -61,12 +61,16 @@ window.createSpinMusic = function createSpinMusic(app) {
     }
     function artistRow([key,records]){
       records.sort((a,b)=>(app.score(b)??-1)-(app.score(a)??-1));
-      const name=records[0].ar, rated=records.filter(r=>app.score(r)!=null).length;
+      const name=records[0].ar, scores=records.map(r=>app.score(r)).filter(v=>v!=null);
+      const rated=scores.length;
+      const average=rated?scores.reduce((sum,v)=>sum+Number(v),0)/rated:-1;
       const d=document.createElement('details');
       d.dataset.artist=key;
+      d.dataset.rated=rated;
+      d.dataset.average=average;
       const portrait=photo(top.get(key)) || records.find(r=>r.im)?.im;
       d.innerHTML='<summary><img alt="" loading="lazy" '+(portrait?'src="'+esc(portrait)+'"':'')+'><span>'+esc(name)+
-        '<small>'+records.length+' album'+(records.length===1?'':'s')+' · '+rated+' rated</small></span></summary>';
+        '<small>'+records.length+' album'+(records.length===1?'':'s')+' · '+rated+' rated'+(rated?' · '+average.toFixed(1)+' avg':'')+'</small></span></summary>';
       function profile(){
         return cached(profiles,key,async()=>{
           if(top.get(key)?.id)return top.get(key);
@@ -125,8 +129,18 @@ window.createSpinMusic = function createSpinMusic(app) {
       d.open=opened.has(key);
       return d;
     }
-    const rows=[...groups].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(artistRow);
-    list.replaceChildren(...rows);
+    const rows=[...groups].map(artistRow);
+    const sort=el('artistSort');
+    const names=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+    sort.onchange=()=>{
+      const field=sort.value;
+      rows.sort((a,b)=>{
+        const difference=field==='name'?0:b.dataset[field]-a.dataset[field];
+        return difference || names.compare(a.dataset.artist,b.dataset.artist);
+      });
+      list.replaceChildren(...rows);
+    };
+    sort.onchange();
     search.oninput=()=>{
       const q=artistKey(search.value);
       for(const d of rows)d.hidden=!d.dataset.artist.includes(q);
