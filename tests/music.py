@@ -89,6 +89,15 @@ with sync_playwright() as pw:
     p.reload()
     p.wait_for_selector('#homeReturn .playlistCover')
     p.wait_for_function("document.querySelectorAll('#homeReturn .playlistCover').length===2")
+    p.click('#player .songHeart')
+    p.set_viewport_size(dict(width=390,height=844))
+    p.wait_for_selector('#miniPlayer .songHeart[aria-pressed=true]')
+    assert p.inner_text('#miniAlbum b')=='Circle With Me'
+    assert p.locator('#miniToggle svg path').is_visible()
+    p.click('#miniPlayer .songHeart')
+    assert p.evaluate('JSON.parse(localStorage.aj4_heartedSongs).length')==0
+    p.set_viewport_size(dict(width=1280,height=850))
+    p.wait_for_selector('#miniPlayer',state='hidden')
     titles=p.locator('#homeReturn .cover-al').all_text_contents()
     assert len(titles)==10 and 'Heavy Rotation 2' in titles[:6],titles
     assert 'Supercycle (Live)' in titles and 'Expired' not in titles and 'Eternal Blue' in titles,titles
@@ -128,8 +137,9 @@ with sync_playwright() as pw:
         p.click('#rdSave')
     assert json.loads(saved.value.post_data)['favTrack']=='Second Song\nThird, Song'
     p.wait_for_selector('#rdWrap.open',state='detached')
+    p.click("#player .songHeart")
     p.click('text=Build from favorites')
-    p.wait_for_function("document.querySelectorAll('.favoriteChoice').length===3")
+    p.wait_for_function("document.querySelectorAll('.favoriteChoice').length===4")
     p.click('dialog button:has-text("Create playlist")')
     p.click('dialog button[type=submit]')
     p.wait_for_selector('dialog',state='hidden')

@@ -62,6 +62,19 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent;}
 html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 
 /* NAV */
+#miniPlayer[hidden],.songHeart[hidden],html:not(.owner-mode) :is(#miniPlayer,.songHeart){display:none!important}
+.songHeart,#miniToggle{border:0;background:none;color:white;width:44px;height:44px;display:grid;place-items:center;flex:none;fill:none}
+.songHeart[aria-pressed=true]{color:#ff739f;fill:currentColor}
+#player .songHeart{order:3;margin:-10px -8px -10px 0}
+#player #deckSource{margin-right:auto}
+#miniPlayer{position:absolute;bottom:100%;left:7px;right:7px;display:flex;align-items:center;background:linear-gradient(115deg,#243352,#151e31);border:1px solid #ffffff20;border-radius:14px;padding:6px;box-shadow:0 -5px 18px #0004}
+#miniAlbum{border:0;background:none;color:white;display:flex;align-items:center;gap:10px;text-align:left;min-width:0;flex:1}
+#miniAlbum img{width:44px;height:44px;border-radius:9px}
+#miniAlbum span{min-width:0}
+#miniAlbum :is(b,small){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#miniAlbum small{color:#bed0e6;font-size:12px;margin-top:3px}
+#miniToggle svg{width:21px;height:21px;fill:currentColor}
+html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + env(safe-area-inset-bottom))}
 #tabBar{
   position:fixed;bottom:0;left:0;right:0;z-index:100;
   background:rgba(11,21,32,0.95);
@@ -623,7 +636,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=2">
 <link rel="stylesheet" href="assets/history.css?v=2">
-<script defer src="assets/music.js?v=4"></script>
+<script defer src="assets/music.js?v=5"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
@@ -1081,7 +1094,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
 <!-- ══════════ NAV ══════════ -->
 <aside id="player" class="desk" aria-label="Listening panel">
   <div class="qv-glow"><img id="deckGlow" alt=""></div>
-  <div class="deckHead"><b id="deckSource"></b><span id="deckInfo"></span><button id="closeDaily" hidden aria-label="Return to player">×</button></div>
+  <div class="deckHead"><button type="button" class="songHeart" aria-label="Favorite track" aria-pressed="false" hidden><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.5C-2 6 6 0 12 6c6-6 14 0 8.5 6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><b id="deckSource"></b><span id="deckInfo"></span><button id="closeDaily" hidden aria-label="Return to player">×</button></div>
   <button id="albumDeck" aria-label="Open album details">
     <div class="qv-sleeve"><div class="qv-record"><img id="deckLabel" alt=""></div><img class="qv-art" id="deckCover" alt=""></div>
     <strong id="deckTitle"></strong><small id="deckArtist"></small>
@@ -1126,6 +1139,11 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
 </aside>
 <nav id="tabBar">
+  <div id="miniPlayer" hidden>
+    <button id="miniAlbum"><img alt=""><span><b></b><small></small></span></button>
+    <button type="button" class="songHeart" aria-label="Favorite track" aria-pressed="false" hidden><svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.5C-2 6 6 0 12 6c6-6 14 0 8.5 6.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+    <button id="miniToggle"><svg viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+  </div>
   <div class="desk" id="brand"><img src="assets/favicon-32.png?v=8" width="32" height="32" alt="Spin Tracker"><span aria-hidden="true">Spin Tracker</span></div>
 
   <button class="tab-btn active" data-page="listen">
@@ -2287,7 +2305,7 @@ window.spSync = function(force) {
 
   spApi('/me/player/currently-playing', function(nowPlaying) {
     if(!isOwner() || !spConnected())return;
-    if(!(canControl() && wide.matches))observePlaylist(nowPlaying);
+    if(!canControl())observePlaylist(nowPlaying);
     var nowAlbum = (nowPlaying && nowPlaying.is_playing && nowPlaying.item && nowPlaying.item.album) ? nowPlaying.item.album.id : null;
 
     var qs = '/me/player/recently-played?limit=50';
@@ -2584,6 +2602,11 @@ window.logListen = function(args, cb) {
 function favoriteTitles(value){
   return Array.from(new Set(String(value ?? '').split(/\r?\n/).filter(Boolean)));
 }
+function heartedSongs(){return lsGet('heartedSongs',[]);}
+function finishHearts(id){
+  lsSet('heartedSongs',heartedSongs().filter(x=>x.rec.id!==id));
+  renderTransport();
+}
 var rdCtx = null;
 
 window.openReactionSheet = function(ctx) {
@@ -2632,6 +2655,8 @@ window.openReactionSheet = function(ctx) {
   rdCtx.favTrack = ctx.favTrack || '';
   if (ctx.albumId && (spConnected() || MOCK_SPOTIFY)) {
     const selected=new Set(favoriteTitles(ctx.favTrack));
+    for(const x of heartedSongs())if(x.rec.id===ctx.albumId)selected.add(x.title);
+    ctx.favTrack=[...selected].join('\n');
     const count=document.getElementById('favoriteCount');
     const titles=[];
     function updateSelection(){
@@ -2717,6 +2742,7 @@ document.getElementById('rdSave').addEventListener('click', function() {
     }, function(ok, ts) {
       saveBtn.disabled = false;
       if (!ok) return;
+      finishHearts(newCtx.albumId);
       closeReactionSheet();
       toast('Saved ' + score + ' to History');
       if (newCtx.onSaved) newCtx.onSaved(ts);
@@ -2752,6 +2778,7 @@ document.getElementById('rdSave').addEventListener('click', function() {
       if(schedule)schedule.refresh();
       const saved=DB.listens.find(l=>l.ts===rdCtx.ts && l.id===(rdCtx.albumId||''));
       if(saved)saved.ft=rdCtx.favTrack || '';
+      finishHearts(rdCtx.albumId);
       renderDiary();
       toast('Details saved');
       renderShelves();
@@ -3113,10 +3140,10 @@ function observePlaylist(data){
 }
 function scheduleObservation(){
   clearTimeout(observerTimer);
-  if(document.hidden || !isOwner() || !spConnected() || MOCK_SPOTIFY || (canControl() && wide.matches))return;
+  if(document.hidden || !isOwner() || !spConnected() || MOCK_SPOTIFY || canControl())return;
   observerTimer=setTimeout(function(){
     spApi('/me/player/currently-playing',function(data){
-      if(isOwner() && spConnected() && !document.hidden && !(canControl() && wide.matches))observePlaylist(data);
+      if(isOwner() && spConnected() && !document.hidden && !canControl())observePlaylist(data);
       scheduleObservation();
     });
   },15000);
@@ -5127,8 +5154,9 @@ function controlButton(prefix,rec){
 }
 function schedulePlayer(delay){
   scheduleObservation();
+  if(!canControl())renderTransport();
   clearTimeout(playerTimer);
-  if(canControl() && wide.matches && !document.hidden)
+  if(canControl() && !document.hidden)
     playerTimer=setTimeout(function(){playerRequest('');},Math.max(delay,retryAt-Date.now()));
 }
 function progressTick(){
@@ -5139,7 +5167,44 @@ function progressTick(){
   function clock(ms){return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');}
   deskEl('songTime').textContent=clock(pos)+' / '+clock(t.duration);
 }
+function loggedFavorite(t){
+  return CAT_BY_ID[t.rec.id]?.events.some(e=>favoriteTitles(e.fav).includes(t.title));
+}
+function sameHeart(x,t){return x.rec.id===t.rec.id && x.title===t.title;}
+function toggleHeart(){
+  const t=liveTrack;
+  if(!canControl() || !t)return;
+  if(loggedFavorite(t))return toast('Already saved in History. Edit the rating to change it.');
+  const songs=heartedSongs(),index=songs.findIndex(x=>sameHeart(x,t));
+  if(index<0)songs.push({rec:t.rec,title:t.title});
+  else songs.splice(index,1);
+  lsSet('heartedSongs',songs);
+  renderTransport();
+  toast(heartedSongs().length!==songs.length?'Could not save favorites':index<0?'Added to Spin Tracker favorites':'Removed from favorites');
+}
 function renderTransport(){
+  const current=canControl() && liveTrack;
+  const mini=deskEl('miniPlayer');
+  mini.hidden=wide.matches || !current;
+  const saved=current && (loggedFavorite(current) || heartedSongs().some(x=>sameHeart(x,current)));
+  document.querySelectorAll('.songHeart').forEach(btn=>{
+    btn.hidden=!current || (!mini.contains(btn) && !!dailyDeck);
+    btn.setAttribute('aria-pressed',String(!!saved));
+    btn.title=saved?'Favorite track':'Add to Spin Tracker favorites';
+    btn.onclick=toggleHeart;
+  });
+  if(!mini.hidden){
+    const img=mini.querySelector('img');
+    img.hidden=!current.rec.im;
+    if(!img.hidden && img.getAttribute('src')!==current.rec.im)img.src=current.rec.im;
+    mini.querySelector('b').textContent=current.title;
+    mini.querySelector('small').textContent=current.rec.ar;
+    deskEl('miniAlbum').onclick=()=>openQuickView(CAT_BY_ID[current.rec.id] || current.rec,{source:'dashboard'});
+    const btn=deskEl('miniToggle');
+    btn.setAttribute('aria-label',current.playing?'Pause':'Resume');
+    btn.firstElementChild.replaceChildren(document.querySelector(current.playing?'#togglePlay .pause-icon':'#togglePlay .play-icon').cloneNode(true));
+    btn.onclick=()=>playerRequest(current.playing?'pause':'play');
+  }
   var t=!dailyDeck && canControl() && liveTrack;
   deskEl('transport').hidden=!t;
   if(!t)return;
@@ -5338,7 +5403,7 @@ function drawPanel(items,playerOnly) {
   }
   if(!dailyDeck && liveTrack && liveTrack.list)deskEl('deckInfo').textContent=music.name(liveTrack.list);
   controlButton('deck',snapshot && liveTrack ? null : rec);
-  syncSongs(rec);
+  if(wide.matches)syncSongs(rec);
   if(!playerOnly)drawQueue(items);
 }
 function moveQueued(from,to){
@@ -5477,7 +5542,7 @@ function initDesk(){
   deskEl('togglePlay').onclick=function(){if(liveTrack)playerRequest(liveTrack.playing?'pause':'play');};
   setInterval(progressTick,1000);
   document.addEventListener('visibilitychange',function(){schedulePlayer(0);});
-  wide.addEventListener('change',function(){schedulePlayer(0);});
+  wide.addEventListener('change',function(){renderTransport();schedulePlayer(0);});
   deskEl('deckPreview').onclick = toggleDashboardPreview;
   deskEl('queueShortcut').onclick=function(){showPage('discover');};
   Object.keys(modes).forEach(function(name){
@@ -5509,7 +5574,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(spCfg().cid)spBeginAuth(spCfg().cid,true,true);
       else openSpSetup(true);
     }),
-    catalog:()=>CAT,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
+    catalog:()=>CAT,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
     matches:graph=>rankSessionArtists(graph,[]),
     graph:()=>sessionGraph || fetch('similarity.json').then(r=>r.json()),
     play:body=>{

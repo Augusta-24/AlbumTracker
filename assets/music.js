@@ -401,6 +401,7 @@ window.createSpinMusic = function createSpinMusic(app) {
     for(const rec of app.catalog())for(const event of rec.events || []){
       for(const title of app.favoriteTitles(event.fav))entries.set(rec.key+'|'+title,{rec,title});
     }
+    for(const x of app.heartedSongs())entries.set(x.rec.key+'|'+x.title,x);
     if(!entries.size){body.textContent='Pick favorite tracks when logging an album. Your selections will appear here.';return;}
     const chosen=new Map(), matched=new Set();
     const save=button('Create playlist',()=>edit(null,[...chosen.values()],'Spin Tracker Favorites'));
