@@ -47,6 +47,7 @@ def route(r):
         if path=='/me/playlists':
             return r.fulfill(json=dict(id='3',owner=dict(id='me'),name='Test'))
         return r.fulfill(status=204)
+    if path=='/albums/'+'A'*22+'/tracks':return r.fulfill(json=dict(items=songs))
     if path=='/albums/demo0/tracks':
         return r.fulfill(json=dict(items=[track(t,'Sleep Token') for t in ['Single Favorite','Second Song','Third, Song']]))
     if path=='/me':
@@ -94,6 +95,26 @@ with sync_playwright() as pw:
     p.wait_for_selector('#miniPlayer .songHeart[aria-pressed=true]')
     assert p.inner_text('#miniAlbum b')=='Circle With Me'
     assert p.locator('#miniToggle svg path').is_visible()
+    for selector,action in [('#miniPrev','previous'),('#miniNext','next')]:
+        p.click(selector)
+        p.wait_for_timeout(350)
+        assert calls[-1][1]=='/me/player/'+action
+    p.click('#miniAlbum')
+    p.wait_for_selector('#coverTabs')
+    p.wait_for_timeout(400)
+    box=p.locator('#coverPages').bounding_box()
+    touch=p.context.new_cdp_session(p)
+    for i in range(11):
+        point=dict(x=box['x']+box['width']*(.9-.08*i),y=box['y']+90)
+        touch.send('Input.dispatchTouchEvent',dict(type='touchMove' if i else 'touchStart',touchPoints=[point]))
+    touch.send('Input.dispatchTouchEvent',dict(type='touchEnd',touchPoints=[]))
+    p.wait_for_function("document.querySelector('#coverPages').scrollLeft>300")
+    p.click('#popupTracks .trackActions:last-child .trackHeart')
+    p.click('#popupTracks .trackActions:last-child .trackHeart')
+    p.click('#popupTracks .popupSong:has-text("Jaded")')
+    p.wait_for_timeout(400)
+    assert json.loads(calls[-1][2])['offset']['position']==1
+    p.click('#qvSheet .sheet-close')
     p.click('#miniPlayer .songHeart')
     assert p.evaluate('JSON.parse(localStorage.aj4_heartedSongs).length')==0
     p.set_viewport_size(dict(width=1280,height=850))
