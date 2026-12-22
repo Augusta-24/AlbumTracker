@@ -119,6 +119,7 @@ window.createSpinMusic = function createSpinMusic(app) {
             const ids=new Set(app.catalog().map(r=>r.id));
             results.replaceChildren();
             for(const a of albums){
+              if(app.excludedRelease(a.name) || /\bre[- ]?master(?:ed|s|ing)?\b/i.test(a.name))continue;
               const base=app.editionBase(a.name);
               if(!app.fullAlbum(a)||!base||known.has(base)||ids.has(a.id))continue;
               known.add(base);

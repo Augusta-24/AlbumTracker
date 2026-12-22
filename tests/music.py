@@ -56,7 +56,7 @@ def route(r):
     if path=='/artists/sleep/albums':
         artist_calls.append(path)
         return r.fulfill(json=dict(items=[dict(track('Song','Sleep Token')['album'],name=name,id=str(i)*22)
-            for i,name in enumerate(['Velvet Sky (Deluxe Edition)','New Album','New Album (Deluxe)'])]))
+            for i,name in enumerate(['Velvet Sky (Deluxe Edition)','New Album (2024 Remaster)','Live at Wembley','Other (Instrumental)','Another - Remastered','New Album','New Album (Deluxe)'])]))
     if path=='/me':
         return r.fulfill(json=dict(id='me'))
     if path=='/me/playlists':
