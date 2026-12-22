@@ -399,9 +399,9 @@ window.createSpinMusic = function createSpinMusic(app) {
     const body=modal('Favorite tracks');
     const entries=new Map();
     for(const rec of app.catalog())for(const event of rec.events || []){
-      if(event.fav)entries.set(rec.key+'|'+event.fav,{rec,title:event.fav});
+      for(const title of app.favoriteTitles(event.fav))entries.set(rec.key+'|'+title,{rec,title});
     }
-    if(!entries.size){body.textContent='Pick a favorite track when logging an album. Your selections will appear here.';return;}
+    if(!entries.size){body.textContent='Pick favorite tracks when logging an album. Your selections will appear here.';return;}
     const chosen=new Map(), matched=new Set();
     const save=button('Create playlist',()=>edit(null,[...chosen.values()],'Spin Tracker Favorites'));
     save.disabled=true;body.append(save);

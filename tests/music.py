@@ -46,6 +46,8 @@ def route(r):
         if path=='/me/playlists':
             return r.fulfill(json=dict(id='3',owner=dict(id='me'),name='Test'))
         return r.fulfill(status=204)
+    if path=='/albums/demo0/tracks':
+        return r.fulfill(json=dict(items=[track(t,'Sleep Token') for t in ['Single Favorite','Second Song','Third, Song']]))
     if path=='/me':
         return r.fulfill(json=dict(id='me'))
     if path=='/me/playlists':
@@ -114,7 +116,19 @@ with sync_playwright() as pw:
     p.click('dialog button[type=submit]')
     p.wait_for_selector('dialog',state='hidden')
     assert calls[-1][1]=='/playlists/1/images'
+    p.evaluate('''openReactionSheet({isNew:true,albumId:"demo0",artist:"Sleep Token",album:"Velvet Sky",favTrack:"Single Favorite"})''')
+    p.wait_for_selector('.track-opt[aria-pressed="true"]')
+    p.click('.track-opt:nth-child(2)')
+    p.click('.track-opt:nth-child(3)')
+    assert p.inner_text('#favoriteCount')=='3 selected'
+    p.click('.track-opt:nth-child(1)')
+    assert p.locator('.track-opt.sel').count()==2
+    with p.expect_request(lambda req: req.method=='POST' and 'logListen' in (req.post_data or '')) as saved:
+        p.click('#rdSave')
+    assert json.loads(saved.value.post_data)['favTrack']=='Second Song\nThird, Song'
+    p.wait_for_selector('#rdWrap.open',state='detached')
     p.click('text=Build from favorites')
+    p.wait_for_function("document.querySelectorAll('.favoriteChoice').length===3")
     p.click('dialog button:has-text("Create playlist")')
     p.click('dialog button[type=submit]')
     p.wait_for_selector('dialog',state='hidden')

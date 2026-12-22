@@ -380,6 +380,8 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
   border-radius:9px;padding:8px 11px;font-size:12px;color:var(--text);cursor:pointer;text-align:left;width:100%;
 }
 .track-opt .tno{color:var(--dim);font-size:10px;min-width:16px;}
+.track-opt::after{content:"";margin-left:auto;flex:none;width:17px;height:17px;line-height:17px;text-align:center;border-radius:5px;border:1px solid var(--border-mid)}
+.track-opt.sel::after{content:"✓";background:var(--sky);color:#07111e;font-weight:800}
 .track-opt.sel{border-color:var(--sky);background:rgba(91,155,248,0.1);}
 .rd-note{
   width:100%;background:var(--surface2);border:1px solid var(--border-mid);border-radius:10px;
@@ -674,7 +676,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
 <link rel="stylesheet" href="assets/headers.css?v=4">
-<script defer src="assets/music.js?v=3"></script>
+<script defer src="assets/music.js?v=4"></script>
 </head>
 <body>
 <!-- Background SVG -->
@@ -1269,7 +1271,7 @@ button{touch-action:manipulation;}
       <div id="rdCompare" style="font-size:11px;color:var(--muted);margin-top:7px;display:none;"></div>
     </div>
     <div class="rd-block" id="rdTracksBlock" style="display:none;">
-      <div class="rd-label">Favorite track <span style="opacity:0.6;text-transform:none;letter-spacing:0;">(optional)</span></div>
+      <div class="rd-label">Favorite tracks <span id="favoriteCount" aria-live="polite" style="color:var(--sky);text-transform:none;letter-spacing:0;">Select any</span></div>
       <div class="track-list" id="rdTracks"></div>
     </div>
     <div class="rd-block">
@@ -2840,6 +2842,10 @@ window.logListen = function(args, cb) {
 // ════════════════════════════════════════════════════════════
 // REACTION DETAIL SHEET (optional enrichment)
 // ════════════════════════════════════════════════════════════
+// One title per line in the existing FavoriteTrack cell. Legacy cells hold a single title.
+function favoriteTitles(value){
+  return Array.from(new Set(String(value ?? '').split(/\r?\n/).filter(Boolean)));
+}
 var rdCtx = null;
 
 window.openReactionSheet = function(ctx) {
@@ -2886,30 +2892,47 @@ window.openReactionSheet = function(ctx) {
   tl.innerHTML = '';
   rdCtx.favTrack = ctx.favTrack || '';
   if (ctx.albumId && (spConnected() || MOCK_SPOTIFY)) {
+    const selected=new Set(favoriteTitles(ctx.favTrack));
+    const count=document.getElementById('favoriteCount');
+    const titles=[];
+    function updateSelection(){
+      count.textContent=selected.size ? selected.size+' selected' : 'Select any';
+      Array.from(tl.children).forEach((button,i)=>{
+        const active=selected.has(titles[i]);
+        button.classList.toggle('sel',active);
+        button.setAttribute('aria-pressed',String(active));
+      });
+    }
     var fill = function(names) {
-      if (!names || !names.length) return;
+      if(rdCtx!==ctx || !names?.length)return;
       tb.style.display = 'block';
-      names.forEach(function(nm, i) {
-        var b = document.createElement('button');
-        b.className = 'track-opt';
-        if(ctx.favTrack===nm)b.classList.add('sel');
-        b.innerHTML = '<span class="tno">' + (i + 1) + '</span><span>' + esc(nm) + '</span>';
-        b.addEventListener('click', function() {
-          tl.querySelectorAll('.track-opt').forEach(function(x) { x.classList.remove('sel'); });
-          if (rdCtx.favTrack === nm) { rdCtx.favTrack = ''; return; }
-          b.classList.add('sel');
-          rdCtx.favTrack = nm;
-        });
+      names.forEach(function(nm) {
+        const b=document.createElement('button');
+        titles.push(nm);
+        b.className='track-opt';
+        b.innerHTML='<span class="tno">'+titles.length+'</span><span>'+esc(nm)+'</span>';
+        b.onclick=function(){
+          if(selected.has(nm))selected.delete(nm);
+          else selected.add(nm);
+          ctx.favTrack=Array.from(selected).join('\n');
+          updateSelection();
+        };
         tl.appendChild(b);
       });
+      updateSelection();
     };
     if (MOCK_SPOTIFY) {
       var rec = CAT_BY_ID[ctx.albumId];
       fill(rec && rec.trks ? rec.trks.split(';').map(function(s) { return s.trim(); }) : ['Track One', 'Track Two', 'Track Three']);
     } else {
-      spApi('/albums/' + ctx.albumId + '/tracks?limit=50', function(res) {
-        fill(res && res.items ? res.items.map(function(t) { return t.name; }) : null);
-      });
+      function page(offset){
+        spApi('/albums/'+ctx.albumId+'/tracks?limit=50&offset='+offset,function(res){
+          if(rdCtx!==ctx || !res?.items?.length)return;
+          fill(res.items.map(t=>t.name));
+          if(res.next)page(offset+res.items.length);
+        });
+      }
+      page(0);
     }
   }
   document.getElementById('rdSheet').scrollTop = 0;
@@ -2988,6 +3011,9 @@ document.getElementById('rdSave').addEventListener('click', function() {
       rec.lastRx = rdCtx.reaction || rec.lastRx;
       closeReactionSheet();
       if(schedule)schedule.refresh();
+      const saved=DB.listens.find(l=>l.ts===rdCtx.ts && l.id===(rdCtx.albumId||''));
+      if(saved)saved.ft=rdCtx.favTrack || '';
+      renderDiary();
       toast('Details saved');
       renderShelves();
     });
@@ -4841,7 +4867,7 @@ function diaryEntryHtml(x) {
     tags += '<span class="score-pill" style="background:' + scoreColor(sc) + ';">' + sc + (sc >= 90 ? ' &#9733;' : '') + '</span>';
   }
   tags += '<span class="src-tag">' + esc(sourceLabel(e, rec)) + '</span>';
-  var fav = e.fav ? '<div class="diary-fav">&#9835; ' + esc(e.fav) + '</div>' : '';
+  var fav = favoriteTitles(e.fav).map(title=>'<div class="diary-fav">&#9835; '+esc(title)+'</div>').join('');
   var note = '';
   if (e.note) note = '<div class="diary-note">&ldquo;' + esc(e.note) + '&rdquo;</div>';
   else if (e.type === 'journey' && rec.th) note = '<div class="diary-note">&ldquo;' + esc(rec.th.length > 150 ? rec.th.substring(0, 148) + '…' : rec.th) + '&rdquo;</div>';
@@ -6107,7 +6133,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(spCfg().cid)spBeginAuth(spCfg().cid,true,true);
       else openSpSetup(true);
     }),
-    catalog:()=>CAT,score:prevScoreOf,renderHomeRows,showPage,
+    catalog:()=>CAT,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
     matches:graph=>rankSessionArtists(graph,[]),
     graph:()=>sessionGraph || fetch('similarity.json').then(r=>r.json()),
     play:body=>{
