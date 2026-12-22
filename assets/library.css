@@ -49,7 +49,7 @@
 @media(max-width:520px){
  .libItem{padding:5px 10px 5px 6px;gap:10px}
  .libMeta{font-size:12px}.libMeta b{font-size:14px}
- .libPrior{display:block;text-align:center}
+ .libScore{display:flex;align-items:center;gap:5px;flex:none}
  .libTools{gap:5px}#sortSelect{width:82px;font-size:13px}
 }
 
