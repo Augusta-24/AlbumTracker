@@ -657,16 +657,16 @@ button{touch-action:manipulation;}
 <script defer src="assets/journey.js?v=3"></script>
 <script defer src="assets/schedule.js?v=12"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
-<link rel="stylesheet" href="assets/library.css?v=2">
+<link rel="stylesheet" href="assets/library.css?v=3">
 <link rel="stylesheet" href="assets/history.css?v=3">
-<script defer src="assets/music.js?v=6"></script>
+<script defer src="assets/music.js?v=7"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
   #review,#diaryReview,#playlistLog,#rdWrap,#qvLog,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
   #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionForm,#suggestionsSection,
-  #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#musicLibrary,#musicDialog,
+  #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
 #ownerLogin{color:var(--muted);flex:none}
 #ownerLogin svg{width:18px;height:18px}
@@ -858,7 +858,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
   <div class="libTabs">
       <div class="music-switch" id="librarySwitch" role="group" aria-label="Library">
-    <button aria-pressed="true">Albums</button><button aria-pressed="false">Playlists</button>
+    <button aria-pressed="true">Albums</button><button aria-pressed="false">Artists</button><button aria-pressed="false">Playlists</button>
   </div>
 
     <div id="libSeg" role="group" aria-label="Album layout">
@@ -866,6 +866,10 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <button data-view="grid" aria-pressed="false" aria-label="Grid view"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
     </div>
   </div>
+  <section id="artistLibrary" hidden>
+    <input id="artistSearch" type="search" placeholder="Search artists…" aria-label="Search artists">
+    <div id="artistList"></div><p id="artistEmpty" hidden>No artists found.</p>
+  </section>
   <section id="musicLibrary" hidden></section>
   <div id="libraryAlbums">
     <div class="libTools">
@@ -2616,6 +2620,7 @@ window.logListen = function(args, cb) {
       renderPrompts();
       refreshQueue();
 
+      music?.showArtists();
       if (cb) cb(true, ts);
     });
   });
@@ -2805,6 +2810,7 @@ document.getElementById('rdSave').addEventListener('click', function() {
       const saved=DB.listens.find(l=>l.ts===rdCtx.ts && l.id===(rdCtx.albumId||''));
       if(saved)saved.ft=rdCtx.favTrack || '';
       finishHearts(rdCtx.albumId);
+      music?.showArtists();
       renderDiary();
       toast('Details saved');
       renderShelves();
@@ -5012,6 +5018,7 @@ document.querySelectorAll('#libChips button').forEach(button => {
 });
 
 function renderLibrary() {
+  music?.showArtists();
   document.getElementById('libSummary').textContent = CAT.length.toLocaleString() + ' albums · ' +
     CAT.filter(r => prevScoreOf(r) != null).length.toLocaleString() + ' rated';
   applyFilters();
@@ -5658,6 +5665,7 @@ document.addEventListener('DOMContentLoaded', function() {
       if(spCfg().cid)spBeginAuth(spCfg().cid,true,true);
       else openSpSetup(true);
     }),
+    topArtists:()=>TRY_TOP_ARTISTS || [],editionBase,spotifyAlbumRec,scoreColor,details:openQuickView,
     catalog:()=>CAT,trackHeart,heartedSongs,favoriteTitles,score:prevScoreOf,renderHomeRows,showPage,
     matches:graph=>rankSessionArtists(graph,[]),
     graph:()=>sessionGraph || fetch('similarity.json').then(r=>r.json()),

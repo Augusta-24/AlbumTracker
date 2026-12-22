@@ -52,3 +52,24 @@
  .libPrior{display:block;text-align:center}
  .libTools{gap:5px}#sortSelect{width:82px;font-size:13px}
 }
+
+#artistSearch{width:100%;padding:12px 15px;border:1px solid #ffffff18;border-radius:15px;background:#ffffff08;color:white;font-size:16px;margin-bottom:10px}
+#artistList details{border-radius:16px;margin-bottom:4px}
+#artistList details[open]{background:#99bdff0e;padding-bottom:10px}
+#artistList summary,.artistAlbum{display:flex;align-items:center;gap:13px;padding:10px;cursor:pointer;font-weight:650}
+#artistList summary::-webkit-details-marker{display:none}
+#artistList summary:after{content:"";width:8px;height:8px;border:solid #96b4d6;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:9px}
+#artistList details[open] summary:after{transform:rotate(225deg)}
+#artistList img{width:52px;height:52px;border-radius:50%;object-fit:cover;background:#142238}
+#artistList span{flex:1;overflow-wrap:anywhere}
+#artistList small{display:block;color:#a5b8d1;font-size:12px;font-weight:450;margin-top:3px}
+#artistList .artistAlbum{width:100%;background:none;border:0;color:#eff6ff;text-align:left;font-size:14px;padding:7px 16px;border-radius:10px}
+#artistList .artistAlbum img{width:42px;height:42px;border-radius:7px}
+#artistList b{padding:4px 9px;border-radius:9px;color:#091322}
+.artistMore{margin:8px 16px;background:#88baff15;padding:10px 14px;border-radius:18px;border:0;color:#aed5ff;font-weight:650}
+.artistMore:after{content:" ＋"}.artistMore[aria-expanded=true]:after{content:" −"}
+#artistList details>div{color:#bccbe1;font-size:13px;text-indent:16px}
+#artistList .artistAlbum{text-indent:0}
+@media(max-width:480px){#librarySwitch button{padding-inline:7px;font-size:13px}#librarySwitch{gap:2px}.libTabs{gap:3px}}
+@media(hover:hover){#artistList summary:hover,#artistList .artistAlbum:hover{background:#99bdff0d;border-radius:14px}}
+@media(max-width:370px){.libTabs{flex-wrap:wrap}#libSeg{gap:0}#libSeg button{width:32px}#librarySwitch button{padding-inline:5px}}

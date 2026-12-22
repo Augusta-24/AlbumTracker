@@ -27,11 +27,12 @@ def track(name,artist='Spiritbox'):
 songs=[track('Circle With Me'),track('Jaded')]
 ctx=dict(uri='spotify:playlist:1',type='playlist')
 
+artist_calls=[]
 def route(r):
     req=r.request
     url=urlsplit(req.url)
     if url.hostname=='localhost':
-        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/music.css','/assets/favicon-32.png','/similarity.json']:
+        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
             return r.fulfill(path=url.path[1:] or 'index.html')
     if url.hostname=='script.google.com':
         if req.method=='POST' and json.loads(req.post_data)['action']=='verifyPin':return r.fulfill(json={'ok':True})
@@ -50,6 +51,12 @@ def route(r):
     if path=='/albums/'+'A'*22+'/tracks':return r.fulfill(json=dict(items=songs))
     if path=='/albums/demo0/tracks':
         return r.fulfill(json=dict(items=[track(t,'Sleep Token') for t in ['Single Favorite','Second Song','Third, Song']]))
+    if path=='/search' and parse_qs(url.query).get('type')==['artist']:
+        return r.fulfill(json=dict(artists=dict(items=[dict(id='sleep',name='Sleep Token',images=[dict(url=image)])])))
+    if path=='/artists/sleep/albums':
+        artist_calls.append(path)
+        return r.fulfill(json=dict(items=[dict(track('Song','Sleep Token')['album'],name=name,id=str(i)*22)
+            for i,name in enumerate(['Velvet Sky (Deluxe Edition)','New Album','New Album (Deluxe)'])]))
     if path=='/me':
         return r.fulfill(json=dict(id='me'))
     if path=='/me/playlists':
@@ -152,6 +159,23 @@ with sync_playwright() as pw:
     p.wait_for_selector('dialog',state='hidden')
     assert calls[-1][1]=='/playlists/1/items'
     p.click('[data-page=library]')
+    p.set_viewport_size(dict(width=375,height=812))
+    p.click('#librarySwitch button:text-is("Artists")')
+    p.fill('#artistSearch','sleep token')
+    p.click('#artistList summary:visible')
+    p.wait_for_selector('#artistList .artistAlbum b')
+    assert not artist_calls
+    p.click('.artistMore')
+    p.wait_for_selector('.artistMore[aria-expanded=true]')
+    assert p.locator('#artistList details>div .artistAlbum').count()==1
+    p.click('.artistMore')
+    p.click('.artistMore')
+    p.click('#artistList details>div .artistAlbum')
+    assert p.inner_text('#qvAl')=='New Album'
+    p.click('#qvSheet .sheet-close')
+    assert len(artist_calls)==1
+    assert p.locator("#artistLibrary").evaluate("e=>e.scrollWidth<=e.clientWidth")
+    p.set_viewport_size(dict(width=1280,height=850))
     p.click('#librarySwitch button:last-child')
     p.click('#musicLibrary button:text-is("Pin")')
     p.click('#musicLibrary .musicLead')

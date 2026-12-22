@@ -25,6 +25,7 @@ window.createSpinMusic = function createSpinMusic(app) {
   }
   function reset(){
     generation++;libraryVersion++;songVersion++;
+    profiles.clear();releases.clear();el('artistList').replaceChildren();
     playlists.clear();pending.clear();appleCache.clear();
     observed.clear();
     account='';lists=[];history=[];order=[];catalogRequest=null;listTime=0;
@@ -32,11 +33,117 @@ window.createSpinMusic = function createSpinMusic(app) {
     el('librarySwitch').firstElementChild.click();
     el('discoverSwitch').firstElementChild.click();
   }
+  const profiles=new Map(), releases=new Map();
+  function cached(map,key,load){
+    if(!map.has(key))map.set(key,load().catch(error=>{map.delete(key);throw error;}));
+    return map.get(key);
+  }
+  function showArtists(){
+    const root=el('artistLibrary'), search=el('artistSearch'), list=el('artistList');
+    if(root.hidden)return;
+    const groups=new Map(), opened=new Set();
+    for(const d of list.querySelectorAll('details[open]'))opened.add(d.dataset.artist);
+    const top=new Map(app.topArtists().map(a=>[artistKey(a.name),a]));
+    for(const rec of app.catalog()){
+      if(!rec.ar)continue;
+      const key=artistKey(rec.ar);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(rec);
+    }
+    function album(rec,outside=false){
+      const score=outside?null:app.score(rec);
+      const row=button('',()=>app.details(rec,{source:'library'}));
+      row.className='artistAlbum';
+      row.innerHTML=(rec.im?'<img loading="lazy" alt="" src="'+esc(rec.im)+'">':'<span>♫</span>')+
+        '<span>'+esc(rec.al)+'<small>'+esc(rec.yr || '')+'</small></span>'+
+        (outside?'›':score==null?'<small>Unrated</small>':'<b style="background:'+app.scoreColor(score)+'">'+esc(score)+'</b>');
+      return row;
+    }
+    function artistRow([key,records]){
+      records.sort((a,b)=>(app.score(b)??-1)-(app.score(a)??-1));
+      const name=records[0].ar, rated=records.filter(r=>app.score(r)!=null).length;
+      const d=document.createElement('details');
+      d.dataset.artist=key;
+      const portrait=photo(top.get(key)) || records.find(r=>r.im)?.im;
+      d.innerHTML='<summary><img alt="" loading="lazy" '+(portrait?'src="'+esc(portrait)+'"':'')+'><span>'+esc(name)+
+        '<small>'+records.length+' album'+(records.length===1?'':'s')+' · '+rated+' rated</small></span></summary>';
+      function profile(){
+        return cached(profiles,key,async()=>{
+          if(top.get(key)?.id)return top.get(key);
+          const data=await api('/search?type=artist&limit=5&q='+encodeURIComponent('artist:"'+name+'"'));
+          const artist=data.artists?.items?.find(a=>artistKey(a.name)===key);
+          if(!artist?.id)throw Error('Artist not found');
+          return artist;
+        }).then(a=>{
+          if(photo(a))d.querySelector('img').src=photo(a);
+          return a;
+        });
+      }
+      d.ontoggle=()=>{
+        if(!d.open || d.children.length>1 || !d.isConnected)return;
+        for(const r of records)d.append(album(r));
+        if(!connected())return;
+        profile().catch(()=>{});
+        const results=document.createElement('div');
+        const more=button('Not in my library',async()=>{
+          if(more.getAttribute('aria-expanded')==='true'){
+            results.hidden=true;more.setAttribute('aria-expanded','false');return;
+          }
+          more.disabled=true;results.hidden=false;empty(results,'Checking Spotify…');
+          try{
+            const artist=await profile();
+            const albums=await cached(releases,artist.id,async()=>{
+              const items=[];
+              let offset=0;
+              while(true){
+                const page=await api('/artists/'+encodeURIComponent(artist.id)+'/albums?include_groups=album&limit=50&offset='+offset);
+                if(!page.items)throw Error('Missing albums');
+                items.push(...page.items);
+                if(!page.next || !page.items.length)break;
+                offset+=page.items.length;
+              }
+              return items;
+            });
+            const known=new Set(records.map(r=>app.editionBase(r.al)));
+            const ids=new Set(app.catalog().map(r=>r.id));
+            results.replaceChildren();
+            for(const a of albums){
+              const base=app.editionBase(a.name);
+              if(!app.fullAlbum(a)||!base||known.has(base)||ids.has(a.id))continue;
+              known.add(base);
+              results.append(album(app.spotifyAlbumRec(a),true));
+            }
+            if(!results.children.length)empty(results,'No other albums found on Spotify.');
+            more.setAttribute('aria-expanded','true');
+          }catch{empty(results,'Couldn’t load albums from Spotify. Tap again to retry.');}
+          finally{more.disabled=false;}
+        });
+        more.className='artistMore';
+        more.setAttribute('aria-expanded','false');
+        d.append(more,results);
+      };
+      d.open=opened.has(key);
+      return d;
+    }
+    const rows=[...groups].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true})).map(artistRow);
+    list.replaceChildren(...rows);
+    search.oninput=()=>{
+      const q=artistKey(search.value);
+      for(const d of rows)d.hidden=!d.dataset.artist.includes(q);
+      el('artistEmpty').hidden=rows.some(d=>!d.hidden);
+    };
+    search.oninput();
+  }
   function switcher(id,original,panel,load){
     const buttons=Array.from(el(id).children);
     buttons.forEach((b,i)=>b.onclick=()=>{
       buttons.forEach(x=>x.setAttribute('aria-pressed',String(b===x)));
-      el(original).hidden=!!i; panel.hidden=!i;
+      el(original).hidden=!!i;
+      if(id==='librarySwitch'){
+        el('artistLibrary').hidden=i!==1;
+        panel.hidden=i!==2;
+        if(i===1){showArtists();return;}
+      }else panel.hidden=!i;
       if(i)load();
     });
   }
@@ -548,5 +655,5 @@ window.createSpinMusic = function createSpinMusic(app) {
   function resume(){
     if(!explore.hidden && explore.dataset.interrupted)showSongs();
   }
-  return {resume,recent,observe,filter,mix,context,reset,tracks,wrapSong,cover,connect,name:id=>playlists.get(id)?.name || 'Playlist'};
+  return {showArtists,resume,recent,observe,filter,mix,context,reset,tracks,wrapSong,cover,connect,name:id=>playlists.get(id)?.name || 'Playlist'};
 };
