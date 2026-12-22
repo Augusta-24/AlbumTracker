@@ -544,39 +544,6 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 .bar-count{font-size:10px;color:var(--muted);text-align:center;}
 .bar-fill{width:100%;border-radius:4px 4px 0 0;transition:opacity 0.2s;min-height:3px;}
 .bar-label{font-size:10px;color:var(--dim);text-align:center;white-space:nowrap;}
-#roadSection{margin:0 -16px;padding:0;overflow:hidden;background:var(--surface);}
-#roadWrap{position:relative;min-height:8000px;}
-#roadCanvas,#travCanvas{position:absolute;top:0;left:0;width:100%;pointer-events:none;}
-#travCanvas{z-index:2;}
-#journeyCards{position:relative;z-index:3;padding:24px 0 40px;}
-.era-section{padding:32px 20px 20px;border-top:1px solid var(--border);}
-.era-decade{font-family:'Playfair Display',serif;font-weight:900;font-size:54px;color:var(--era-color,var(--sky));line-height:1;margin-bottom:4px;}
-.era-label{font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;}
-.era-count{font-size:12px;color:var(--dim);margin-bottom:12px;}
-.flyby-strip{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-.flyby-strip::-webkit-scrollbar{display:none;}
-.flyby-item{position:relative;flex-shrink:0;cursor:pointer;}
-.flyby-item:active{opacity:0.7;}
-.flyby-item img{display:block;border-radius:6px;object-fit:cover;width:60px;height:60px;}
-.flyby-score{position:absolute;bottom:3px;right:3px;font-size:9px;font-weight:800;color:#000;border-radius:6px;padding:1px 4px;line-height:1.4;pointer-events:none;}
-.milestone{
-  width:70%;border-radius:12px;overflow:hidden;margin:16px 0;
-  transition:transform 0.4s ease,opacity 0.4s ease;transform:scale(0.86);opacity:0.35;
-  box-shadow:0 4px 24px rgba(0,0,0,0.4);
-}
-.milestone.active{transform:scale(1);opacity:1;}
-.milestone.left{margin-left:5%;margin-right:auto;}
-.milestone.right{margin-left:auto;margin-right:5%;}
-.card-art{height:140px;background-size:cover;background-position:center;position:relative;}
-.card-overlay{
-  position:absolute;inset:0;background:linear-gradient(to bottom,transparent 20%,rgba(0,0,0,0.88));
-  display:flex;flex-direction:column;justify-content:flex-end;padding:10px;gap:2px;
-}
-.score-badge{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:800;color:#000;align-self:flex-start;margin-bottom:2px;}
-.card-album{font-size:13px;font-weight:700;color:#fff;line-height:1.2;}
-.card-artist{font-size:11px;color:rgba(255,255,255,0.7);}
-.card-badge-label{font-size:10px;font-weight:700;color:var(--gold);letter-spacing:0.08em;text-transform:uppercase;margin-top:2px;}
-.card-tracks{font-size:11px;color:var(--muted);padding:8px 12px;background:var(--surface);}
 .finish-card{
   margin:32px 16px;border:1px solid var(--gold);border-radius:16px;
   background:radial-gradient(ellipse at center,rgba(245,200,66,0.08) 0%,var(--surface) 70%);
@@ -651,6 +618,8 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/dashboard.css?v=16">
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
+<link rel="stylesheet" href="assets/journey.css?v=1">
+<script defer src="assets/journey.js?v=1"></script>
 <script defer src="assets/schedule.js?v=8"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=2">
@@ -878,278 +847,16 @@ button{touch-action:manipulation;}
   <div class="hero">
     <div class="hero-title">Journey</div>
     <div class="hero-sub">500 albums &middot; Apr 27, 2025 &mdash; Mar 26, 2026 &middot; 334 days</div>
-    <div class="stat-pills">
-      <span class="stat-pill">334 days</span>
-      <span class="stat-pill">324 artists</span>
-      <span class="stat-pill">29 scored 90+</span>
-      <span class="stat-pill">avg 72</span>
-    </div>
+    <div id="recordBin" aria-hidden="true"></div>
   </div>
-
+  <nav id="eraNav" aria-label="Jump to decade"></nav>
+  <div id="journeyCards"></div>
   <!-- SCORE DISTRIBUTION -->
   <div class="section-label">Score Distribution</div>
   <div class="score-dist">
     <div class="bar-chart" id="barChart"></div>
   </div>
 
-  <!-- ROAD -->
-  <div class="section-label" style="padding:0 16px;margin-top:28px;">The Road Traveled</div>
-  <div id="roadSection">
-    <div id="roadWrap">
-      <canvas id="roadCanvas"></canvas>
-      <canvas id="travCanvas"></canvas>
-      <div id="journeyCards">
-        <div class="era-section" style="--era-color:#f5a623">
-      <div class="era-decade">1950s</div>
-      <div class="era-label">BIRTH OF ROCK</div>
-      <div class="era-count">13 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d4f8a582c0c3a3d67f395c6d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273c6c513f39a29c6958f83f8aa" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739060a2c0a01366ee03274597" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">77</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273161e156498ad06c998e91ad2" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">74</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2736456769897bc96bd36aa040a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">73</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27343839850e3cc4e0568cf0dca" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">72</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ddea09d25600995a84a26e78" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">72</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f45cec7e72b9dec993c18872" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">71</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273b8179bbbb0fbcc3aa980cb6d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#fb923c;">69</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a496dc8c33ca6d10668b3157" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#fb923c;">68</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27356cb96b27916cc2db4d9aeaf" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#fb923c;">62</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273237f49ac63846ec378ac4a80" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#fb923c;">57</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273bcbe631265927b8ed01ac276" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#fb923c;">52</span></div></div>
-    </div>
-<div class="milestone left" data-score="81">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273c6c513f39a29c6958f83f8aa')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#5B9BF8">81</span>
-          <div class="card-album">The Chirping Crickets</div>
-          <div class="card-artist">Buddy Holly and the Crickets</div>
-          <span class="card-badge-label">Album #1</span>
-        </div>
-      </div>
-      <div class="card-tracks">That'll Be the Day · Peggy Sue</div>
-    </div>
-<div class="milestone right" data-score="86">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273d4f8a582c0c3a3d67f395c6d')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#5B9BF8">86</span>
-          <div class="card-album">In the Wee Small Hours</div>
-          <div class="card-artist">Frank Sinatra</div>
-          <span class="card-badge-label">50s best</span>
-        </div>
-      </div>
-      <div class="card-tracks">In the Wee Small Hours · I Get Along Without You</div>
-    </div>
-<div class="era-section" style="--era-color:#a78bfa">
-      <div class="era-decade">1960s</div>
-      <div class="era-label">THE BRITISH INVASION</div>
-      <div class="era-count">56 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273dc30583ba717007b00cceb25" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">93</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739f39192f9f8ca1c90847b3e5" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">92</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739046aeba4babbd4b7af77548" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">91</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2736aa9314b7ddfbd8f036ba3ac" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">89</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2731afccd261170f1d8f3cadb3d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">89</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27347e92d736f178e95bf50d3ed" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ed801e58a9ababdea6ac7ce4" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a8e327d9ae533452ea8e613b" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27328b8b9b46428896e6491e97a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27334ef8f7d06cf2fc2146f420a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739e5af96086574b76499dcf70" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273e2aacda30b100cc33d523be0" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27319dcd95d28b63d10164327f2" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">79</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273170e8ad451922a19cd3720fa" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">79</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273692d9189b2bd75525893f0c1" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">78</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739211527e858a142c4c7ec18a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">78</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273e3e3b64cea45265469d4cafa" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">77</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2734ce8b4e42588bf18182a1ad2" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">76</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2732af30c881bb23cfb82a8cf99" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">76</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2738eb25c6bc74158e97d389890" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">75</span></div></div>
-    </div>
-<div class="milestone right" data-score="93">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273dc30583ba717007b00cceb25')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">93</span>
-          <div class="card-album">Abbey Road</div>
-          <div class="card-artist">The Beatles</div>
-          <span class="card-badge-label">Beatles best</span>
-        </div>
-      </div>
-      <div class="card-tracks">Come Together · Here Comes the Sun · Something</div>
-    </div>
-<div class="era-section" style="--era-color:#fb923c">
-      <div class="era-decade">1970s</div>
-      <div class="era-label">THE CLASSIC ROCK ERA</div>
-      <div class="era-count">86 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273763da84add664535b418ffb7" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">95</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273765b0617b572bdd1dbdc7d8e" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">93</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2736ce61113662ecf693b605ee5" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">93</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273c8a11e48c91a982d086afc69" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">92</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d0f19de33459c832e50d6ecd" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">92</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ea7caaff71dea1051d49b2fe" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">89</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2736e186edfb8fe3710fdc1f7c2" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2732fee61bfec596bb6f5447c50" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2738cffbbb7fe8645a486a85ea9" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2731a84d71391df7469c5ab8539" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">87</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a2bce1c979df5f4858c9bb59" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ea8ab1a548312b79ac955266" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d993d0cd47c0b948d36553c8" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273c199494ba9ea2b73e9208f91" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27351c02a77d09dfcd53c8676d0" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ba42bfcfeed19018b1f8cab8" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27390a50cfe99a4c19ff3cbfbdb" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d5fccf9ce08b6a1e7d12a222" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27317e1907923e91181f38290ac" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273810168d54f85d48f07389237" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div></div>
-    </div>
-<div class="milestone left" data-score="92">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b2739f39192f9f8ca1c90847b3e5')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">92</span>
-          <div class="card-album">Willy and the Poor Boys</div>
-          <div class="card-artist">Creedence Clearwater Revival</div>
-          <span class="card-badge-label">CCR best</span>
-        </div>
-      </div>
-      <div class="card-tracks">Down on the Corner · Fortunate Son</div>
-    </div>
-<div class="milestone right" data-score="93">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273765b0617b572bdd1dbdc7d8e')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">93</span>
-          <div class="card-album">Physical Graffiti</div>
-          <div class="card-artist">Led Zeppelin</div>
-          <span class="card-badge-label">Zeppelin best</span>
-        </div>
-      </div>
-      <div class="card-tracks">Kashmir · Trampled Under Foot</div>
-    </div>
-<div class="milestone left" data-score="89">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273ea7caaff71dea1051d49b2fe')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#5B9BF8">89</span>
-          <div class="card-album">Dark Side of the Moon</div>
-          <div class="card-artist">Pink Floyd</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Money · Time · The Great Gig in the Sky</div>
-    </div>
-<div class="milestone right" data-score="95">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273763da84add664535b418ffb7')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">95</span>
-          <div class="card-album">Rocks</div>
-          <div class="card-artist">Aerosmith</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Back in the Saddle · Last Child</div>
-    </div>
-<div class="milestone left" data-score="16">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b27341720ef0ae31e10d39e43ca2')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#E07070">16</span>
-          <div class="card-album">Various</div>
-          <div class="card-artist">Bob Dylan (3 albums)</div>
-          <span class="card-badge-label">15-18 red</span>
-        </div>
-      </div>
-      <div class="card-tracks">Highway 61 · Like a Rolling Stone</div>
-    </div>
-<div class="era-section" style="--era-color:#f472b6">
-      <div class="era-decade">1980s</div>
-      <div class="era-label">ROCK GOES MAINSTREAM</div>
-      <div class="era-count">88 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2737286808a6e05a3c35d100db6" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">94</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2730b51f8d91f3a21e8426361ae" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2731336b31b6a1799f0de5807ac" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a7865e686c36a4adda6c9978" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273814cbc4746358a25c84c62e7" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273e45161990e83649071399525" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27343511b8c20112757edddc7ba" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27321ebf49b3292c3f0f575f0f5" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2734afd3baacb2653eff44f640a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a8a965df6a845b265ee19106" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739015296f9afabfc102989521" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273798575ed938d0968a00ce887" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a20464e6697dc1149d3a5cdc" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2738a2ce3f148f57584269c3782" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27320292e6cce666a69ba5a86fb" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273cad4832cb7b5844343278daa" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f7143c00741b94bb62025340" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27396e854c582f5213d51793cc2" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273edc27582d8f5c3a7c56893bf" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273b7bea3d01f04e6d0408d2afe" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div></div>
-    </div>
-<div class="milestone right" data-score="88">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b2730b51f8d91f3a21e8426361ae')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#5B9BF8">88</span>
-          <div class="card-album">Back in Black</div>
-          <div class="card-artist">AC/DC</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Back in Black · You Shook Me All Night Long</div>
-    </div>
-<div class="milestone left" data-score="84">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b27321ebf49b3292c3f0f575f0f5')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#5B9BF8">84</span>
-          <div class="card-album">Appetite for Destruction</div>
-          <div class="card-artist">Guns N Roses</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Welcome to the Jungle · Sweet Child O Mine</div>
-    </div>
-<div class="era-section" style="--era-color:#6ee7b7">
-      <div class="era-decade">1990s</div>
-      <div class="era-label">THE ALTERNATIVE DECADE</div>
-      <div class="era-count">99 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d400d27cba05bb0545533864" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">98</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273777344aba9d5b5785b4593a5" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">97</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f8f048a5f4749c970078a4fb" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">97</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2736a760642a56847027428cb61" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">96</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273e175a19e530c898d167d39bf" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">95</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2735b7865be7f7fcc05faec6137" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">93</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27391b246743456e285a20a46ed" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">92</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ae6d8e36136353d550b2587d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">92</span></div><div class="flyby-item"><img src="https://encrypted-tbn1.gstatic.com/images?q=tbn:ANd9GcRqQH19o2FohA7sCiW4eZW-otGdrCzp8TZyQ310peFgzp8di1x2dkfThF-M9yL3" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">91</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27386ea45263405a29c7f433d3d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">90</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273b586fc87d8bde3ba953f233a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">90</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27354ab617bc2d4974ab6ffbece" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f4fc5ce3068e340f35037770" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273153d79816d853f2694b2cc70" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273b8bc0f023ff7a1c6663f28ec" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ac9a652335cf34de9a65292a" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2735aa65964dd829b735c9a66a9" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273eda9478c39a21e1cdc6609ca" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27351136aeb3f6b077a3f9d9a0f" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f4d11b78efa76496f2acd618" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div></div>
-    </div>
-<div class="milestone right" data-score="95">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273e175a19e530c898d167d39bf')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">95</span>
-          <div class="card-album">Nevermind</div>
-          <div class="card-artist">Nirvana</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Smells Like Teen Spirit · Come as You Are</div>
-    </div>
-<div class="milestone left" data-score="98">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273d400d27cba05bb0545533864')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">98</span>
-          <div class="card-album">Ten</div>
-          <div class="card-artist">Pearl Jam</div>
-          <span class="card-badge-label">#2 all time</span>
-        </div>
-      </div>
-      <div class="card-tracks">Alive · Even Flow · Jeremy · Black</div>
-    </div>
-<div class="milestone right" data-score="96">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b2736a760642a56847027428cb61')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">96</span>
-          <div class="card-album">Grace</div>
-          <div class="card-artist">Jeff Buckley</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Grace · Last Goodbye · Hallelujah</div>
-    </div>
-<div class="milestone left" data-score="97">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273f8f048a5f4749c970078a4fb')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">97</span>
-          <div class="card-album">Human Clay</div>
-          <div class="card-artist">Creed</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Higher · With Arms Wide Open</div>
-    </div>
-<div class="era-section" style="--era-color:#5B9BF8">
-      <div class="era-decade">2000s</div>
-      <div class="era-label">POST-GRUNGE AND NEW SOUNDS</div>
-      <div class="era-count">86 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27333fe3896fc5aef6cb728b467" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">100</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a7292b6863258e889b78d787" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">96</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273c6084929566743530de8c721" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">95</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2737af5fdc5ef048a68db62b85f" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">95</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a69f71a8794e2d867a52f98f" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">90</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27375a9cde08f286d9420709048" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">90</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27313f2466b83507515291acce4" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273cab7ae4868e9f9ce6bdfdf43" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2731e3dbe4453ed61633c472fbe" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">88</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739fbc395aa3944da173e69fda" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273e8a1ae591befe4bb0a9261ab" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273ab051a2c680f39c0d9827706" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2738b32b139981e79f2ebe005eb" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273a0b8a1ce10fddbba6879262e" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27328933b808bfb4cbbd0385400" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27302a999c3a283b5392e57737d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2733f4874f0518135a803db054c" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273866c0774471b4d4a5129bb83" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f65d720a5d70dbb93e96d528" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27308a1b1e0674086d3f1995e1b" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div></div>
-    </div>
-<div class="milestone right" data-score="96">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b273a7292b6863258e889b78d787')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">96</span>
-          <div class="card-album">Audioslave</div>
-          <div class="card-artist">Audioslave</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Cochise · Like a Stone · Show Me How to Live</div>
-    </div>
-<div class="milestone left" data-score="95">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b2737af5fdc5ef048a68db62b85f')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">95</span>
-          <div class="card-album">Continuum</div>
-          <div class="card-artist">John Mayer</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Gravity · Slow Dancing in a Burning Room</div>
-    </div>
-<div class="era-section" style="--era-color:#F5C842">
-      <div class="era-decade">2010s</div>
-      <div class="era-label">MODERN ERA</div>
-      <div class="era-count">72 albums</div>
-      <div class="flyby-strip"><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2734ae1c4c5c45aabe565499163" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">94</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2732118bf9b198b05a95ded6300" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">93</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273c57dbf922a7598c875eec4ae" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#F5C842;">91</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b27343f5bd543a2a1ab37fb40a8b" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739e1cfc756886ac782e363d79" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273779063301154e835a91a35e0" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2737fcead687e99583072cc217b" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2738b52c6b9bc4e43d873869699" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">86</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2736ee35072df1af802cca09918" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">85</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273c7ea04a9b455e3f68ef82550" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">84</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d677f7d8a27bc830caacbeeb" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2734bc66095f8a70bc4e6593f4f" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">83</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273d58e537cea05c2156792c53d" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">82</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273fffa6d4dde821736df7a7a35" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">81</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273f585024d184f024efbd5d3a1" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">80</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b2739b9b36b0e22870b9f542d937" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">80</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273945696d01c650eeade335ac9" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">80</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273176e82d09ac75d62810f0056" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">80</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273370c12f82872c9cfaee80193" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">80</span></div><div class="flyby-item"><img src="https://i.scdn.co/image/ab67616d0000b273cdb645498cd3d8a2db4d05e1" alt="" width="60" height="60" loading="lazy"><span class="flyby-score" style="background:#5B9BF8;">80</span></div></div>
-    </div>
-<div class="milestone right" data-score="100">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b27333fe3896fc5aef6cb728b467')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">100</span>
-          <div class="card-album">Blackbird</div>
-          <div class="card-artist">Alter Bridge</div>
-          <span class="card-badge-label">PERFECT</span>
-        </div>
-      </div>
-      <div class="card-tracks">Rise Today · Watch Over You · Blackbird</div>
-    </div>
-<div class="milestone left" data-score="94">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b2734ae1c4c5c45aabe565499163')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">94</span>
-          <div class="card-album">AM</div>
-          <div class="card-artist">Arctic Monkeys</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Do I Wanna Know? · R U Mine?</div>
-    </div>
-<div class="milestone right" data-score="93">
-      <div class="card-art" style="background-image:url('https://i.scdn.co/image/ab67616d0000b2732118bf9b198b05a95ded6300')">
-        <div class="card-overlay">
-          <span class="score-badge" style="background:#F5C842">93</span>
-          <div class="card-album">21</div>
-          <div class="card-artist">Adele</div>
-          
-        </div>
-      </div>
-      <div class="card-tracks">Rolling in the Deep · Someone Like You</div>
-    </div>
         <!-- FINISH CARD -->
         <div class="finish-card">
           <div class="finish-date">March 26, 2026</div>
@@ -1161,9 +868,6 @@ button{touch-action:manipulation;}
             <span class="finish-stat">15 lowest (Dylan)</span>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
 </div><!-- /page-journey -->
 
 <!-- ══════════ QUICK VIEW SHEET ══════════ -->
@@ -1595,6 +1299,7 @@ function fetchAllData(cb) {
     Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
     window.ALBUMS = DB.journey;
     buildCatalog();
+    if(document.getElementById('page-journey').classList.contains('active')) renderJourney();
     cb(refresh);
     if (overlay) overlay.style.display = 'none';
   }
@@ -1824,7 +1529,16 @@ function updateOwnerUi() {
 // ════════════════════════════════════════════════════════════
 var tabs = document.querySelectorAll('.tab-btn');
 var pages = document.querySelectorAll('.page');
-var journeyDrawn = false;
+function renderJourney() {
+  if (!window.spinJourney || !DB.journey.length) return;
+  window.spinJourney(DB.journey,scoreColor,a=>{
+    const rec=CAT_BY_KEY[recKey(a.id || '',a.ar,a.al)];
+    if(rec) openQuickView(rec,{why:rec.wh || 'Journey · Day '+rec.jday,source:'journey'});
+  });
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  if(document.getElementById('page-journey').classList.contains('active')) renderJourney();
+});
 
 function showPage(name) {
   pages.forEach(function(p) { p.classList.remove('active'); });
@@ -1834,10 +1548,7 @@ function showPage(name) {
   var tb = document.querySelector('.tab-btn[data-page="' + name + '"]');
   if (tb) tb.classList.add('active');
   window.scrollTo(0, 0);
-  if (name === 'journey' && !journeyDrawn && CAT.length) {
-    journeyDrawn = true;
-    setTimeout(function() { drawRoad(); drawTraveler(0); }, 30);
-  }
+  if (name === 'journey') renderJourney();
   if (name === 'library') renderLibrary();
   if (name === 'diary') { renderDiary(); if(schedule) schedule.open(false); syncSharedQueue(null,false); }
   if (name === 'discover') { if(music)music.resume(); renderDiscoverPage(); syncSharedQueue(null,false); }
@@ -5334,203 +5045,6 @@ var DIST_DATA = [[10,3],[20,2],[30,6],[40,19],[50,41],[60,107],[70,186],[80,107]
   });
 })();
 
-var roadPts = [];
-
-function getPathXAtY(pts, targetY) {
-  for (var i = 0; i < pts.length - 1; i++) {
-    if (pts[i].y <= targetY && pts[i+1].y >= targetY) {
-      var t = (targetY - pts[i].y) / (pts[i+1].y - pts[i].y || 1);
-      return pts[i].x + t * (pts[i+1].x - pts[i].x);
-    }
-  }
-  return pts[pts.length-1].x;
-}
-
-function pathLens(pts) {
-  var totalLen = 0, lens = [];
-  for (var i = 0; i < pts.length - 1; i++) {
-    var dx = pts[i+1].x - pts[i].x, dy = pts[i+1].y - pts[i].y;
-    var l = Math.sqrt(dx*dx + dy*dy);
-    lens.push(l);
-    totalLen += l;
-  }
-  return {lens: lens, total: totalLen};
-}
-function getPathXAtProgress(pts, progress) {
-  var pl = pathLens(pts), target = progress * pl.total, acc = 0;
-  for (var i = 0; i < pl.lens.length; i++) {
-    if (acc + pl.lens[i] >= target) {
-      var t2 = (target - acc) / (pl.lens[i] || 1);
-      return pts[i].x + t2 * (pts[i+1].x - pts[i].x);
-    }
-    acc += pl.lens[i];
-  }
-  return pts[pts.length-1].x;
-}
-function getPathYAtProgress(pts, progress) {
-  var pl = pathLens(pts), target = progress * pl.total, acc = 0;
-  for (var i = 0; i < pl.lens.length; i++) {
-    if (acc + pl.lens[i] >= target) {
-      var t2 = (target - acc) / (pl.lens[i] || 1);
-      return pts[i].y + t2 * (pts[i+1].y - pts[i].y);
-    }
-    acc += pl.lens[i];
-  }
-  return pts[pts.length-1].y;
-}
-
-function drawRoad() {
-  var roadWrap = document.getElementById('roadWrap');
-  var cards = document.getElementById('journeyCards');
-  if (!roadWrap || !cards) return;
-
-  var milestones = Array.from(cards.querySelectorAll('.milestone'));
-  var H = cards.scrollHeight;
-  if (H < 100) H = 8000;
-
-  var RC = document.getElementById('roadCanvas');
-  var TC = document.getElementById('travCanvas');
-  RC.width = roadWrap.offsetWidth;
-  RC.height = H;
-  TC.width = RC.width;
-  TC.height = H;
-  RC.style.height = H + 'px';
-  TC.style.height = H + 'px';
-  roadWrap.style.minHeight = H + 'px';
-
-  var W = RC.width;
-  var ctx = RC.getContext('2d');
-
-  var pts = [{x: W/2, y: 60}];
-  milestones.forEach(function(m) {
-    var top = 0, el = m;
-    while (el && el !== roadWrap) {
-      top += el.offsetTop;
-      el = el.offsetParent;
-    }
-    var cx = m.classList.contains('left') ? W * 0.32 : W * 0.68;
-    pts.push({x: cx, y: top + m.offsetHeight / 2});
-  });
-  pts.push({x: W/2, y: H - 60});
-  roadPts = pts;
-
-  var RW = 48;
-
-  function buildPath() {
-    ctx.beginPath();
-    for (var i = 0; i < pts.length - 1; i++) {
-      var p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
-      if(i===0)ctx.moveTo(p1.x,p1.y);
-      ctx.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y);
-    }
-  }
-
-  buildPath();
-  ctx.strokeStyle = '#1a0c05';
-  ctx.lineWidth = RW + 4;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  ctx.stroke();
-
-  buildPath();
-  ctx.strokeStyle = 'rgba(140,90,45,0.08)';
-  ctx.lineWidth = RW + 8;
-  ctx.stroke();
-
-  buildPath();
-  ctx.shadowBlur = 55;
-  ctx.shadowColor = 'rgba(245,200,66,0.22)';
-  ctx.strokeStyle = 'rgba(245,200,66,0.03)';
-  ctx.lineWidth = RW + 44;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  buildPath();
-  ctx.shadowBlur = 36;
-  ctx.shadowColor = 'rgba(0,215,255,0.80)';
-  ctx.strokeStyle = 'rgba(0,215,255,0.10)';
-  ctx.lineWidth = RW + 26;
-  ctx.stroke();
-  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-
-  var fretSpacing = 40;
-  ctx.beginPath();
-  for (var y = 0; y < H; y += fretSpacing) {
-    var pathX = getPathXAtY(pts, y);
-    ctx.moveTo(pathX - RW/2, y);
-    ctx.lineTo(pathX + RW/2, y);
-  }
-  ctx.shadowBlur = 14;
-  ctx.shadowColor = 'rgba(0,240,255,1)';
-  ctx.strokeStyle = 'rgba(210,250,255,0.90)';
-  ctx.lineWidth = 1.8;
-  ctx.stroke();
-  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-
-  [3,5,7,9,12,15,17,19].forEach(function(f) {
-    var dy = f * fretSpacing;
-    if (dy >= H) return;
-    var dx = getPathXAtY(pts, dy);
-    var isOctave = (f === 12);
-    ctx.shadowBlur = isOctave ? 26 : 18;
-    ctx.shadowColor = 'rgba(245,200,66,0.95)';
-    ctx.fillStyle = isOctave ? 'rgba(255,215,0,1)' : 'rgba(255,210,50,0.88)';
-    ctx.beginPath();
-    ctx.arc(dx, dy, isOctave ? 6 : 5, 0, Math.PI*2);
-    ctx.fill();
-  });
-  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-
-  var stringOffsets = [-16, -8, 0, 8, 16];
-  stringOffsets.forEach(function(offset) {
-    ctx.beginPath();
-    for (var i = 0; i < pts.length - 1; i++) {
-      var p0 = pts[Math.max(0, i-1)];
-      var p1 = pts[i];
-      var p2 = pts[i+1];
-      var p3 = pts[Math.min(pts.length-1, i+2)];
-      var angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
-      var perpX = Math.sin(angle) * offset;
-      var perpY = -Math.cos(angle) * offset;
-      var op1 = {x: p1.x + perpX, y: p1.y + perpY};
-      var op2 = {x: p2.x + perpX, y: p2.y + perpY};
-      var cp1x = p1.x + (p2.x - p0.x) / 6 + perpX;
-      var cp1y = p1.y + (p2.y - p0.y) / 6 + perpY;
-      var cp2x = p2.x - (p3.x - p1.x) / 6 + perpX;
-      var cp2y = p2.y - (p3.y - p1.y) / 6 + perpY;
-      if (i === 0) ctx.moveTo(op1.x, op1.y);
-      ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, op2.x, op2.y);
-    }
-    var isCenter = (offset === 0);
-    ctx.shadowBlur = isCenter ? 9 : 6;
-    ctx.shadowColor = isCenter ? 'rgba(200,175,80,0.70)' : 'rgba(120,220,255,0.80)';
-    ctx.strokeStyle = isCenter ? 'rgba(210,190,100,0.55)' : 'rgba(175,235,255,0.58)';
-    ctx.lineWidth = isCenter ? 1.1 : 0.8;
-    ctx.stroke();
-    ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
-  });
-}
-
-function drawTraveler(progress) {
-  var TC = document.getElementById('travCanvas');
-  if (!TC) return;
-  var ctx = TC.getContext('2d');
-  ctx.clearRect(0, 0, TC.width, TC.height);
-  if (!roadPts.length) return;
-  var x = getPathXAtProgress(roadPts, progress);
-  var y = getPathYAtProgress(roadPts, progress);
-  var g = ctx.createRadialGradient(x, y, 0, x, y, 22);
-  g.addColorStop(0, 'rgba(91,155,248,0.8)');
-  g.addColorStop(1, 'rgba(91,155,248,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = 'rgba(91,155,248,0.5)';
-  ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI*2); ctx.fill();
-}
-
-// Scroll: background parallax + road traveler + milestone focus
 window.addEventListener('scroll', function() {
   var sy = window.scrollY;
   document.querySelectorAll('.ms').forEach(function(el) {
@@ -5539,48 +5053,8 @@ window.addEventListener('scroll', function() {
     el.style.transform = 'translateY(' + (-sy * sp) + 'px) rotate(' + (sy * rt) + 'deg)';
   });
 
-  var journeyPage = document.getElementById('page-journey');
-  if (!journeyPage || !journeyPage.classList.contains('active')) return;
-  var roadSection = document.getElementById('roadSection');
-  if (!roadSection || !roadPts.length) return;
-  var roadRect = roadSection.getBoundingClientRect();
-  var roadWrap = document.getElementById('roadWrap');
-  if (!roadWrap) return;
-  var progress = Math.max(0, Math.min(1, (-roadRect.top) / (roadWrap.offsetHeight - window.innerHeight || 1)));
-  drawTraveler(progress);
-
-  document.querySelectorAll('.milestone').forEach(function(m) {
-    var rect = m.getBoundingClientRect();
-    var center = rect.top + rect.height / 2;
-    var active = center > window.innerHeight * 0.2 && center < window.innerHeight * 0.8;
-    m.classList.toggle('active', active);
-  });
 });
 
-window.addEventListener('resize', function() {
-  if (journeyDrawn) { drawRoad(); drawTraveler(0); }
-});
-
-// Flyby strips: tap a cover → quick view
-document.querySelectorAll('.flyby-strip').forEach(function(strip) {
-  strip.addEventListener('click', function(e) {
-    var item = e.target.closest ? e.target.closest('.flyby-item') : null;
-    if (!item) return;
-    var img = item.querySelector('img');
-    if (!img) return;
-    var src = img.getAttribute('src');
-    for (var i = 0; i < DB.journey.length; i++) {
-      if (DB.journey[i].im === src) {
-        var a = DB.journey[i];
-        var rec = CAT_BY_KEY[recKey(a.id || '', a.ar, a.al)];
-        if (rec) openQuickView(rec, {why: 'From the Journey — Day ' + (rec.jday || '?'), source: 'journey'});
-        return;
-      }
-    }
-  });
-});
-
-// ════════════════════════════════════════════════════════════
 // INIT
 // ════════════════════════════════════════════════════════════
 var wide = matchMedia('(min-width:960px) and (orientation:landscape), (min-width:1200px)');
