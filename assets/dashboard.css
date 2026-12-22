@@ -303,6 +303,8 @@ body:has(#page-listen.active),#page-listen{background:#090a13}
  #railAlbum{display:flex;flex-direction:column;justify-content:center;align-items:center;color:inherit;background:radial-gradient(ellipse at center,#753e783b,transparent 74%);border:0;padding:8px;cursor:pointer}
  .railCaption{font-size:10px;letter-spacing:1.7px;font-weight:750;text-transform:uppercase}
  .railCover{display:grid;place-items:center;position:relative;width:min(83%,clamp(90px,17vh,170px));aspect-ratio:1;margin:14px 0 10px;background:#171e36;border-radius:10px;box-shadow:0 4px 20px #02061388,0 0 25px #b160b32e}
+ .railCover::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--rail-art) center/cover;filter:blur(17px) saturate(1.4);opacity:.64;pointer-events:none}
+ .railCover img{position:relative;box-shadow:0 0 0 1px #ffffff24}
  .railCover img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
  .railCover:has(img[hidden]){display:none}
  .railCover strong{position:absolute;bottom:6px;right:6px;padding:3px 6px;color:#071124;border-radius:6px;font-weight:800}
@@ -334,6 +336,7 @@ body:has(#page-listen.active),#page-listen{background:#090a13}
 @media(min-width:960px) and (max-width:1199px) and (orientation:landscape){
  #railAlbum,#figures{padding:3px}
  .railCover{width:100%;margin:0}
+ .railCover::before{filter:blur(7px) saturate(1.4)}
  .railCover strong{font-size:10px;bottom:2px;right:2px}
  #railAlbum b,#railAlbum small,.railCaption,#figures b,.railTotal,.railMetric{display:none}
  #railAlbum:has(img[hidden]) b{display:block;font-size:10px;white-space:normal}

@@ -671,7 +671,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=15">
+<link rel="stylesheet" href="assets/dashboard.css?v=16">
 <link rel="stylesheet" href="assets/music.css?v=1">
 <link rel="stylesheet" href="assets/schedule.css?v=7">
 <script defer src="assets/schedule.js?v=8"></script>
@@ -6125,7 +6125,10 @@ function railStatus(){
 function railSpotlight(){
   const tile=deskEl('railAlbum'),img=tile.querySelector('img'),badge=tile.querySelector('strong');
   img.hidden=!dailyPick?.im;
-  if(!img.hidden)img.src=dailyPick.im;
+  if(!img.hidden){
+    img.src=dailyPick.im;
+    img.parentElement.style.setProperty("--rail-art","url("+JSON.stringify(img.src)+")");
+  }
   badge.hidden=dailyScore==null;
   if(!badge.hidden){
     badge.textContent=dailyScore;
