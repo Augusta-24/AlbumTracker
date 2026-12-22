@@ -21,10 +21,10 @@
     img.alt='';img.loading='lazy';img.src=a.im;
   }
 
-  // Each ribbon meets the next at x=50. Leave room for keys as the strings narrow.
+  // Both instruments follow one curve with a vertical tangent at each chapter seam.
   function center(y,h){
-    const t=(y-h+200)/200;
-    return t<0 ? 50-12*Math.pow(Math.sin(Math.PI*y/(h-200)),2) : 50+17*Math.sin(t*Math.PI*2)*Math.sin(t*Math.PI);
+    const t=y/h;
+    return 48 + 12*Math.sin(2*Math.PI*t)*Math.sin(Math.PI*t);
   }
   function draw({rail,color,next,index}){
     const h=rail.clientHeight;
@@ -32,8 +32,8 @@
     rail.dataset.height=h;
     const id='stringFade'+index;
     const x=y=>center(y,h);
-    const start=h-170, end=h-30;
-    const width=y=>25-12*Math.max(0,1-Math.min(Math.abs(y-start),Math.abs(y-end))/36);
+    const start=h-182, end=h-28;
+    const width=24;
     function line(a,b,f){
       let d='M'+f(a)+' '+a;
       for(let y=a+4;y<b;y+=4)d+=' L'+f(y).toFixed(2)+' '+y;
@@ -43,24 +43,23 @@
       '<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 '+h+')">'+
       '<stop offset="'+start/h+'" stop-color="'+color+'"/><stop offset="1" stop-color="'+next+'"/></linearGradient></defs>';
     const ink='url(#'+id+')';
-    svg+='<path d="'+line(0,h,x)+'" stroke="'+ink+'" stroke-width="50" opacity=".13" fill="none"/>';
+    svg+='<path d="'+line(0,h,x)+'" stroke="'+ink+'" stroke-width="48" opacity=".13" fill="none"/>';
     for(const [a,b] of [[0,start],[end,h]]){
       for(let i=0;i<6;i++){
-        const d=line(a,b,y=>x(y)+width(y)*(i/2.5-1));
-        svg+='<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-width="1.65"/>';
+        const d=line(a,b,y=>x(y)+width*(i/2.5-1));
+        svg+='<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-width="1.35"/>';
       }
     }
     for(let y=20;y<start-20;y+=38){
-      svg+='<path d="M'+(x(y)-width(y)-2)+' '+y+'h'+(width(y)*2+4)+'" stroke="#e1e6ff" opacity=".75" stroke-width="2"/>';
+      svg+='<path d="M'+(x(y)-width-2)+' '+y+'h'+(width*2+4)+'" stroke="#e1e6ff" opacity=".75" stroke-width="2"/>';
       if(y%76===20 && y+36<start)svg+='<circle cx="'+x(y+19)+'" cy="'+(y+19)+'" r="4" fill="#fffaed"/>';
     }
     // Two octaves, with black keys in groups of two and three.
     for(const dark of [false,true])for(let i=0;i<14;i++){
       if(dark && [2,6].includes(i%7))continue;
-      const y=start+i*10+(dark?7:0), z=y+(dark?6:10);
-      const w=t=>13+15*Math.sin(Math.PI*(t-start)/140);
-      const left=t=>x(t)-w(t),right=t=>x(t)+w(t)*(dark?.18:1);
-      svg+='<path d="M'+left(y)+' '+y+' L'+right(y)+' '+y+' L'+right(z)+' '+z+' L'+left(z)+' '+z+'Z" fill="'+(dark?'#101224':'#e1def3')+'" stroke="#15192b" stroke-width=".8"/>';
+      const y=start+i*11+(dark?8:0), z=y+(dark?6:11);
+      const left=t=>x(t)-width,right=t=>x(t)+(dark?4:width);
+      svg+='<path d="M'+left(y)+' '+y+' L'+right(y)+' '+y+' L'+right(z)+' '+z+' L'+left(z)+' '+z+'Z" fill="'+(dark?'#090e1a':'#b2bdd9')+'" stroke="#15192b" stroke-width=".85"/>';
     }
     rail.innerHTML=svg+'</svg>';
   }
@@ -96,7 +95,6 @@
   window.spinJourney=(albums,scoreColor,open)=>{
     if(source===albums){update();return}
     source=albums;
-    const expanded=new Set(chapters.filter(c=>c.more?.getAttribute('aria-expanded')==='true').map(c=>c.year));
     resize.disconnect();chapters=[];root.replaceChildren();nav.replaceChildren();bin.replaceChildren();
     const groups=new Map();
     for(const a of albums){
@@ -147,25 +145,7 @@
       grid.className='eraGrid';grid.id='covers-'+year;
       card(top,true);
       section.append(grid);
-      const fill=all=>{
-        grid.replaceChildren();
-        list.slice(1,all?undefined:7).forEach(a=>card(a,false));
-      };
-      if(list.length>7){
-        const more=chapter.more=node(section,'button','eraMore');
-        more.setAttribute('aria-controls',grid.id);
-        function toggle(all){
-          fill(all);
-          more.textContent=all?'Show less':'All '+list.length+' albums';
-          more.setAttribute('aria-expanded',String(all));
-        }
-        more.onclick=()=>{
-          const closing=more.getAttribute('aria-expanded')==='true';
-          toggle(!closing);
-          if(closing)section.scrollIntoView({behavior:'instant'});
-        };
-        toggle(expanded.has(year));
-      }else fill(true);
+      list.slice(1,7).forEach(a=>card(a,false));
     });
     update();
   };

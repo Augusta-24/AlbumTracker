@@ -1,4 +1,4 @@
-#page-journey{--track:clamp(58px,10vw,120px);--night:#090e1a}
+#page-journey{--track:clamp(50px,7.5vw,88px);--night:#090e1a}
 #page-journey .hero{isolation:isolate;position:relative;padding-bottom:10px;overflow:hidden}
 #page-journey .hero-sub{margin:6px 0 0;max-width:68%;line-height:1.5;text-shadow:0 1px 5px #000}
 #recordBin{position:absolute;inset:0 0 0 50%;display:flex;justify-content:flex-end;align-items:flex-start;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 70%);opacity:.78}
@@ -10,8 +10,8 @@
 #journeyCards{margin-left:-12px}
 .chapter{position:relative;padding:24px 0 32px var(--track);scroll-margin-top:calc(54px + env(safe-area-inset-top))}
 .instrument,.strings{position:absolute;inset:0 auto 0 0;width:var(--track);pointer-events:none}
-.strings svg{display:block;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--era) 48%,transparent))}
-.instrument:after,.traveler{position:absolute;top:48px;left:74%;width:14px;height:14px;transform:translate(-50%,-50%);background:var(--era);border:2px solid white;border-radius:50%;box-shadow:0 0 14px 3px var(--era)}
+.strings svg{display:block;opacity:.7;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--era) 48%,transparent))}
+.instrument:after,.traveler{position:absolute;top:48px;left:73%;width:11px;height:11px;transform:translate(-50%,-50%);background:var(--era);border:2px solid white;border-radius:50%;box-shadow:0 0 14px 3px var(--era)}
 .instrument:after{content:""}
 .traveler{background:white;width:8px;height:8px;box-shadow:0 0 7px 3px white,0 0 24px 10px var(--era)}
 .chapter h2{font:900 clamp(40px,5vw,64px)/1 'Playfair Display',Georgia,serif;letter-spacing:-.035em;color:var(--era)}
@@ -31,12 +31,9 @@
 .eraGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
 #journeyCards .eraCover{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#1a2235;font-size:12px}
 .eraCover img{width:100%;height:100%;object-fit:cover;display:block}
-#journeyCards .eraMore{display:block;margin:12px auto 0;padding:9px 18px;border-radius:22px;color:var(--era);background:color-mix(in srgb,var(--era) 10%,transparent);font-size:13px;font-weight:700}
-.eraMore:after{content:"";display:inline-block;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg);margin-left:10px}
-.eraMore[aria-expanded=true]:after{transform:rotate(225deg)}
 @media(hover:hover){#journeyCards button:hover{outline:1px solid var(--era)}}
 @media(max-width:959px),(min-width:960px) and (max-width:1199px) and (orientation:portrait){
- #page-journey{--track:clamp(54px,16vw,76px)}
+ #page-journey{--track:clamp(46px,13vw,64px)}
  #eraNav button{font-size:12px}
  .eraLabel{font-size:10px;letter-spacing:.1em}
  .eraLabel span{margin:0;font-size:11px}
