@@ -350,7 +350,21 @@ function createSchedule(a){
     const card=rows.length?hero(rows[0]):'';
     const area=el('planDaily');
     const html=card || (a.owner()?'<p>Add an album to your queue or adjust your plan settings.</p>':'<p>No albums scheduled yet.</p>');
-    if(area.planHTML!==html){area.innerHTML=html;area.planHTML=html;}
+    if(area.planHTML!==html){
+      area.innerHTML=html;
+      area.planHTML=html;
+      const cover=area.querySelector('.daily-card img');
+      if(cover){
+        const tint=()=>{
+          if(!cover.naturalWidth)return;
+          const card=cover.closest('.daily-card');
+          card.style.setProperty('--daily-cover','url('+JSON.stringify(cover.src)+')');
+          card.classList.add('has-cover');
+        };
+        if(cover.complete)tint();
+        else cover.addEventListener('load',tint,{once:true});
+      }
+    }
     const daily=!paused && rows.length ? rows[0].r : null;
     a.daily(daily,daily ? dailyScore(daily) : null);
     const list=rows.map(({date,r,tag},i)=>!i || month(date)!==months[index]?'':
