@@ -18,50 +18,74 @@
   function image(parent,a,cls){
     if(!a.im)return;
     const img=node(parent,'img',cls);
+    img.onerror=()=>{img.hidden=true;if(cls!=='posterScene' && parent!==bin)node(parent,'span','missingArt',a.al)};
     img.alt='';img.loading='lazy';img.src=a.im;
   }
 
-  // Both instruments follow one curve with a vertical tangent at each chapter seam.
-  function center(y,h){
-    const t=y/h;
-    return 48 + 12*Math.sin(2*Math.PI*t)*Math.sin(Math.PI*t);
+  // Sample a shallow S in poster coordinates. Keys and frets share its cross sections.
+  function point(t,v){
+    const u=2*t-1;
+    return [1000*t+v*(12-28*u*u),99-36*u-60*u*u*u+v*(31-6*u*u)];
   }
-  function draw({rail,color,next,index}){
-    const h=rail.clientHeight;
-    if(h<220 || rail.dataset.height===String(h))return;
-    rail.dataset.height=h;
-    const id='stringFade'+index;
-    const x=y=>center(y,h);
-    const start=h-182, end=h-28;
-    const width=24;
-    function line(a,b,f){
-      let d='M'+f(a)+' '+a;
-      for(let y=a+4;y<b;y+=4)d+=' L'+f(y).toFixed(2)+' '+y;
-      return d+' L'+f(b)+' '+b;
+  function bridge(parent,keys,reverse){
+    const rail=node(parent,'div','bridge'+(reverse?' reverse':''));
+    rail.setAttribute('aria-hidden','true');
+    const id=parent.id+'-ink';
+    const gradient=(name,colors,vertical=false)=>'<linearGradient id="'+id+name+'" x2="'+(vertical?0:1)+'" y2="'+(vertical?1:0)+'">'+
+      colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</linearGradient>';
+    const paint=name=>'url(#'+id+name+')';
+    const p=(t,v,z=0)=>{
+      const [x,y]=point(t,v);
+      return x.toFixed(2)+' '+(y+z).toFixed(2);
+    };
+    function line(a,b,v,z=0){
+      const n=Math.ceil(Math.abs(b-a)*90);
+      let d='';
+      for(let i=0;i<=n;i++)d+=' L'+p(a+(b-a)*i/n,v,z);
+      return d;
     }
-    let svg='<svg viewBox="0 0 100 '+h+'" preserveAspectRatio="none" width="100%" height="100%">'+
-      '<defs><linearGradient id="'+id+'" x1="0" x2="0" y1="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 '+h+')">'+
-      '<stop offset="'+start/h+'" stop-color="'+color+'"/><stop offset="1" stop-color="'+next+'"/></linearGradient></defs>';
-    const ink='url(#'+id+')';
-    svg+='<path d="'+line(0,h,x)+'" stroke="'+ink+'" stroke-width="48" opacity=".13" fill="none"/>';
-    for(const [a,b] of [[0,start],[end,h]]){
+    let svg='<svg viewBox="0 0 1000 205" preserveAspectRatio="none"><defs>'+
+      gradient('edge',['#120d16','#895447','#32191b','#b06d47','#160e17'])+
+      gradient('wood',['#211019','#6f3226','#28151c','#56231e','#291622'])+
+      gradient('ivory',['#8f7791','#f5dfce','#fff4e1','#d6bdbe','#75627b'])+
+      gradient('black',['#090915','#474254','#13111b','#050511'],true)+
+      gradient('metal',['#bc7a46','#ffdf9c','#f6b86a','#fff4ca','#a35d36'])+'</defs>';
+    const path=(d,fill,stroke='none',width=1)=>{svg+='<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'};
+    const strip=(v,w)=>'M'+p(-.05,v)+line(-.05,1.05,v)+line(1.05,-.05,w)+'Z';
+    path('M'+p(-.05,1)+line(-.05,1.05,1)+line(1.05,-.05,1,10)+'Z',paint('edge'));
+    path(strip(-1,1),paint(keys?'ivory':'wood'));
+    if(keys){
+      const count=35;
+      for(let i=-1;i<=count+1;i++){
+        const t=i/count;
+        path('M'+p(t,-1)+' L'+p(t,1)+' L'+p(t,1,10),'none','#362337',1.4);
+        path('M'+p(t+.002,-1)+' L'+p(t+.002,1),'none','#ffffff85');
+        if([0,3].includes((i+7)%7))continue;
+        const a=t-.008,b=t+.008;
+        path('M'+p(a,-1)+' L'+p(b,-1)+' L'+p(b,.22)+' L'+p(a,.22)+'Z','#080712');
+        path('M'+p(a,-1)+' L'+p(b,-1)+' L'+p(b,.08)+' L'+p(a,.08)+'Z',paint('black'),'#645968',.7);
+      }
+    }else{
+      for(let i=1;i<26;i++){
+        const v=i/13-1;
+        path('M'+p(-.05,v)+line(-.05,1.05,v),'none',i%2?'#0002':'#ffd29a14',.8);
+      }
+      for(let i=0;i<=20;i++){
+        const t=i/20;
+        path('M'+p(t,-1)+' L'+p(t,1),'none',paint('metal'),3);
+        if(i%3===1){
+          const [x,y]=point(t+.025,0);
+          svg+='<ellipse cx="'+x+'" cy="'+y+'" rx="7" ry="5" fill="#fce5c7"/>';
+        }
+      }
       for(let i=0;i<6;i++){
-        const d=line(a,b,y=>x(y)+width*(i/2.5-1));
-        svg+='<path d="'+d+'" fill="none" stroke="'+ink+'" stroke-width="1.35"/>';
+        const v=i*.32-.8;
+        path('M'+p(-.05,v)+line(-.05,1.05,v),'none',paint('metal'),1.7-i*.18);
       }
     }
-    for(let y=20;y<start-20;y+=38){
-      svg+='<path d="M'+(x(y)-width-2)+' '+y+'h'+(width*2+4)+'" stroke="#e1e6ff" opacity=".75" stroke-width="2"/>';
-      if(y%76===20 && y+36<start)svg+='<circle cx="'+x(y+19)+'" cy="'+(y+19)+'" r="4" fill="#fffaed"/>';
-    }
-    // Two octaves, with black keys in groups of two and three.
-    for(const dark of [false,true])for(let i=0;i<14;i++){
-      if(dark && [2,6].includes(i%7))continue;
-      const y=start+i*11+(dark?8:0), z=y+(dark?6:11);
-      const left=t=>x(t)-width,right=t=>x(t)+(dark?4:width);
-      svg+='<path d="M'+left(y)+' '+y+' L'+right(y)+' '+y+' L'+right(z)+' '+z+' L'+left(z)+' '+z+'Z" fill="'+(dark?'#090e1a':'#b2bdd9')+'" stroke="#15192b" stroke-width=".85"/>';
-    }
+    path('M'+p(-.05,-1)+line(-.05,1.05,-1),'none','currentColor',2);
     rail.innerHTML=svg+'</svg>';
+    return node(rail,'i','traveler');
   }
   let chapters=[],source,frame;
   function follow(){
@@ -70,32 +94,28 @@
     const anchor=Math.min(innerHeight*.33,240);
     let current=chapters[0];
     for(const c of chapters){
-      if(c.section.getBoundingClientRect().top<=anchor)current=c;
+      const rect=c.section.getBoundingClientRect();
+      if(rect.top<=anchor)current=c;
+      const t=Math.min(1,Math.max(0,(innerHeight*.84-rect.bottom)/(innerHeight*.71)));
+      const [x,y]=point(1-t,-1);
+      c.glow.style.left=x/10+'%';
+      c.glow.style.top=y/2.05+'%';
+      c.glow.hidden=reduced.matches || t===0 || t===1;
     }
-    const {section,glow,color}=current;
     for(const c of chapters){
       if(c===current)c.tab.setAttribute('aria-current','true');
       else c.tab.removeAttribute('aria-current');
-      c.glow.hidden=c!==current || reduced.matches;
     }
-    nav.style.setProperty('--era',color);
-    const h=section.offsetHeight,y=Math.max(0,Math.min(h,anchor-section.getBoundingClientRect().top));
-    glow.style.top=y+'px';glow.style.left=center(y,h)+'%';
+    nav.style.setProperty('--era',current.color);
   }
   function update(){if(!frame)frame=requestAnimationFrame(follow)}
-  const resize=new ResizeObserver(entries=>{
-    for(const entry of entries){
-      const chapter=chapters.find(c=>c.rail===entry.target);
-      if(chapter)draw(chapter);
-    }
-    update();
-  });
+  window.addEventListener('resize',update);
   window.addEventListener('scroll',update,{passive:true});
   reduced.addEventListener('change',update);
   window.spinJourney=(albums,scoreColor,open)=>{
     if(source===albums){update();return}
     source=albums;
-    resize.disconnect();chapters=[];root.replaceChildren();nav.replaceChildren();bin.replaceChildren();
+    chapters=[];root.replaceChildren();nav.replaceChildren();bin.replaceChildren();
     const groups=new Map();
     for(const a of albums){
       const year=Math.floor(parseInt(a.yr,10)/10)*10 || 0;
@@ -105,23 +125,20 @@
     const years=[...groups.keys()].sort((a,b)=>a-b);
     years.forEach((year,index)=>{
       const [title,color]=eras[year] || ['Other releases','#bad0ec'];
-      const next=eras[years[index+1]]?.[1] || color;
+
       const list=groups.get(year).sort((a,b)=>Number(b.sc)-Number(a.sc));
       const top=list[0];
-      image(bin,top,'');
+      for(const a of list.slice(0,2)) image(bin,a,'');
       const section=node(root,'section','chapter');
       section.style.setProperty('--era',color);
       section.id='decade-'+year;
       const tab=node(nav,'button','',year?String(year).slice(-2)+'s':'Other');
       tab.setAttribute('aria-label',year?year+'s':title);
       tab.onclick=()=>section.scrollIntoView({behavior:reduced.matches?'instant':'smooth'});
-      const side=node(section,'div','instrument');
-      side.setAttribute('aria-hidden','true');
-      const rail=node(side,'div','strings'),glow=node(side,'i','traveler');
-      const chapter={year,index,color,next,section,rail,glow,tab};
-      chapters.push(chapter);resize.observe(rail);
-      node(section,'h2','',year?year+'s':'Other');
-      const sub=node(section,'div','eraLabel',title);
+      image(section,top,'posterScene');
+      const intro=node(section,'div','eraIntro');
+      node(intro,'h2','',year?year+'s':'Other');
+      const sub=node(intro,'div','eraLabel',title);
       node(sub,'span','',list.length+' album'+(list.length===1?'':'s'));
       function card(a,poster){
         const btn=node(poster?section:grid,'button',poster?'poster':'eraCover');
@@ -130,11 +147,12 @@
         btn.setAttribute('aria-label',btn.title+(a.sc!=null?', score '+a.sc:''));
         let label=btn;
         if(poster){
-          image(btn,a,'posterScene');
+
           const sleeve=node(btn,'span','sleeve');
           image(sleeve,a,'');
+          if(!a.im)node(sleeve,'span','missingArt',a.al);
           label=node(btn,'span','posterCopy');
-          node(label,'small','','Highest rated');
+
           node(label,'strong','',a.al);
           node(label,'span','',a.ar);
         }else image(btn,a,'');
@@ -146,6 +164,8 @@
       card(top,true);
       section.append(grid);
       list.slice(1,7).forEach(a=>card(a,false));
+      const glow=bridge(section,index%2===1,index%2===0);
+      chapters.push({color,section,glow,tab});
     });
     update();
   };

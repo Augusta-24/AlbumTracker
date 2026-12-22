@@ -1,49 +1,54 @@
-#page-journey{--track:clamp(50px,7.5vw,88px);--night:#090e1a}
-#page-journey .hero{isolation:isolate;position:relative;padding-bottom:10px;overflow:hidden}
-#page-journey .hero-sub{margin:6px 0 0;max-width:68%;line-height:1.5;text-shadow:0 1px 5px #000}
-#recordBin{position:absolute;inset:0 0 0 50%;display:flex;justify-content:flex-end;align-items:flex-start;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 70%);opacity:.78}
-#recordBin img{width:clamp(62px,9vw,104px);aspect-ratio:1;transform:rotate(12deg);margin:12px 7px 0 -12%;border-radius:3px;box-shadow:-6px 1px 16px #050711bf}
+#page-journey{container-type:inline-size;--paper:#0b0913}
+#page-journey.page .hero{isolation:isolate;position:relative;text-align:left;overflow:hidden;padding:4cqw 4cqw 3cqw;background:var(--paper);border-radius:18px 18px 0 0}
+#page-journey .hero-title{font-size:clamp(18px,3.4cqw,36px)}
+#page-journey .hero-sub{margin:6cqw 0 0;font-size:6.1cqw;letter-spacing:-.05em;font-weight:850;color:white;line-height:1.06;text-shadow:0 2px 16px #0009}
+.hero-sub em{display:block;font:900 italic 7.1cqw/1.2 'Playfair Display',Georgia,serif;letter-spacing:-.045em;color:#ffb458}
+#recordBin{position:absolute;z-index:-2;display:grid;grid-template-columns:repeat(8,1fr);gap:5px;width:140%;left:-12%;top:-28%;transform:rotate(9deg)}
+#recordBin img{width:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 4px 12px #000}
+#page-journey .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b0913d9,transparent),linear-gradient(0deg,var(--paper),#1b10202e 94%)}
 #eraNav{position:sticky;top:0;z-index:5;display:flex;gap:2px;padding:calc(8px + env(safe-area-inset-top)) 0 8px;background:linear-gradient(#090e1afa,#090e1aee);backdrop-filter:blur(16px);border-bottom:1px solid #ffffff12}
 #page-journey button{border:0;color:inherit;background:none;cursor:pointer;font:inherit}
 #eraNav button{flex:1;min-width:0;color:#c6cfe1;font-size:14px;font-weight:650;border-radius:20px;height:36px}
 #eraNav button[aria-current]{background:var(--era);color:#090e1a;box-shadow:0 0 16px color-mix(in srgb,var(--era) 23%,transparent)}
-#journeyCards{margin-left:-12px}
-.chapter{position:relative;padding:24px 0 32px var(--track);scroll-margin-top:calc(54px + env(safe-area-inset-top))}
-.instrument,.strings{position:absolute;inset:0 auto 0 0;width:var(--track);pointer-events:none}
-.strings svg{display:block;opacity:.7;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--era) 48%,transparent))}
-.instrument:after,.traveler{position:absolute;top:48px;left:73%;width:11px;height:11px;transform:translate(-50%,-50%);background:var(--era);border:2px solid white;border-radius:50%;box-shadow:0 0 14px 3px var(--era)}
-.instrument:after{content:""}
-.traveler{background:white;width:8px;height:8px;box-shadow:0 0 7px 3px white,0 0 24px 10px var(--era)}
-.chapter h2{font:900 clamp(40px,5vw,64px)/1 'Playfair Display',Georgia,serif;letter-spacing:-.035em;color:var(--era)}
-.eraLabel{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;margin:8px 0 14px;color:#b8cbe5;font-size:12px;text-transform:uppercase;font-weight:750;letter-spacing:.13em}
-.eraLabel span{margin-left:auto;text-transform:none;letter-spacing:0;color:#92a7c1;font-weight:500}
-#journeyCards .poster{position:relative;display:flex;width:100%;isolation:isolate;overflow:hidden;align-items:flex-end;gap:8%;padding:clamp(14px,2vw,28px);border-radius:18px;aspect-ratio:2.65;background:#192131;text-align:left;box-shadow:0 8px 28px #0004}
-.posterScene,.poster:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;z-index:-2}
-.poster:before{content:"";z-index:-1;background:linear-gradient(0deg,#050711f5,transparent 90%),linear-gradient(100deg,#0c112970,transparent)}
-.sleeve{width:24%;aspect-ratio:1;position:relative;flex:none;filter:drop-shadow(0 6px 12px #0009)}
-.sleeve:before{content:"";position:absolute;inset:2% -29% 2% 33%;border-radius:50%;background:linear-gradient(125deg,transparent 35%,#fff3 50%,transparent 65%),repeating-radial-gradient(circle,#090911 0 1px,#252530 1.5px 2px);border:1px solid #ffffff36}
-.sleeve img{width:100%;height:100%;display:block;position:relative;border-radius:5px}
-.posterCopy{min-width:0;display:grid;gap:3px;color:#d0d9eb;text-shadow:0 2px 6px #030614;font-size:15px}
-.posterCopy small{text-transform:uppercase;letter-spacing:.14em;font-weight:800;color:var(--era);font-size:11px}
-.posterCopy strong{color:white;font-size:clamp(21px,2.4vw,38px);letter-spacing:-.04em;line-height:1.06;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.chapter b{position:absolute;right:5px;bottom:5px;color:#070b11;text-shadow:none;font-size:12px;font-weight:850;border-radius:8px;min-width:26px;padding:3px 5px;text-align:center;box-shadow:0 1px 6px #0005}
-.poster b{top:14px;right:14px;bottom:auto;font-size:15px;padding:4px 10px;border-radius:20px}
-.eraGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
-#journeyCards .eraCover{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#1a2235;font-size:12px}
-.eraCover img{width:100%;height:100%;object-fit:cover;display:block}
-@media(hover:hover){#journeyCards button:hover{outline:1px solid var(--era)}}
-@media(max-width:959px),(min-width:960px) and (max-width:1199px) and (orientation:portrait){
- #page-journey{--track:clamp(46px,13vw,64px)}
+#eraNav{padding-inline:2%;background:#0b0913f7;border:0}
+#journeyCards{isolation:isolate;overflow:hidden;background:var(--paper);border-radius:0 0 16px 16px}
+.chapter{position:relative;display:grid;grid-template-columns:46% 43%;grid-template-areas:"intro feature" "covers feature" "bridge bridge";justify-content:space-between;align-items:center;padding:7cqw 5cqw 0;scroll-margin-top:calc(53px + env(safe-area-inset-top))}
+.chapter:nth-child(odd){grid-template-columns:43% 46%;grid-template-areas:"feature intro" "feature covers" "bridge bridge"}
+.chapter:before,.posterScene{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mask-image:linear-gradient(transparent,black 18%,black 65%,transparent 99%)}
+.chapter:before{content:"";z-index:-2;background:linear-gradient(105deg,var(--paper),color-mix(in srgb,var(--era) 52%,#130c1d) 55%,var(--paper))}
+.chapter:nth-child(odd):before{transform:scaleX(-1)}
+.posterScene{z-index:-1;object-fit:cover;object-position:center 50%;mix-blend-mode:luminosity;opacity:.42}
+.eraIntro{grid-area:intro;align-self:end;text-shadow:0 2px 18px #000}
+.chapter h2{font:900 11cqw/1 'Playfair Display',Georgia,serif;letter-spacing:-.055em;color:var(--era)}
+.eraLabel{margin:1.4cqw 0 2.4cqw;color:#fff;font-size:clamp(10px,1.9cqw,20px);text-transform:uppercase;font-weight:750;letter-spacing:.12em}
+.eraLabel span{display:block;margin-top:.5cqw;text-transform:none;letter-spacing:0;color:#eee5ef;font:italic clamp(14px,2.6cqw,28px) Georgia,serif}
+#journeyCards .poster{grid-area:feature;min-width:0;text-align:left;position:relative;color:#fff}
+.sleeve{display:block;width:80%;aspect-ratio:1;position:relative;filter:drop-shadow(0 8px 12px #0009)}
+.sleeve:before{content:"";position:absolute;inset:2% -24% 2% 28%;border-radius:50%;background:conic-gradient(from 45deg,transparent,#fff2 11%,transparent 24%,#fff1 45%,transparent 53%,#fff2 73%,transparent),repeating-radial-gradient(circle,#080710 0 1px,#24202b 1.5px 2px);border:1px solid #ffffff35;box-shadow:0 1px 2px #000}
+.sleeve img,.eraCover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit;border:1px solid #fff4}
+.sleeve img{border-radius:.7cqw}
+.posterCopy{display:grid;margin-top:1.3cqw;gap:.3cqw;text-shadow:0 2px 8px #000;overflow-wrap:anywhere}
+.posterCopy strong{font-size:clamp(15px,3cqw,32px);letter-spacing:-.04em;line-height:1.08}
+.posterCopy span{font:italic clamp(13px,2.5cqw,28px)/1.1 Georgia,serif;color:#ede1e6}
+#journeyCards .poster b{position:absolute;top:-2cqw;right:18%;display:grid;place-items:center;width:clamp(34px,7cqw,66px);aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,#ffecaa,#efa82d 65%,#f8dd86)!important;box-shadow:0 3px 9px #0006,inset 0 0 0 2px #ffe69e,inset 0 0 0 3px #98611b;font:bold clamp(16px,3.2cqw,30px) Georgia,serif;color:#321909;text-shadow:0 1px #fff6}
+.eraGrid{grid-area:covers;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2cqw;align-self:start}
+#journeyCards .eraCover{position:relative;aspect-ratio:1;border-radius:.7cqw;overflow:hidden;background:#1a1725;box-shadow:0 4px 12px #0007}
+.eraCover b{position:absolute;right:4%;bottom:4%;color:#080914;font-size:clamp(10px,1.5cqw,14px);border-radius:6px;padding:2px 5px}
+.missingArt{display:grid;position:absolute;inset:0;background:#1c1830;place-items:center;padding:6%;font-size:12px;overflow:hidden}
+.bridge{grid-area:bridge;position:relative;margin:0 -5cqw;aspect-ratio:1000/205;color:var(--era);pointer-events:none}
+.bridge svg{display:block;width:100%;height:100%;filter:drop-shadow(0 5px 6px #0009) drop-shadow(0 0 7px color-mix(in srgb,var(--era) 45%,transparent))}
+.bridge.reverse{transform:scaleX(-1)}
+.traveler{position:absolute;transform:translate(-50%,-50%);width:1.7cqw;aspect-ratio:1;border-radius:50%;background:white;box-shadow:0 0 1cqw .4cqw white,0 0 3cqw 1.5cqw var(--era)}
+.chapter+.chapter{margin-top:-5cqw}
+@container (max-width:540px){
  #eraNav button{font-size:12px}
- .eraLabel{font-size:10px;letter-spacing:.1em}
- .eraLabel span{margin:0;font-size:11px}
- .eraGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
- #journeyCards .poster{aspect-ratio:1.38;border-radius:13px;padding:12px;gap:10%}
- .sleeve{width:29%}
- .posterCopy{font-size:12px}
- .posterCopy strong{font-size:18px}
- .posterCopy small{font-size:9px}
- .poster b{top:9px;right:9px;font-size:12px}
- .chapter{padding-block:20px 17px}
- .instrument:after{width:10px;height:10px;top:38px}
+ .chapter,.chapter:nth-child(odd){grid-template-areas:"intro feature" "covers covers" "bridge bridge";grid-template-columns:49% 46%;padding-top:10cqw}
+ .chapter:nth-child(odd){grid-template-areas:"feature intro" "covers covers" "bridge bridge";grid-template-columns:46% 49%}
+ .eraIntro{align-self:center}
+ .eraGrid{margin:4cqw 0 2cqw;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.5cqw}
+ .eraCover b{display:none}
+ .eraLabel{letter-spacing:.07em}
+ .eraLabel span{margin-top:2cqw}
+ .chapter+.chapter{margin-top:-7cqw}
 }
+@media(hover:hover){#journeyCards button:hover img{border-color:var(--era);filter:brightness(1.12)}}
