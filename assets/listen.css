@@ -3,15 +3,26 @@
 #quickPanel .agency-row{margin:5px 0 0}
 #quickPanel .agency-btn{background:none;border:0;color:var(--ink);min-height:44px;font-size:clamp(13px,1vw,15px)}
 #homeRows #homeReturn,#homeRows #homeLike{position:relative;isolation:isolate;margin-inline:calc(-1 * var(--gutter));padding:6px var(--gutter) 0;background:none}
-#homeReturn{--wash:41,101,161}
-#homeLike{--wash:110,58,149}
-#homeRows .shelf::after,#homeRows .shelf::before{
- content:"";position:absolute;pointer-events:none;z-index:-1;inset:-6px 0 calc(-.5 * var(--space));
- background:radial-gradient(ellipse at 18% 30%,rgba(var(--wash),.17),transparent 78%),linear-gradient(90deg,rgba(var(--wash),.06),rgba(var(--wash),.14));
- mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent)
+/* A single wash spans both shelves and the space between them. */
+#homeRows{position:relative;isolation:isolate}
+#homeRows::before,#homeRows::after{
+ content:"";position:absolute;pointer-events:none;z-index:-1;
+ inset:-36px calc(-1 * var(--gutter)) -24px;
+ background:radial-gradient(ellipse 95% 54% at 16% 31%,#28598836,transparent),
+            radial-gradient(ellipse 110% 55% at 76% 71%,#633b8636,transparent);
+ mask-image:linear-gradient(transparent,#000 20%,#000 78%,transparent)
 }
-#homeRows .shelf::after{background:rgb(var(--wash));opacity:.18;mask:url(header-mist.svg) center/100% 100% no-repeat}
-#page-listen.minimal :is(.page-mist,#listenGlow),.minimal #homeRows .shelf::before,.minimal #homeRows .shelf::after{display:none}
+#homeRows::after{
+ background:linear-gradient(transparent,#4286be 30%,#8754a5 70%,transparent);
+ opacity:.1;mask:url(header-mist.svg) center/100% 100% no-repeat
+}
+#page-listen.minimal :is(.page-mist,#listenGlow),.minimal #homeRows::before,.minimal #homeRows::after{display:none}
+/* Reserve one responsive cover, two caption lines and the strip's padding. */
+#homeReturn{container-type:inline-size}
+#homeReturn .shelf-strip{min-height:calc((100cqw + var(--gap))/var(--count) - var(--gap) + 64px)}
+#homeReturn .cover-al,#homeReturn .cover-ar{line-height:15px}
+#homeReturn .shelf-strip:not(:has(.cover)){align-items:center;justify-content:center}
+#homeReturn .shelf-strip:not(:has(.cover))>*{margin:0}
 #homeRows #homeLike .shelf-head,#homeRows #homeReturn .shelf-head{gap:6px;margin-bottom:9px;min-height:32px}
 #homeRows .shelf-title{font-size:17px}
 .listenTabs{display:flex;align-items:center;gap:5px;min-width:0;margin-right:auto}

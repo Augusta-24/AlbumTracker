@@ -733,7 +733,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=7">
 <link rel="stylesheet" href="assets/history.css?v=3">
-<link rel="stylesheet" href="assets/listen.css?v=1">
+<link rel="stylesheet" href="assets/listen.css?v=2">
 <script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
@@ -3812,11 +3812,11 @@ function drawHomeRows() {
     });
     row('homeReturn',listenTab,reviews,'History','diary');
   }
-  if(spotify && shelf.hidden){
+  if(shelf.hidden){
     shelf.hidden=false;
     const empty=document.createElement('span');
     empty.className='page-sub';
-    empty.textContent=listenTab==='Started'?'No unfinished albums.':listenTab==='To Rate'?'You’re all caught up.':'No recent plays yet.';
+    empty.textContent=!spotify?'No logged albums yet.':listenTab==='Started'?'No unfinished albums.':listenTab==='To Rate'?'You’re all caught up.':'No recent plays yet.';
     shelf.lastChild.append(empty);
   }
   var recentKeys = new Set(plays.map(function(pick){return pick.rec.key;}));

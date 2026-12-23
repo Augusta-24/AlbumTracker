@@ -101,8 +101,10 @@ with sync_playwright() as pw:
     p.set_viewport_size(dict(width=390,height=844))
     p.wait_for_selector('#miniPlayer .songHeart[aria-pressed=true]')
     assert p.inner_text('#miniAlbum b')=='Circle With Me'
+    shelf_height=p.locator('#homeReturn').bounding_box()['height']
     for name in ['To Rate','Started','Jump Back In']:
         p.locator('.listenTabs').get_by_text(name,exact=True).click()
+        assert abs(p.locator('#homeReturn').bounding_box()['height']-shelf_height)<1
         assert p.inner_text('.listenTabs [aria-pressed=true]')==name
         assert p.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert p.locator('#homeReturn').bounding_box()['width']==390
