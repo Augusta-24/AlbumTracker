@@ -2,7 +2,7 @@
 @media(min-width:960px) and (orientation:landscape), (min-width:1200px){
 :root{--rail:clamp(192px,16vw,248px);--player:clamp(304px,26vw,430px);--g:clamp(22px,2.6vw,52px);--line:#ffffff12;--quiet:#93a6bf}
 body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
-#bgLayer,.lp-sub,#homeQueue,.listen-foot{display:none}
+#bgLayer,.lp-sub,#homeQueue{display:none}
 .desk{display:block}
 .page,html.standalone-app .page{background:none;max-width:1220px;margin:auto;padding:32px var(--g) 50px;backdrop-filter:none}
 #tabBar{inset:0 auto 0 0;width:var(--rail);background:#070f20;flex-direction:column;border:0;border-right:1px solid var(--line);padding:32px 14px 22px;gap:6px;overflow:auto}

@@ -272,11 +272,6 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
   color:var(--sky);font-size:10px;font-weight:700;
 }
 .shelf-surprise svg{width:20px;height:20px;}
-.listen-foot{margin:34px 0 8px;text-align:center;}
-.listen-foot button{
-  background:var(--surface);border:1px solid var(--border-mid);border-radius:12px;
-  padding:12px 22px;color:var(--pale);font-size:13px;font-weight:600;cursor:pointer;
-}
 
 /* Connect / setup cards */
 .setup-card{
@@ -796,9 +791,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
   <details class="home-fold"><summary>Browse all shelves</summary><div id="shelvesArea"></div></details>
 
-  <div class="listen-foot">
-    <button id="toLibraryBtn">Browse the full collection &rarr;</button>
-  </div>
 </div>
 
 <!-- ══════════ DIARY ══════════ -->
@@ -1726,7 +1718,6 @@ function showPage(name) {
 tabs.forEach(function(t) {
   t.addEventListener('click', function() { showPage(this.getAttribute('data-page')); });
 });
-document.getElementById('toLibraryBtn').addEventListener('click', function() { showPage('library'); });
 
 // Sheet/overlay close plumbing (backdrops + Esc)
 document.querySelectorAll('[data-close]').forEach(function(el) {
