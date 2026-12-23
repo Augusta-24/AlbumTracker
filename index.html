@@ -711,6 +711,8 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/library.css?v=7">
 <link rel="stylesheet" href="assets/history.css?v=5">
 <link rel="stylesheet" href="assets/listen.css?v=7">
+<link rel="stylesheet" href="assets/rank.css?v=1">
+<script defer src="assets/rank.js?v=1"></script>
 <script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
@@ -899,6 +901,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div id="libSeg" role="group" aria-label="Album layout">
       <button data-view="list" aria-pressed="true" aria-label="List view"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h1m4 0h12M4 12h1m4 0h12M4 19h1m4 0h12"/></svg></button>
       <button data-view="grid" aria-pressed="false" aria-label="Grid view"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+      <button data-view="rank" aria-pressed="false" aria-label="Rank albums" hidden>Rank</button>
     </div>
   </div>
   <section id="artistLibrary" hidden>
@@ -914,6 +917,20 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </section>
   <section id="musicLibrary" hidden></section>
   <div id="libraryAlbums">
+    <section id="rankPanel" hidden aria-label="Rank albums">
+      <div class="rankTools">
+        <select aria-label="Score range" id="rankRange"><option value="">All scores</option></select>
+        <button id="rankUndo">Undo</button>
+        <button id="rankReview">Review</button>
+      </div>
+      <p id="rankHint">Drag the handle or tap it to set a score. Ties are welcome.</p>
+      <div id="rankList" aria-label="Albums by score" tabindex="0"></div>
+      <dialog id="rankDialog" aria-labelledby="rankTitle">
+        <h2 id="rankTitle"></h2><div id="rankBody"></div>
+        <p id="rankStatus" role="status"></p>
+        <footer><button id="rankBack">Back</button><button id="rankReset">Discard</button><button id="rankSave">Save</button></footer>
+      </dialog>
+    </section>
     <div class="libTools">
       <div class="search-row">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6"/></svg>
@@ -1424,6 +1441,7 @@ function fetchAllData(cb) {
 
   function display(data, refresh) {
     librarySyncReady=Array.isArray(data.hiddenLibrary);
+    loadRankings(data.rankings);
     sharedHidden=new Set(data.hiddenLibrary || []);
     Object.keys(DB).forEach(function(key) { DB[key] = data[key] || []; });
     window.ALBUMS = DB.journey;
@@ -1596,7 +1614,21 @@ function buildCatalog() {
 }
 
 // Effective "previous score" for comparisons: latest known score
-function prevScoreOf(rec) { return rec.latestScore != null ? rec.latestScore : rec.jsc; }
+let rankings=new Map(), rankMode;
+function loadRankings(rows){
+  rankings=new Map((rows || []).map(row=>[row[0],row]));
+}
+// A new scored listen supersedes the adjustment, even if it repeats the old score.
+function rankBase(r){
+  const scored=(r.events || []).filter(e=>e.sc!=null && e.type!=='journey');
+  const last=scored[scored.length-1];
+  return 'base:'+Number(r.latestScore ?? r.jsc)+':'+scored.length+':'+(Date.parse(last?.ts)||0);
+}
+function adjustedScore(r){
+  const row=rankings.get(r.key);
+  return row && row[2]===rankBase(r) ? row[1] : null;
+}
+function prevScoreOf(rec) { return adjustedScore(rec) ?? rec.latestScore ?? rec.jsc; }
 function prevScoreBefore(rec, date) {
   var prior = rec.events.filter(function(e) {
     return e.date < date && e.sc != null && !isNaN(e.sc);
@@ -1677,6 +1709,7 @@ function withOwner(fn) {
 }
 function updateOwnerUi() {
   document.documentElement.classList.toggle('owner-mode',isOwner());
+  rankMode?.ownerChanged();
   if(!isOwner())selectActivity(0);
   if(schedule && isOwner())schedule.sync();
   syncLibraryChanges();
@@ -3832,7 +3865,7 @@ function makeCover(rec, shelf, tag) {
   var d = document.createElement(tag || 'div');
   d.className = 'cover';
   var badge = '';
-  var sc = rec.latestScore != null ? rec.latestScore : rec.jsc;
+  var sc = prevScoreOf(rec);
   if (sc != null) badge = '<span class="cover-badge" style="background:' + scoreFinish(sc) + '">' + sc + '</span>';
   d.innerHTML =
     '<div class="cover-img">' + (rec.im ? '<img src="' + esc(rec.im) + '" alt="" loading="lazy">' : '') + badge + '</div>' +
@@ -4138,7 +4171,7 @@ function renderRecCard(areaId, pick, bumpKey, reload) {
 function ratedGenreSignals() {
   var stats = {};
   CAT.forEach(function(r) {
-    var score = r.latestScore != null ? r.latestScore : r.jsc;
+    var score = prevScoreOf(r);
     if (score == null || !recommendable(r)) return;
     r.gn.forEach(function(g) {
       var key = norm(g);
@@ -4226,7 +4259,7 @@ function loadRatedArtistRecommendation() {
     var artist = artists.filter(function(a) { return norm(a.name) === norm(anchor.ar); })[0];
     if (!artist) { renderRecCard(areaId, null, key, loadRatedArtistRecommendation); return; }
     loadArtistAlbumCandidate(artist, bump, function(album) {
-      var score = anchor.latestScore != null ? anchor.latestScore : anchor.jsc;
+      var score = prevScoreOf(anchor);
       renderRecCard(areaId, album ? {album:album, why:'You gave ' + anchor.al + ' a ' + score + '. This is another ' + anchor.ar + ' album you have not logged.'} : null, key, loadRatedArtistRecommendation);
     });
   });
@@ -4730,7 +4763,7 @@ var CRATE_DIRS = [
   {id: 'all', label: 'Everything', filter: function() { return true; }},
   {id: 'new', label: 'New to me', filter: function(r) { return r.events.length === 0; }},
   {id: 'familiar', label: 'Familiar', filter: function(r) { return r.events.length > 0 || r.heardBefore; }},
-  {id: 'hi', label: 'Highly rated', filter: function(r) { return (r.jsc || 0) >= 88 || (r.latestScore || 0) >= 88; }},
+  {id: 'hi', label: 'Highly rated', filter: function(r) { return prevScoreOf(r) >= 88; }},
   {id: 'short', label: 'Short', filter: function(r) { return r.rt != null && r.rt > 0 && r.rt <= 35; }},
   {id: 'd60', label: '60s–70s', filter: function(r) { var y = parseInt(r.yr) || 0; return y >= 1960 && y < 1980; }},
   {id: 'd80', label: '80s–90s', filter: function(r) { var y = parseInt(r.yr) || 0; return y >= 1980 && y < 2000; }},
@@ -5297,7 +5330,11 @@ filterToggle.onclick = () => {
 };
 document.querySelectorAll('#libSeg button').forEach(button => {
   button.onclick = () => {
-    libResults.dataset.view = button.dataset.view;
+    const ranking=button.dataset.view==='rank';
+    if(ranking && (!isOwner() || !rankMode))return;
+    deskEl('rankPanel').hidden=!ranking;
+    if(ranking)rankMode.render();
+    else libResults.dataset.view=button.dataset.view;
     document.querySelectorAll('#libSeg button').forEach(b => b.setAttribute('aria-pressed',String(button===b)));
   };
 });
@@ -5363,6 +5400,7 @@ function renderRemovedAlbums(){
 
 function renderLibrary() {
   const visible=libraryRecords();
+  if(!deskEl("rankPanel").hidden)rankMode?.render();
   music?.showArtists();
   document.getElementById('libSummary').textContent = visible.length.toLocaleString() + ' albums · ' +
     visible.filter(r => prevScoreOf(r) != null).length.toLocaleString() + ' rated';
@@ -5372,9 +5410,10 @@ function renderLibrary() {
 function buildHistoryData() {
   return libraryRecords().map(function(r) {
     var post = r.events.filter(function(e) { return e.type !== 'journey' && e.sc != null; });
+    const adjusted=adjustedScore(r);
     var rs = post.length ? post[post.length - 1].sc : r.jsc==null ? r.latestScore : null;
     return {
-      rec: r, ar: r.ar, al: r.al, sc: r.jsc, rs: rs,
+      rec: r, ar: r.ar, al: r.al, sc: adjusted ?? r.jsc, rs: adjusted==null ? rs : null,
       d: r.jday, yr: r.yr, im: r.im, au: r.au, am: r.am, id: r.id,
       dt: r.lastListen, th: r.th, wh: r.wh, tr: r.trks
     };
@@ -6007,6 +6046,14 @@ function initDesk(){
 }
 
 document.addEventListener('DOMContentLoaded', function() {
+  if(window.createRankMode){
+    rankMode=window.createRankMode({el:deskEl,esc,lsGet,lsSet,isOwner,libraryRecords,score:prevScoreOf,
+      base:rankBase,revision:r=>rankings.get(r.key)?.[3] || 0,scoreFinish,toast,
+      save:(changes,done)=>apiPost({action:'rankAlbums',changes,pin:OWNER.pin},done),
+      accept:rows=>{loadRankings(rows);refreshLibraryViews();renderTonight();renderShelves();}
+    });
+    rankMode.ownerChanged();
+  }
   if(!window.createSpinMusic){
     deskEl('librarySwitch').hidden=deskEl('discoverSwitch').hidden=true;
   }else music=window.createSpinMusic({

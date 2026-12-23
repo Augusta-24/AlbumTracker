@@ -43,6 +43,7 @@ function doPost(e) {
     else if (action === 'verifyPin')        result = verifyPin(data);
     else if (action === 'playHistory')      result = playHistory_(data);
     else if (action === 'quickRate') result = quickRate_(data);
+    else if (action === 'rankAlbums') result = rankAlbums_(data);
     else if (action === 'setLibraryVisibility') result = setLibraryVisibility_(data);
     else if (action === 'syncSchedule')     result = syncSchedule_(data);
     else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
@@ -83,7 +84,7 @@ function sheetToObjects(sheet) {
 // The initial payload is much larger than CacheService's per-value limit, so
 // store it in small chunks. The cache keeps ordinary refreshes from rereading
 // every sheet while every successful write explicitly clears it.
-var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v3:';
+var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v4:';
 var ALL_DATA_CACHE_TTL = 300; // seconds
 var ALL_DATA_CACHE_CHUNK_SIZE = 60000;
 var ALL_DATA_CACHE_MAX_CHUNKS = 20;
@@ -275,6 +276,7 @@ function getAllData() {
   var data = {
     hiddenLibrary: hiddenLibrary_(),
     quickRatings: readQuickRatings_(),
+    rankings: readRankings_(),
     journey:     getJourney(),
     past:        getPast(),
     discover:    getDiscover(),
@@ -946,5 +948,47 @@ function quickRate_(data){
       clearAllDataCache_();
     }
     return {ratings:batch.map(function(row){return [row[0],scores.get(row[0])];})};
+  }finally{lock.releaseLock();}
+}
+
+// One current adjustment per album. Never edit the source ratings or listens.
+function readRankings_(){
+  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Spin Tracker Ranks');
+  if(!sh || sh.getRange('A1').getValue()!=='Rank key v1')return [];
+  var n=sh.getLastRow()-1;
+  return n>0?sh.getRange(2,1,n,4).getValues():[];
+}
+function rankAlbums_(data){
+  if(!checkPin(data.pin))return {error:'Unauthorized'};
+  var changes=data.changes, seen=new Set();
+  if(!Array.isArray(changes) || !changes.length || changes.length>2000 || !changes.every(function(row){
+    if(!Array.isArray(row) || row.length!==4 || seen.has(row[0]))return false;
+    seen.add(row[0]);
+    return typeof row[0]==='string' && /^(sp|nm):.+$/.test(row[0]) && row[0].length<=500 &&
+      Number.isInteger(row[1]) && row[1]>=1 && row[1]<=100 &&
+      typeof row[2]==='string' && /^base:\d+:\d+:\d+$/.test(row[2]) &&
+      Number.isSafeInteger(row[3]) && row[3]>=0;
+  }))return {error:'Invalid rank adjustments'};
+  var lock=LockService.getScriptLock();
+  lock.waitLock(15000);
+  try{
+    var ss=SpreadsheetApp.getActiveSpreadsheet(), sh=ss.getSheetByName('Spin Tracker Ranks');
+    if(sh && sh.getRange('A1').getValue()!=='Rank key v1')return {error:'Unexpected ranks sheet'};
+    var rows=readRankings_(), map=new Map(rows.map(function(r){return [r[0],r];}));
+    for(var i=0;i<changes.length;i++){
+      var row=changes[i], old=map.get(row[0]);
+      if(old && old[1]===row[1] && old[2]===row[2])continue;
+      if((old?old[3]:0)!==row[3])return {conflict:true,rankings:rows};
+      map.set(row[0],[row[0],row[1],row[2],row[3]+1]);
+    }
+    if(!sh){
+      sh=ss.insertSheet('Spin Tracker Ranks');
+      sh.getRange(1,1,1,4).setValues([['Rank key v1','Score','Rating source','Revision']]);
+    }
+    var result=Array.from(map.values());
+    sh.getRange(2,1,result.length,4).setValues(result);
+    SpreadsheetApp.flush();
+    clearAllDataCache_();
+    return {rankings:result};
   }finally{lock.releaseLock();}
 }

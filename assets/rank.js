@@ -1,0 +1,223 @@
+window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,base,revision,scoreFinish,toast,save,accept}){
+  const list=el('rankList'), range=el('rankRange'), dialog=el('rankDialog'), body=el('rankBody');
+  const status=el('rankStatus'), undo=el('rankUndo'), review=el('rankReview'), submit=el('rankSave');
+  const draft=new Map(lsGet('rankDraft',[])), history=[];
+  let records=new Map(), drag, busy=false, frame, suppressClick=false;
+  const value=r=>draft.get(r.key)?.to ?? Number(score(r));
+  const pill=n=>'<span class="score-pill" style="background:'+scoreFinish(n)+'">'+n+'</span>';
+  const title=r=>'<span class="rankName"><b>'+esc(r.al)+'</b><small>'+esc(r.ar)+'</small></span>';
+  const cover=r=>r.im?'<img loading="lazy" decoding="async" draggable="false" alt="" src="'+esc(r.im)+'">':'<span class="rankBlank"></span>';
+  for(let n=90;n>=0;n-=10)range.add(new Option((n||1)+'–'+(n===90?100:n+9),String(n)));
+  function controls(){
+    undo.disabled=busy || !history.length;
+    review.disabled=busy || !draft.size;
+    review.textContent='Review'+(draft.size?' · '+draft.size:'');
+    lsSet('rankDraft',[...draft]);
+  }
+  function tile(r){
+    const change=draft.get(r.key);
+    return '<div class="rankTile" data-key="'+esc(r.key)+'">'+cover(r)+title(r)+
+      (change?'<span class="rankDelta">'+(change.to>change.from?'↑':'↓')+Math.abs(change.to-change.from)+'</span>':'')+
+      '<button class="rankGrip" aria-label="Set score for '+esc(r.al)+', '+value(r)+'" title="Drag or set score"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M7 5h.1M13 5h.1M7 11h.1M13 11h.1M7 17h.1M13 17h.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>';
+  }
+  function render(){
+    if(!isOwner() || drag)return;
+    records=new Map(libraryRecords().filter(r=>score(r)!=null).map(r=>[r.key,r]));
+    const groups=Array.from({length:101},()=>[]);
+    for(const r of records.values())groups[value(r)]?.push(r);
+    const min=Number(range.value)||1, max=range.value==='' || min===90?100:Number(range.value)+9;
+    let html='';
+    for(let n=max;n>=min;n--){
+      html+='<section class="rankGroup" data-score="'+n+'" aria-label="Score '+n+'"><header>'+pill(n)+'</header><div>'+
+        (groups[n].length?groups[n].map(tile).join(''):'<small>Drop here</small>')+'</div></section>';
+    }
+    list.innerHTML=html;
+    controls();
+  }
+  range.onchange=()=>{render();list.scrollTop=0;};
+  function move(r,n,focus=false,origin=null){
+    if(!isOwner() || busy || n===value(r) || !Number.isInteger(n) || n<1 || n>100)return;
+    history.push([r.key,draft.get(r.key)]);
+    const from=Number(score(r));
+    if(n===from)draft.delete(r.key);
+    else draft.set(r.key,{from,to:n,base:base(r),rev:revision(r)});
+    const group=list.querySelector('[data-score="'+n+'"]');
+    let row;
+    if(origin && group){
+      // Keep the destination under the pointer and leave unrelated covers mounted.
+      const offset=group.getBoundingClientRect().top;
+      const source=origin.parentElement;
+      origin.remove();
+      if(!source.childElementCount)source.innerHTML='<small>Drop here</small>';
+      const dest=group.lastElementChild;
+      dest.querySelector(':scope > small')?.remove();
+      if(source.parentElement.compareDocumentPosition(group)&Node.DOCUMENT_POSITION_FOLLOWING){
+        dest.insertAdjacentHTML('afterbegin',tile(r));
+        row=dest.firstElementChild;
+      }else{
+        dest.insertAdjacentHTML('beforeend',tile(r));
+        row=dest.lastElementChild;
+      }
+      list.scrollTop+=group.getBoundingClientRect().top-offset;
+      controls();
+    }else{
+      if(!group)range.value='';
+      render();
+      const destination=list.querySelector('[data-score="'+n+'"]');
+      row=Array.from(destination.querySelectorAll('.rankTile')).find(t=>t.dataset.key===r.key);
+    }
+    const bounds=list.getBoundingClientRect(), rect=row.getBoundingClientRect();
+    if(rect.top<bounds.top)list.scrollTop+=rect.top-bounds.top;
+    else if(rect.bottom>bounds.bottom)list.scrollTop+=rect.bottom-bounds.bottom;
+    if(focus)row.querySelector('button').focus({preventScroll:true});
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      row.animate([{background:'#37668b',transform:'scale(.98)'},{transform:'scale(1)'}],{duration:240,easing:'ease-out'});
+  }
+  undo.onclick=()=>{
+    const [key,old]=history.pop();
+    if(old)draft.set(key,old);else draft.delete(key);
+    render();
+  };
+  function tick(){
+    const d=drag;
+    if(!d?.ghost)return;
+    const box=list.getBoundingClientRect();
+    const edge=Math.min(d.y-box.top,box.bottom-d.y);
+    if(edge<60 && d.x>=box.left && d.x<=box.right)
+      list.scrollTop+=Math.sign(d.y-(box.top+box.bottom)/2)*Math.ceil(16*Math.min(1,(60-edge)/60)**2);
+    const group=document.elementFromPoint(d.x,d.y)?.closest('.rankGroup');
+    if(group!==d.group){
+      d.group?.classList.remove('rankTarget');
+      group?.classList.add('rankTarget');
+      d.group=group;
+      d.badge.innerHTML=group?pill(Number(group.dataset.score)):'×';
+    }
+    d.ghost.style.transform='translate3d('+d.left+'px,'+(d.y-d.dy)+'px,0)';
+    frame=requestAnimationFrame(tick);
+  }
+  list.onpointerdown=e=>{
+    const grip=e.target.closest('.rankGrip');
+    if(!grip || busy || drag || e.button!==0 || !e.isPrimary)return;
+    suppressClick=false;
+    const row=grip.parentElement;
+    drag={row,grip,id:e.pointerId,start:e.clientY,y:e.clientY,x:e.clientX};
+    grip.setPointerCapture(e.pointerId);
+  };
+  list.onpointermove=e=>{
+    if(!drag || drag.id!==e.pointerId)return;
+    const d=drag;
+    d.x=e.clientX;d.y=e.clientY;
+    if(d.ghost || Math.abs(d.y-d.start)<4)return;
+    const rect=d.row.getBoundingClientRect();
+    d.left=rect.left;d.dy=d.start-rect.top;
+    d.ghost=d.row.cloneNode(true);
+    d.ghost.setAttribute('aria-hidden','true');
+    d.ghost.classList.add('rankGhost');
+    d.ghost.style.width=rect.width+'px';
+    d.badge=d.ghost.querySelector('button');
+    document.body.append(d.ghost);
+    d.row.classList.add('rankOrigin');
+    tick();
+  };
+  function finish(commit){
+    const d=drag;
+    if(!d)return;
+    drag=null;
+    cancelAnimationFrame(frame);
+    d.ghost?.remove();
+    d.row.classList.remove('rankOrigin');
+    d.group?.classList.remove('rankTarget');
+    if(d.ghost){
+      suppressClick=true;
+      if(commit && d.group)move(records.get(d.row.dataset.key),Number(d.group.dataset.score),false,d.row);
+    }
+  }
+  list.onpointerup=e=>{
+    if(drag?.id!==e.pointerId)return;
+    if(drag.ghost){
+      cancelAnimationFrame(frame);
+      drag.x=e.clientX;drag.y=e.clientY;tick();
+    }
+    finish(true);
+  };
+  list.onlostpointercapture=list.onpointercancel=e=>{if(drag?.id===e.pointerId)finish(false);};
+  window.addEventListener('blur',()=>finish(false));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')finish(false);});
+  list.onkeydown=e=>{
+    if(!e.target.matches('.rankGrip') || !['ArrowUp','ArrowDown'].includes(e.key))return;
+    e.preventDefault();
+    const r=records.get(e.target.parentElement.dataset.key);
+    move(r,value(r)+(e.key==='ArrowUp'?1:-1),true,e.target.parentElement);
+  };
+  el('rankBack').onclick=()=>dialog.close();
+  function open(heading,content,editing){
+    el('rankTitle').textContent=heading;
+    body.innerHTML=content;
+    status.textContent='';
+    el('rankReset').hidden=editing;
+    submit.textContent=editing?'Apply':'Save changes';
+    dialog.showModal();
+  }
+  list.onclick=e=>{
+    if(!isOwner() || busy || (suppressClick && e.detail))return;
+    const row=e.target.closest('.rankTile');
+    if(!row)return;
+    const r=records.get(row.dataset.key);
+    open('Adjust score','<div>'+cover(r)+title(r)+'<input type="number" aria-label="Score" min="1" max="100" required inputmode="numeric" value="'+value(r)+'"></div>',true);
+    const input=body.querySelector('input');
+    input.focus();input.select();
+    input.onkeydown=e=>{if(e.key==='Enter')submit.click();};
+    submit.onclick=()=>{
+      if(!input.reportValidity())return;
+      dialog.close();
+      move(r,input.valueAsNumber,true,row.isConnected?row:null);
+    };
+  };
+  function reset(){draft.clear();history.length=0;render();dialog.close();}
+  el('rankReset').onclick=()=>{if(confirm('Discard all unsaved adjustments?'))reset();};
+  review.onclick=()=>{
+    if(!draft.size || !isOwner())return;
+    const changes=[];
+    let stale=false, html='';
+    for(const [key,c] of draft){
+      const r=records.get(key);
+      if(!r || c.base!==base(r) || c.rev!==revision(r))stale=true;
+      changes.push([key,c.to,c.base,c.rev]);
+      html+='<div>'+(r?cover(r)+title(r):'Removed album')+'<small>'+c.from+'</small> → '+pill(c.to)+'</div>';
+    }
+    open('Review adjustments',html,false);
+    status.textContent='Your listening history stays unchanged.';
+    submit.onclick=()=>{
+      if(stale){status.textContent='Ratings changed elsewhere. Discard this draft and rank again.';return;}
+      if(busy || !isOwner())return;
+      busy=true;controls();
+      dialog.querySelectorAll('button').forEach(b=>b.disabled=true);
+      status.textContent='Saving…';
+      save(changes,res=>{
+        busy=false;
+        dialog.querySelectorAll('button').forEach(b=>b.disabled=false);
+        if(!Array.isArray(res?.rankings)){
+          status.textContent=res?.error==='Unknown action'?'Update Apps Script to save. Your draft is on this device.':'Could not save. Your draft is here to retry.';
+          controls();return;
+        }
+        if(res.conflict){
+          stale=true;
+          status.textContent='A score changed on another device. Discard this draft and rank again.';
+        }else{
+          reset();toast('Rankings saved');
+        }
+        accept(res.rankings);
+      });
+    };
+    if(stale)status.textContent='Ratings changed elsewhere. Discard this draft and rank again.';
+  };
+  dialog.oncancel=e=>{if(busy)e.preventDefault();};
+  function ownerChanged(){
+    document.querySelector('[data-view="rank"]').hidden=!isOwner();
+    if(!isOwner()){
+      finish(false);dialog.close();list.replaceChildren();
+      if(!el('rankPanel').hidden)document.querySelector('#libSeg [data-view="list"]').click();
+    }
+  }
+  return {render,ownerChanged};
+};
