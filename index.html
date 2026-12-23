@@ -701,7 +701,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=21">
+<link rel="stylesheet" href="assets/dashboard.css?v=22">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=8">
 <link rel="stylesheet" href="assets/journey.css?v=4">
@@ -1203,13 +1203,15 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
   <button class="directPlay" id="deckPlay" hidden></button>
   <div id="controlStatus" class="playStatus" role="status"></div>
-  <div class="deck-links">
-    <span>Open in:</span>
-    <a target="_blank" rel="noopener noreferrer" id="deckListen">Spotify</a>
-    <a id="deckDesktop" class="desktopSpotify">Desktop</a>
-    <button id="deckPreview" class="sec-action" aria-expanded="false" aria-controls="deckEmbed">Preview</button>
-  </div>
-  <div class="qv-embed" id="deckEmbed"></div>
+  <details id="deckSpotify" hidden>
+    <summary aria-label="Open in Spotify" title="Open in Spotify">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M5 9Q12 6 19 10M6 12.5Q12 10 18 13.5M7 16Q12 14 17 17" fill="none" stroke="#071525" stroke-width="1.9" stroke-linecap="round"/></svg>
+    </summary>
+    <div>
+      <a target="_blank" rel="noopener noreferrer" id="deckListen">Web</a>
+      <a id="deckDesktop">Desktop</a>
+    </div>
+  </details>
   <div class="upHead">
     <div class="panelSwitch" role="group" aria-label="Listening panel view">
       <button id="showSongs" aria-controls="albumSongs" aria-pressed="false" hidden>Tracklist</button>
@@ -4638,7 +4640,6 @@ function bindSpotifyLink(link, rec) {
 }
 function setSpotifyDestination(link, rec, id) {
   link.albumId = id;
-  if(link.id==='deckListen')deskEl('deckPreview').hidden=!id;
   link.removeAttribute('href');
   link.onclick = null;
   if (!rec) return;
@@ -5634,6 +5635,12 @@ function renderTransport(){
   }
   var t=!dailyDeck && canControl() && liveTrack;
   deskEl('transport').hidden=!t;
+  const menu=deskEl('deckSpotify');
+  const target=document.querySelector(t?'#transport .playback-buttons':'#player .deckHead');
+  if(menu.parentElement!==target){
+    menu.open=false;
+    target.append(menu);
+  }
   if(!t)return;
   deskEl('songProgress').max=t.duration;
   deskEl('deviceName').textContent=t.device;
@@ -5808,9 +5815,9 @@ function drawPanel(items,playerOnly) {
   var rec = dailyDeck || (snapshot ? snapshot.rec : items.length ? items[0].rec : CAT_BY_KEY[quickKeys[0]]);
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
-  listen.hidden = !rec;
-  if (deskEl('deckEmbed').firstChild && (!rec || listen.boundRecord.key !== rec.key)) toggleDashboardPreview();
-  deskEl('deckPreview').hidden = !rec || !spotifyAlbumId(rec);
+  const spotifyMenu=deskEl('deckSpotify');
+  spotifyMenu.hidden=!rec;
+  if(!rec || listen.boundRecord?.key!==rec.key)spotifyMenu.open=false;
   if (!rec) {
     bindSpotifyLink(listen,null);
     deskEl('deckDesktop').removeAttribute('href');
@@ -5881,22 +5888,16 @@ function drawQueue(items){
   deskEl('figures').querySelectorAll('strong').forEach((node,i)=>node.textContent=values[i]);
 }
 
-function toggleDashboardPreview(){
-  var box = deskEl('deckEmbed'), button = deskEl('deckPreview');
-  var show = !box.firstChild;
-  if (show) {
-    var id = deskEl('deckListen').albumId;
-    if (!id) return;
-    var frame = document.createElement('iframe');
-    frame.title = 'Spotify · ' + deskEl('deckListen').boundRecord.al;
-    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
-    frame.src = 'https://open.spotify.com/embed/album/' + id + '?theme=0';
-    box.appendChild(frame);
-  } else box.replaceChildren();
-  box.style.display = show ? 'block' : 'none';
-  button.setAttribute('aria-expanded',show);
-  button.textContent = show ? 'Close' : 'Preview';
-}
+const spotifyPicker=deskEl('deckSpotify');
+document.addEventListener('click',e=>{
+  if(spotifyPicker.open && (!spotifyPicker.contains(e.target) || e.target.closest('a')))spotifyPicker.open=false;
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && spotifyPicker.open){
+    spotifyPicker.open=false;
+    spotifyPicker.querySelector('summary').focus();
+  }
+});
 function showDailyDeck(rec){
   dailyDeck=rec;
   trackMode=true;
@@ -5975,7 +5976,6 @@ function initDesk(){
   setInterval(progressTick,1000);
   document.addEventListener('visibilitychange',function(){schedulePlayer(0);});
   wide.addEventListener('change',function(){renderTransport();schedulePlayer(0);});
-  deskEl('deckPreview').onclick = toggleDashboardPreview;
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
     button.textContent=name;button.setAttribute('aria-pressed',mode===name);

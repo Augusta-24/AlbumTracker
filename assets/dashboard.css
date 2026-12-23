@@ -41,13 +41,17 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #homeRows .shelf-title{margin-right:auto}
 #player{position:fixed;inset:0 0 0 auto;width:var(--player);padding:28px clamp(18px,1.75vw,34px);background:#101a29;border-left:1px solid var(--line);overflow:auto;z-index:3;isolation:isolate}
 #player button{cursor:pointer}
-.deck-links{display:flex;justify-content:center;align-items:center;margin-top:2px;color:#a9bad1;font-size:12px;white-space:nowrap}
-.deck-links:has(#deckListen[hidden]){display:none}
-#player .deck-links :is(a,button){padding:12px 9px;font:inherit;font-weight:600;color:#a9ccff}
-.deck-links :is(a,button):hover{text-decoration:underline}
-#deckListen{color:#72dca7}
-.deck-links :is(#deckDesktop,#deckPreview){position:relative}
-.deck-links :is(#deckDesktop,#deckPreview)::before{content:"";position:absolute;left:0;top:50%;height:1em;transform:translateY(-50%);border-left:1px solid #ffffff40}
+#transport .playback-buttons{position:relative;align-items:center;gap:12px}
+#deckSpotify{position:relative;flex:none}
+.playback-buttons #deckSpotify{position:absolute;right:-5px}
+#deckSpotify summary{display:grid;place-items:center;cursor:pointer;width:40px;height:40px;list-style:none}
+#deckSpotify summary::-webkit-details-marker{display:none}
+#player #deckSpotify svg{width:24px;height:24px}
+#deckSpotify>div{position:absolute;z-index:5;right:0;top:100%;padding:5px;background:#17253a;border:1px solid #ffffff24;border-radius:12px;box-shadow:0 8px 24px #0007}
+.playback-buttons #deckSpotify>div{top:auto;bottom:100%}
+#deckSpotify a{display:block;min-width:112px;padding:10px 14px;border-radius:8px;color:#edf4ff;font-size:14px;font-weight:600;text-decoration:none;letter-spacing:normal;text-transform:none}
+#deckSpotify a:not([href]){display:none}
+#deckSpotify a:is(:hover,:focus-visible){background:#ffffff12}
 #deckInfo:empty{display:none}
 .like-pick{flex-basis:calc((100% - 60px)/5)}
 .like-pick .cover{width:100%}
