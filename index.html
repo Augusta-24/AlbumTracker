@@ -226,15 +226,10 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 #diaryReview .prompt-src{display:block;line-height:1.55}
 #diaryReview .chip{cursor:pointer}
 #diaryStarted .prompt-card{border-color:var(--border-mid);background:var(--surface)}
-#review:has(#promptArea:empty){display:none;}
 #homeRows .shelf{margin-top:18px;}
 #homeRows .shelf-strip{padding-bottom:4px;}
 #homeRows .cover{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;}
 #homeRows .shelf-head{cursor:default;margin-bottom:7px;}
-#homeRecent .shelf-head{flex-wrap:wrap;}
-#homeRecent .recent-tools{display:flex;align-items:center;gap:12px;margin-left:auto;}
-#homeRecent .recent-tools .sec-action{margin-left:0;}
-#recentFilter{background:var(--surface);border:1px solid var(--border-mid);color:var(--pale);border-radius:9px;font-size:12px;padding:6px;}
 #homeRows .sec-action{margin-left:auto;}
 .try-card{display:flex;gap:13px;align-items:center;background:linear-gradient(145deg,rgba(167,139,250,0.13),rgba(20,31,46,0.96));border:1px solid rgba(167,139,250,0.3);border-radius:16px;padding:12px;min-height:112px;}
 .try-card img{width:88px;height:88px;object-fit:cover;border-radius:10px;background:var(--surface2);flex-shrink:0;box-shadow:0 5px 18px rgba(0,0,0,0.45);}
@@ -729,7 +724,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=17">
+<link rel="stylesheet" href="assets/dashboard.css?v=18">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=8">
 <link rel="stylesheet" href="assets/journey.css?v=4">
@@ -738,12 +733,13 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=7">
 <link rel="stylesheet" href="assets/history.css?v=3">
-<script defer src="assets/music.js?v=13"></script>
+<link rel="stylesheet" href="assets/listen.css?v=1">
+<script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
-  #review,#diaryReview,#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
+  #diaryReview,#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
   #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionForm,#suggestionsSection,
   #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
@@ -786,7 +782,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   <div class="page-mist" aria-hidden="true"></div>
   <div class="lp-top">
     <img class="listen-note" src="assets/favicon-32.png?v=8" width="32" height="32" alt=""><h1 class="page-title">Listen</h1>
-    <button id="queueShortcut">Queue</button>
     <button class="icon-btn" id="ownerLogin" aria-label="Owner sign in" title="Owner sign in">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
     </button>
@@ -820,8 +815,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </section>
   <div id="homeRows">
     <section class="shelf" id="homeReturn" hidden></section>
-    <section class="shelf" id="homeRecent" hidden></section>
-    <details class="home-fold" id="review"><summary>Review listens</summary><div id="promptArea"></div></details>
     <section class="shelf" id="homeLike" hidden></section>
   </div>
   <details class="home-fold"><summary>Browse all shelves</summary><div id="shelvesArea"></div></details>
@@ -2574,12 +2567,10 @@ function startedPrompts(){
 }
 function renderPrompts() {
   if(schedule)schedule.refresh();
-  if(recentMode==='started')renderHomeRows();
+  renderHomeRows();
   var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
-  deskEl('review').querySelector('summary').textContent='Review listens · '+ready.length;
   var started=startedPrompts();
   document.getElementById('diaryReview').hidden=!isOwner() || !PROMPTS.length;
-  renderPromptCards(document.getElementById('promptArea'),ready.slice(0,3),false);
   function group(id,title,items){
     var fold=document.getElementById(id);
     fold.hidden=!items.length;
@@ -3034,6 +3025,13 @@ document.getElementById('settingsBtn').addEventListener('click', function() {
   if(isOwner() && !MOCK_SPOTIFY)rows+='<div class="set-row"><div>Hourly history<div class="sub" id="historyState">Checking…</div></div><button disabled class="btn-ghost" id="historyConnect">Enable</button></div>';
   body.innerHTML = '<div class="queue-sync-row"><button id="settingsQueueSync">Sync queue</button><span role="status"></span></div>'+rows;
   body.insertAdjacentHTML('beforeend','<details id="removedAlbums" hidden></details>');
+  body.insertAdjacentHTML('beforeend','<label class="set-row">Atmospheric Listen background<input type="checkbox" id="listenAtmosphere"></label>');
+  const atmosphere=deskEl('listenAtmosphere');
+  atmosphere.checked=!listenPage.classList.contains('minimal');
+  atmosphere.onchange=()=>{
+    listenPage.classList.toggle('minimal',!atmosphere.checked);
+    lsSet('minimalListen',!atmosphere.checked);
+  };
   renderRemovedAlbums();
   setupHistory();
   queueSyncLabel();
@@ -3347,8 +3345,9 @@ var CURRENT_SHELVES = [];
 var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 
 var recentArtist = null, recentArtistPick = null;
-var recentMode = lsGet('recentMode','unrated');
-if (!['all','started','unrated'].includes(recentMode)) recentMode='unrated';
+var listenTab='Jump Back In';
+const listenPage=document.getElementById('page-listen');
+listenPage.classList.toggle('minimal',lsGet('minimalListen',false));
 var replayCache = [], recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
 
 function clearHomeSpotify() {
@@ -3698,7 +3697,26 @@ function drawHomeRows() {
     var left = scroll ? scroll.scrollLeft : 0;
     section.innerHTML = '<div class="shelf-head"><span class="shelf-title"></span></div><div class="shelf-strip"></div>';
     section.querySelector('.shelf-title').textContent = title;
-    if (title === 'Recent on Spotify') section.classList.add('spotify-history');
+    if(id==='homeReturn' && spotify){
+      const tabs=document.createElement('div');
+      tabs.className='listenTabs';
+      tabs.setAttribute('role','group');
+      tabs.setAttribute('aria-label','Listening shelf');
+      for(const name of ['Jump Back In','To Rate','Started']){
+        const tab=document.createElement('button');
+        tab.textContent=name;
+        tab.setAttribute('aria-pressed',String(name===listenTab));
+        tab.onclick=()=>{
+          if(listenTab===name)return;
+          listenTab=name;
+          section.lastChild.scrollLeft=0;
+          drawHomeRows();
+          section.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+        };
+        tabs.append(tab);
+      }
+      section.firstChild.replaceChildren(tabs);
+    }
     if (link) {
       var btn = document.createElement('button');
       btn.className = 'sec-action';
@@ -3715,8 +3733,11 @@ function drawHomeRows() {
       var rec = CAT_BY_KEY[pick.rec.key] || pick.rec;
       if (used.has(rec.key)) return false;
       used.add(rec.key);
-      var cover = makeCover(rec, {id:id, reason:function(){ return pick.why; }}, 'button');
+      const rate=pick.prompt && listenTab==='To Rate';
+      var cover = makeCover(rec, {id:id, reason:()=>pick.why,
+        activate:rate ? ()=>reactToPrompt(pick.prompt,'') : null}, 'button');
       cover.title = pick.why;
+      if(rate)cover.setAttribute('aria-label','Rate '+rec.al+' by '+rec.ar);
       if (id === 'homeLike') {
         var tile = document.createElement('div');
         tile.className = 'like-pick';
@@ -3755,60 +3776,14 @@ function drawHomeRows() {
   }
   var history = CAT.filter(function(r) { return r.lastListen; })
     .sort(function(a,b) { return b.lastListen - a.lastListen; });
-  var started = spotify ? startedPrompts() : [];
-  var hasSpotifyHistory = spotify && (recentAlbums.length > 0 || started.length > 0);
   var ignoredReviews=lsGet('reviewIgnored',{});
   // Match scores before applying the ten-cover display limit.
-  var plays = hasSpotifyHistory ? recentAlbums.map(function(pick) {
+  var plays = spotify ? recentAlbums.map(function(pick) {
     var a = pick.rec;
     var known = CAT_BY_ID[a.id] || CAT_BY_KEY[recKey('', a.ar, a.al)];
     return {rec:known || a, why:pick.why, spotifyId:a.id};
   }) : [];
-  var recent = hasSpotifyHistory ? plays.filter(function(pick) {
-    return recentMode === 'all' || (!ignoredReviews[pick.spotifyId] && prevScoreOf(pick.rec) == null);
-  }) : history.slice(0,8).map(function(r) {
-    return {rec:r, why:'Last logged ' + fmtDate(r.lastListen)};
-  });
-  if (hasSpotifyHistory && recentMode==='started') {
-    recent = started.map(function(p){
-      var d=p.det;
-      var rec=p.rec || spotifyAlbumRec({id:d.albumId,name:d.name,artists:[{name:d.artist}],
-        images:[{url:d.img}],release_date:d.year,total_tracks:d.total});
-      return {rec:rec,why:'Started · '+d.n+(d.total?' of '+d.total:'')+' tracks played'};
-    });
-  }
-  var queued = queueAlbums();
-  if (wide.matches) drawPanel(queued);
-  deskEl('queueShortcut').textContent='Queue'+(queued.length?' · '+queued.length:'');
-  used.clear();
-  row('homeRecent', hasSpotifyHistory ? 'Recent on Spotify' : 'Recently logged', recent, 'History', 'diary');
-  if (hasSpotifyHistory) {
-    var section = document.getElementById('homeRecent');
-    var filter = document.createElement('select');
-    filter.id = 'recentFilter';
-    filter.setAttribute('aria-label','Filter recent Spotify albums');
-    filter.innerHTML = '<option value="unrated">Unrated</option><option value="started">Started</option><option value="all">All</option>';
-    filter.value = recentMode;
-    filter.onchange = function() {
-      recentMode = filter.value;
-      lsSet('recentMode', recentMode);
-      section.lastChild.scrollLeft = 0;
-      drawHomeRows();
-      document.getElementById('recentFilter').focus({preventScroll:true});
-    };
-    var tools=document.createElement('div');
-    tools.className='recent-tools';
-    tools.append(filter,section.querySelector('.sec-action'));
-    section.firstChild.appendChild(tools);
-    if (!recent.length) {
-      section.hidden = false;
-      var emptyText=document.createElement('span');
-      emptyText.className='page-sub';
-      emptyText.textContent=recentMode==='started'?'No albums in Started right now.':
-        recentMode==='all'?'No recent Spotify plays.':'No unrated albums in your recent Spotify plays.';
-      section.lastChild.replaceChildren(emptyText);
-    }
-  }
+  if (wide.matches) drawPanel(queueAlbums());
   // Rating dismissals do not remove a replay choice. Keep concert albums here.
   var replay=spotify ? plays.concat(replayCache) : [];
   if(spotify && liveTrack?.playing && liveTrack.fullAlbum){
@@ -3821,8 +3796,29 @@ function drawHomeRows() {
     return true;
   });
   used.clear();
-  row('homeReturn', 'Jump back in', music && spotify ? music.mix(replay) : replay);
-  if(music && spotify)music.filter(deskEl('homeReturn'));
+  const shelf=deskEl('homeReturn');
+  if(!spotify){
+    row('homeReturn','Recently logged',history.slice(0,8).map(r=>({rec:r,why:'Last logged '+fmtDate(r.lastListen)})),'History','diary');
+  }else if(listenTab==='Jump Back In'){
+    row('homeReturn',listenTab,music ? music.mix(replay) : replay);
+    if(music)music.filter(shelf);
+  }else{
+    const partial=listenTab==='Started';
+    const reviews=PROMPTS.filter(p=>(p.det.conf==='started')===partial).map(prompt=>{
+      const d=prompt.det;
+      const rec=prompt.rec || spotifyAlbumRec({id:d.albumId,name:d.name,artists:[{name:d.artist}],
+        images:[{url:d.img}],release_date:d.year,total_tracks:d.total});
+      return {rec,prompt,why:listenTab+' · '+d.n+(d.total?' of '+d.total:'')+' tracks played'};
+    });
+    row('homeReturn',listenTab,reviews,'History','diary');
+  }
+  if(spotify && shelf.hidden){
+    shelf.hidden=false;
+    const empty=document.createElement('span');
+    empty.className='page-sub';
+    empty.textContent=listenTab==='Started'?'No unfinished albums.':listenTab==='To Rate'?'You’re all caught up.':'No recent plays yet.';
+    shelf.lastChild.append(empty);
+  }
   var recentKeys = new Set(plays.map(function(pick){return pick.rec.key;}));
   used.clear();
   getSaved().forEach(function(key){used.add(key);});
@@ -3899,7 +3895,7 @@ function makeCover(rec, shelf, tag) {
     '<div class="cover-img">' + (rec.im ? '<img src="' + esc(rec.im) + '" alt="" loading="lazy">' : '') + badge + '</div>' +
     '<div class="cover-al">' + esc(rec.al) + '</div>' +
     '<div class="cover-ar">' + esc(rec.ar) + '</div>';
-  d.addEventListener('click', function() { openQuickView(rec, {why: why, source: shelf.id}); });
+  d.addEventListener('click', shelf.activate || function() { openQuickView(rec, {why: why, source: shelf.id}); });
   return d;
 }
 
@@ -5989,7 +5985,6 @@ function initDesk(){
   document.addEventListener('visibilitychange',function(){schedulePlayer(0);});
   wide.addEventListener('change',function(){renderTransport();schedulePlayer(0);});
   deskEl('deckPreview').onclick = toggleDashboardPreview;
-  deskEl('queueShortcut').onclick=function(){showPage('discover');};
   Object.keys(modes).forEach(function(name){
     var button=document.createElement('button');
     button.textContent=name;button.setAttribute('aria-pressed',mode===name);

@@ -1,0 +1,49 @@
+/* Listen shelves follow the content gutter, with the wash reaching both edges. */
+#homeRows{--gutter:var(--g,16px);--space:22px;--gap:8px;--count:3;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space);margin-block:0 14px}
+#quickPanel .agency-row{margin:5px 0 0}
+#quickPanel .agency-btn{background:none;border:0;color:var(--ink);min-height:44px;font-size:clamp(13px,1vw,15px)}
+#homeRows #homeReturn,#homeRows #homeLike{position:relative;isolation:isolate;margin-inline:calc(-1 * var(--gutter));padding:6px var(--gutter) 0;background:none}
+#homeReturn{--wash:41,101,161}
+#homeLike{--wash:110,58,149}
+#homeRows .shelf::after,#homeRows .shelf::before{
+ content:"";position:absolute;pointer-events:none;z-index:-1;inset:-6px 0 calc(-.5 * var(--space));
+ background:radial-gradient(ellipse at 18% 30%,rgba(var(--wash),.17),transparent 78%),linear-gradient(90deg,rgba(var(--wash),.06),rgba(var(--wash),.14));
+ mask-image:linear-gradient(transparent,#000 12%,#000 80%,transparent)
+}
+#homeRows .shelf::after{background:rgb(var(--wash));opacity:.18;mask:url(header-mist.svg) center/100% 100% no-repeat}
+#page-listen.minimal :is(.page-mist,#listenGlow),.minimal #homeRows .shelf::before,.minimal #homeRows .shelf::after{display:none}
+#homeRows #homeLike .shelf-head,#homeRows #homeReturn .shelf-head{gap:6px;margin-bottom:9px;min-height:32px}
+#homeRows .shelf-title{font-size:17px}
+.listenTabs{display:flex;align-items:center;gap:5px;min-width:0;margin-right:auto}
+.listenTabs button{background:#090d192e;border:1px solid #aacfff29;border-radius:24px;color:#dae4f6;padding:7px 12px;font-size:13px;white-space:nowrap;cursor:pointer}
+.listenTabs button[aria-pressed=true]{background:#335579;color:white;font-weight:700}
+#homeReturn #jumpView{width:26px;padding:0;height:30px;color:transparent;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23bfd5ee' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 6h18M6 12h12M9 18h6'/%3E%3C/svg%3E") center/18px no-repeat;appearance:none;cursor:pointer}
+#jumpView option{background:#111c2b;color:white}
+#homeRows .shelf-strip{gap:var(--gap)}
+#homeRows #homeReturn .cover,#homeRows #homeLike .like-pick{flex:0 0 calc((100% + var(--gap))/var(--count) - var(--gap));min-width:0}
+#homeLike .like-pick .cover,#homeRows .cover .cover-img{width:100%;height:auto}
+#homeRows .cover .cover-img{aspect-ratio:1}
+#homeRows .cover-al{margin-top:6px;font-size:13px}
+#homeRows .cover-ar{margin-top:2px;font-size:12px}
+#homeReturn .playlistCover{position:relative;container-type:inline-size}
+#homeReturn .listPlay{position:absolute;top:calc(100cqw - 32px);right:4px;background:#83edc3;color:#082021;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;box-shadow:0 1px 6px #0006}
+#homeReturn .listPlay::before{margin:0 0 0 2px}
+#page-listen>.home-fold{border:0;background:none;padding:0}
+@media(max-width:400px){
+ .listenTabs button{font-size:12px;padding:7px 8px}
+ #homeReturn .sec-action{font-size:11px;padding-inline:0}
+}
+@media(max-width:350px){
+ .listenTabs button{padding-inline:6px;font-size:11px}
+ #quickPanel .agency-btn{font-size:12px}
+}
+@media(min-width:960px) and (orientation:landscape),(min-width:1200px){
+ #homeRows{--count:4;--gap:14px;--space:30px}
+ #homeRows .shelf-title{font-size:19px}
+ #homeRows .shelf-head .shelf-nav button{background:none;border:0}
+ #homeReturn #jumpView{width:auto;color:#c8ddff;background:#ffffff09;padding:3px 6px;appearance:auto}
+}
+@media(min-width:1200px){
+ #homeRows{--count:5}
+ #homeRows #homeReturn:has(.cover:nth-child(6)) .shelf-nav{display:flex}
+}

@@ -329,7 +329,11 @@ window.createSpinMusic = function createSpinMusic(app) {
     tile.className='cover playlistCover';
     const detail=button('',()=>openLibrary(p),p.name+' · Open playlist');
     detail.innerHTML='<div class="cover-img">'+image(p)+'<span class="musicBadge">'+(pins().includes(p.id)?'Pinned':'Playlist')+'</span></div><div class="cover-al">'+esc(p.name)+'</div>';
-    const play=playlistPlay(p,'Play');
+    const badge=detail.querySelector('.musicBadge');
+    badge.className='cover-ar';
+    badge.textContent=pins().includes(p.id)?'Pinned playlist':'Playlist';
+    detail.append(badge);
+    const play=playlistPlay(p,'');
     tile.append(detail,play);return tile;
   }
   function openLibrary(p){

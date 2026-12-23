@@ -32,7 +32,7 @@ def route(r):
     req=r.request
     url=urlsplit(req.url)
     if url.hostname=='localhost':
-        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
+        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/listen.css','/assets/headers.css','/assets/header-mist.svg','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
             return r.fulfill(path=url.path[1:] or 'index.html')
     if url.hostname=='script.google.com':
         if req.method=='POST' and json.loads(req.post_data)['action']=='verifyPin':return r.fulfill(json={'ok':True})
@@ -101,6 +101,12 @@ with sync_playwright() as pw:
     p.set_viewport_size(dict(width=390,height=844))
     p.wait_for_selector('#miniPlayer .songHeart[aria-pressed=true]')
     assert p.inner_text('#miniAlbum b')=='Circle With Me'
+    for name in ['To Rate','Started','Jump Back In']:
+        p.locator('.listenTabs').get_by_text(name,exact=True).click()
+        assert p.inner_text('.listenTabs [aria-pressed=true]')==name
+        assert p.evaluate('document.documentElement.scrollWidth===innerWidth')
+    assert p.locator('#homeReturn').bounding_box()['width']==390
+    assert not p.locator('#queueShortcut,#homeRecent').count()
     assert p.locator('#miniToggle svg path').is_visible()
     for selector,action in [('#miniPrev','previous'),('#miniNext','next')]:
         p.click(selector)
@@ -291,6 +297,10 @@ with sync_playwright() as pw:
     p.wait_for_selector('.libItem',state='detached')
     p.click('[data-page=listen]')
     p.click('#settingsBtn')
+    p.uncheck('#listenAtmosphere')
+    assert p.locator('#page-listen.minimal').count()==1
+    p.check('#listenAtmosphere')
+    assert p.locator('#page-listen.minimal').count()==0
     p.click('#removedAlbums summary')
     p.click('#removedAlbums button')
     p.click('#settingsClose')
