@@ -1,4 +1,4 @@
-window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,base,revision,scoreFinish,toast,save,accept}){
+window.createRankMode=function({el,artistKey,esc,lsGet,lsSet,isOwner,libraryRecords,score,base,revision,scoreFinish,toast,save,accept}){
   const list=el('rankList'), range=el('rankRange'), dialog=el('rankDialog'), body=el('rankBody');
   const status=el('rankStatus'), undo=el('rankUndo'), review=el('rankReview'), submit=el('rankSave');
   const draft=new Map(lsGet('rankDraft',[])), history=[];
@@ -72,11 +72,85 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
       (change?'<span class="rankDelta">'+(change.to>change.from?'↑':'↓')+Math.abs(change.to-change.from)+'</span>':'')+
       '<button class="rankGrip" aria-label="Set score for '+esc(r.al)+' by '+esc(r.ar)+', '+value(r)+'"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M7 5h.1M13 5h.1M7 11h.1M13 11h.1M7 17h.1M13 17h.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>';
   }
+  const query=el('rankQuery'), matches=el('rankMatches'), tags=el('rankTags');
+  const selected=new Map(), artists=new Map();
+  function closeMatches(){
+    matches.hidden=true;
+    matches.replaceChildren();
+  }
+  function filterArtists(){
+    closeMatches();
+    query.value='';
+    query.placeholder=selected.size?'Add artist…':'Search artists…';
+    tags.replaceChildren();
+    for(const [key,name] of selected){
+      const tag=document.createElement('button');
+      tag.textContent=name+'  ×';
+      tag.setAttribute('aria-label','Remove '+name);
+      tag.onclick=()=>{selected.delete(key);filterArtists();};
+      tags.append(tag);
+    }
+    list.classList.toggle('rankFiltered',selected.size>0);
+    render();
+    jumpToMatch();
+  }
+  function jumpToMatch(){
+    const first=selected.size && list.querySelector('.rankTile');
+    list.scrollTop=first?first.closest('.rankGroup').getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop-32:0;
+  }
+  function suggest(){
+    closeMatches();
+    const term=artistKey(query.value);
+    if(!term)return;
+    const found=[...artists].filter(([key])=>!selected.has(key) && key.includes(term))
+      .sort(([a],[b])=>a.indexOf(term)-b.indexOf(term) || a.localeCompare(b));
+    for(const [key,name] of found.slice(0,15)){
+      const option=document.createElement('button');
+      option.textContent=name;
+      option.onclick=()=>{
+        selected.set(key,name);
+        filterArtists();
+        query.focus({preventScroll:true});
+      };
+      matches.append(option);
+    }
+    if(!found.length)matches.textContent='No other matching artists';
+    matches.hidden=false;
+    matches.scrollTop=0;
+  }
+  query.oninput=query.onfocus=suggest;
+  el('rankSearch').onfocusout=e=>{
+    if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget))closeMatches();
+  };
+  document.addEventListener('pointerdown',e=>{
+    if(!matches.hidden && !el('rankSearch').contains(e.target))closeMatches();
+  });
+  el('rankSearch').onkeydown=e=>{
+    if(e.isComposing)return;
+    if(e.key==='Escape'){query.focus();closeMatches();return;}
+    if(e.target===query && e.key==='Backspace' && !query.value && selected.size){
+      tags.lastElementChild.click();return;
+    }
+    if(matches.hidden)return;
+    if(e.key==='Enter' && e.target===query){
+      e.preventDefault();matches.firstElementChild?.click();
+    }else if(e.key==='ArrowDown' || e.key==='ArrowUp'){
+      e.preventDefault();
+      const next=e.key==='ArrowDown'?(e.target===query?matches.firstElementChild:e.target.nextElementSibling):
+        (e.target===query?matches.lastElementChild:e.target.previousElementSibling);
+      (next || query).focus();
+    }
+  };
   function render(){
     if(!isOwner() || drag)return;
     records=new Map(libraryRecords().filter(r=>score(r)!=null).map(r=>[r.key,r]));
     const groups=Array.from({length:101},()=>[]);
-    for(const r of records.values())groups[value(r)]?.push(r);
+    artists.clear();
+    for(const r of records.values()){
+      const key=artistKey(r.ar || '');
+      if(key && !artists.has(key))artists.set(key,r.ar);
+      if(!selected.size || selected.has(key))groups[value(r)]?.push(r);
+    }
     const min=Number(range.value)||1, max=range.value==='' || min===90?100:Number(range.value)+9;
     let html='';
     for(let n=max;n>=min;n--){
@@ -84,11 +158,12 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
         (groups[n].length?groups[n].map(tile).join(''):'<small>Drop here</small>')+'</div></section>';
     }
     hideName();
-    list.innerHTML=html;
+    list.innerHTML=selected.size && !groups.slice(min,max+1).some(g=>g.length)
+      ? '<p>No albums in this score range.</p>' : html;
     layoutGrid();
     controls();
   }
-  range.onchange=()=>{render();list.scrollTop=0;};
+  range.onchange=()=>{render();jumpToMatch();};
   function move(r,n,focus=false,origin=null){
     if(!isOwner() || busy || n===value(r) || !Number.isInteger(n) || n<1 || n>100)return;
     history.push([r.key,draft.get(r.key)]);
@@ -305,6 +380,7 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
     document.querySelector('[data-view="rank"]').hidden=!isOwner();
     if(!isOwner()){
       finish(false);dialog.close();list.replaceChildren();
+      selected.clear();artists.clear();filterArtists();
       if(!el('rankPanel').hidden)document.querySelector('#libSeg [data-view="list"]').click();
     }
   }

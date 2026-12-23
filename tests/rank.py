@@ -5,6 +5,8 @@ from playwright.sync_api import sync_playwright
 catalog = json.load(open('preview/catalog.json'))
 catalog.update(rankings=[],past=[],listens=[],discover=[],revisit=[],suggestions=[],quickRatings=[])
 catalog['journey']=[dict(ar='Artist',al='Album '+str(i),id=str(i),sc=n,d=i+1,dt='2025-05-01') for i,n in enumerate([100,99,99,97,85])]
+catalog['journey'][1]['ar']='The Beatles'
+catalog['journey'][2]['ar']='Alter Bridge'
 errors,posts=[],[]
 def route(r):
     url=r.request.url.split('?')[0]
@@ -36,6 +38,18 @@ with sync_playwright() as pw:
         p.click('[data-page=library]')
         p.click('#libSeg [data-view=rank]')
     open_rank()
+    p.fill('#rankQuery','beatles')
+    p.click('#rankMatches button')
+    assert p.locator('.rankTile').count()==1
+    p.fill('#rankQuery','alter')
+    p.press('#rankQuery','Enter')
+    assert p.locator('.rankTile').count()==2
+    p.click('#rankGrid')
+    assert p.locator('.rankTile').count()==2
+    p.click('[aria-label="Remove The Beatles"]')
+    assert p.locator('.rankTile').count()==1
+    p.click('[aria-label="Remove Alter Bridge"]')
+    p.click('#rankGrid')
     p.select_option('#rankRange','90')
     assert p.locator('.rankGroup').count()==11
     def group(n):return p.locator('.rankGroup[data-score="'+str(n)+'"]')
@@ -60,7 +74,10 @@ with sync_playwright() as pw:
     assert p.is_visible('#rankDialog')
     p.fill('#rankBody input','99')
     p.click('#rankSave')
+    p.fill('#rankQuery','Beatles')
+    p.press('#rankQuery','Enter')
     p.click('#rankReview')
+    assert p.locator('#rankBody>div').count()==2
     assert not posts
     p.click('#rankSave')
     p.wait_for_selector('#rankDialog',state='hidden')

@@ -15,7 +15,7 @@
 #rankPanel :is(#rankReview,#rankSave){background:#3475ef;color:white}
 #rankPanel button:disabled{opacity:.52;cursor:default}
 #rankHint,#rankStatus{font-size:12px;line-height:1.5;color:#acbfd7;margin:9px 0 12px}
-#rankList{height:clamp(270px,calc(100svh - 310px),850px);overflow:auto;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:#425575 transparent;scroll-padding:5px}
+#rankList{height:clamp(270px,calc(100svh - 362px),850px);overflow:auto;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:#425575 transparent;scroll-padding:5px}
 .rankGroup{display:grid;grid-template-columns:54px minmax(0,1fr);padding:5px 5px 5px 0;border-top:1px solid #ffffff12;align-items:start}
 .rankGroup header{position:sticky;top:6px;text-align:center;padding:8px 0}
 .rankGroup>div>small{display:block;line-height:36px;font-size:12px;color:#8296ae;padding-left:10px}
@@ -63,3 +63,16 @@
 #rankTip{position:fixed;z-index:10000;pointer-events:none;max-width:min(290px,90vw);font-size:13px;font-weight:600;line-height:1.4;color:white;background:#1b2c44;border:1px solid #516c92;box-shadow:0 6px 22px #0009;padding:7px 11px;border-radius:10px;overflow-wrap:anywhere}
 #rankBody .rankName :is(b,small){white-space:normal;overflow-wrap:anywhere}
 @media(max-width:390px){.rankTools{gap:5px}.rankTools select{padding-inline:4px}#rankGrid{width:34px}}
+#rankSearch{position:relative;z-index:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 10px;min-height:42px;margin-bottom:10px;background:#111e31;border:1px solid #304665;border-radius:12px;color:#9ab4d4}
+#rankSearch:focus-within{border-color:#599dfa}
+#rankTags{display:contents}
+#rankSearch button{cursor:pointer;font:inherit;font-size:13px;text-align:left;color:#daebff;border:none;overflow-wrap:anywhere}
+#rankTags button{background:#213d62;border-radius:16px;max-width:100%;padding:7px 10px}
+#rankQuery{background:none;outline:none;border:none;color:white;font-size:16px;min-width:0;flex:1 0 110px;height:30px}
+#rankQuery::placeholder{color:#a8bad0;font-size:14px}
+#rankMatches{position:absolute;inset:calc(100% + 4px) 0 auto;max-height:min(35svh,260px);overflow:auto;background:#15243a;border:1px solid #354d68;border-radius:12px;padding:5px;box-shadow:0 12px 30px #0008;font-size:14px}
+#rankMatches button{display:block;width:100%;background:none;padding:12px;border-radius:8px;font-weight:600}
+#rankMatches button:is(:hover,:focus){background:#27486f}
+#rankList.rankFiltered .rankGroup:has(>div>small){padding-block:1px}
+#rankList.rankFiltered .rankGroup:has(>div>small) header{padding:2px 0}
+#rankList.rankFiltered .rankGroup>div>small{line-height:26px}

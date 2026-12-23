@@ -711,8 +711,8 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/library.css?v=7">
 <link rel="stylesheet" href="assets/history.css?v=5">
 <link rel="stylesheet" href="assets/listen.css?v=7">
-<link rel="stylesheet" href="assets/rank.css?v=2">
-<script defer src="assets/rank.js?v=2"></script>
+<link rel="stylesheet" href="assets/rank.css?v=3">
+<script defer src="assets/rank.js?v=3"></script>
 <script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
@@ -918,6 +918,12 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   <section id="musicLibrary" hidden></section>
   <div id="libraryAlbums">
     <section id="rankPanel" hidden aria-label="Rank albums">
+      <div id="rankSearch">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <div id="rankTags"></div>
+        <input id="rankQuery" type="search" aria-label="Filter by artists" aria-controls="rankMatches" placeholder="Search artists…" autocomplete="off" enterkeyhint="search">
+        <div id="rankMatches" hidden></div>
+      </div>
       <div class="rankTools">
         <select aria-label="Score range" id="rankRange"><option value="">All scores</option></select>
         <button id="rankGrid" aria-label="Cover grid" aria-pressed="false" title="Cover grid"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M0 0h5v5H0zm6.5 0h5v5h-5zM13 0h5v5h-5zM0 6.5h5v5H0zm6.5 0h5v5h-5zm6.5 0h5v5h-5zM0 13h5v5H0zm6.5 0h5v5h-5zm6.5 0h5v5h-5z"/></svg></button>
@@ -6049,7 +6055,7 @@ function initDesk(){
 
 document.addEventListener('DOMContentLoaded', function() {
   if(window.createRankMode){
-    rankMode=window.createRankMode({el:deskEl,esc,lsGet,lsSet,isOwner,libraryRecords,score:prevScoreOf,
+    rankMode=window.createRankMode({el:deskEl,artistKey,esc,lsGet,lsSet,isOwner,libraryRecords,score:prevScoreOf,
       base:rankBase,revision:r=>rankings.get(r.key)?.[3] || 0,scoreFinish,toast,
       save:(changes,done)=>apiPost({action:'rankAlbums',changes,pin:OWNER.pin},done),
       accept:rows=>{loadRankings(rows);refreshLibraryViews();renderTonight();renderShelves();}
