@@ -1,12 +1,16 @@
 /* Listen shelves follow the content gutter, with the wash reaching both edges. */
-#homeRows{--gutter:var(--g,16px);--space:22px;--gap:8px;--count:3;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space);margin-block:0 14px}
+#homeRows{--gutter:var(--g,16px);--space:30px;--gap:8px;--count:3;display:grid;grid-template-columns:minmax(0,1fr);margin-block:0 14px}
 #chooseForMeBtn{color:#ffcf80}
 #crateBtn{color:#e3b1ff}
 #chooseForMeBtn svg{width:23px;height:23px}
 #crateBtn svg{width:19px;height:19px}
 #page-listen .lp-top .icon-btn:hover{background:#ffffff16}
-#page-listen #quickPanel{margin-bottom:16px}
-#homeRows #homeReturn,#homeRows #homeLike{position:relative;isolation:isolate;margin-inline:calc(-1 * var(--gutter));padding:6px var(--gutter) 0;background:none}
+#page-listen #quickPanel{margin-bottom:0}
+#homeRows #homeReturn,#homeRows #homeLike{position:relative;isolation:isolate;margin-inline:calc(-1 * var(--gutter));padding:var(--space) var(--gutter) 0;background:none}
+#homeRows .shelf::before{
+ content:"";position:absolute;inset-inline:var(--gutter);top:calc(var(--space) / 2);height:1px;pointer-events:none;
+ background:linear-gradient(90deg,transparent,#c4d8ff20 40%,#c4d8ff20 60%,transparent)
+}
 /* A single wash spans both shelves and the space between them. */
 #homeRows{position:relative;isolation:isolate}
 #homeRows::before,#homeRows::after{
@@ -45,7 +49,7 @@
  #homeReturn .sec-action{font-size:11px;padding-inline:0}
 }
 @media(min-width:960px) and (orientation:landscape),(min-width:1200px){
- #homeRows{--count:4;--gap:14px;--space:30px}
+ #homeRows{--count:4;--gap:14px;--space:36px}
  #homeRows .shelf-title{font-size:19px}
  #homeRows .shelf-head .shelf-nav button{background:none;border:0}
  #homeReturn #jumpView{width:auto;color:#c8ddff;background:#ffffff09;padding:3px 6px;appearance:auto}
