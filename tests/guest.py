@@ -17,6 +17,7 @@ def route(r):
                 return r.fulfill(json={'ok':body['pin']=='test'})
             return r.fulfill(json={'ok':True,'revision':1})
         return r.fulfill(json=catalog['discover'] if 'action=discover' in r.request.url else catalog)
+    if url.startswith('https://itunes.apple.com/search'): return r.fulfill(json={'results':[dict(artistName='Example',collectionName='Test album',releaseDate='2024')]})
     if url=='http://localhost/': return r.fulfill(path='index.html')
     if url.startswith('http://localhost/assets/'): return r.fulfill(path=url[17:])
     r.abort()
@@ -32,7 +33,7 @@ with sync_playwright() as pw:
     def check():
         for el in ['#settingsBtn','#qvLog','#qvSave','#qvDismiss','#planPause','#planSettings',
                    '[data-rate-today]','[data-more]','[data-swap]','.queueActions','.step',
-                   '#suggestionForm','#queueShuffle','#shuffleQueue','#viewQueue','#crateSave',
+                   '#albumChoice','#queueShuffle','#shuffleQueue','#viewQueue','#crateSave',
                    '#qrOpen','#librarySwitch','#discoverSwitch','#listenNotice','#planNotice','#review','.like-dismiss']:
             assert not p.locator(el+':visible').count(),el
     for width in [1440,375]:
@@ -48,6 +49,16 @@ with sync_playwright() as pw:
                 p.click('#planTabs button:last-child')
                 check()
     assert not posts,posts
+    def search_album(action):
+        p.click('[data-page=discover]')
+        assert not p.is_visible('#suggestSubmitBtn')
+        p.fill('#suggestSearch','Example')
+        p.click('#suggestResults button')
+        assert action in p.inner_text('#suggestSubmitBtn')
+        p.click('#suggestSubmitBtn')
+        p.wait_for_selector('#albumChoice',state='hidden')
+    search_album('Suggest album')
+    assert posts==['suggest'],posts
     assert not p.evaluate('localStorage.aj4_dailyPlan')
     p.evaluate('localStorage.aj4_pin=JSON.stringify("expired")')
     p.reload()
@@ -57,6 +68,20 @@ with sync_playwright() as pw:
     p.fill('#pinInput','test')
     p.click('#pinSubmit')
     p.wait_for_selector('#settingsBtn')
+    search_album('Add to queue')
+    assert 'addDiscover' in posts,posts
+    for name in ['discoverReady','discoverStarted','discoverQueue']:
+        p.click('#discoverTabs [aria-controls='+name+']')
+        assert p.is_visible('#'+name),name
+    p.evaluate('''() => {
+        const shelf=document.getElementById('discoverShelf');
+        for(const [type,x] of [['touchstart',180],['touchend',60]]){
+            const touch=new Touch({identifier:1,target:shelf,clientX:x,clientY:120});
+            shelf.dispatchEvent(new TouchEvent(type,{touches:[touch],changedTouches:[touch]}));
+        }
+    }''')
+    assert p.is_visible('#discoverReady')
+    assert p.locator('#discoverTabs [aria-pressed=true]').inner_text()=='Rate'
     p.click('[data-page=diary]')
     p.wait_for_selector('#planPause')
     p.wait_for_selector('[data-swap]')

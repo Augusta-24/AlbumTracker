@@ -220,7 +220,7 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .home-fold{margin-top:18px;border-top:1px solid var(--border);}
 .home-fold summary{cursor:pointer;color:var(--pale);font-size:13px;font-weight:700;padding:14px 0;}
 #discoverReview{margin-bottom:20px}
-#discoverReview details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin:10px 0}
+#discoverReview>div:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin:10px 0}
 #discoverReview .prompt-card{margin:0;box-shadow:none}
 #discoverReview .prompt-main{padding-right:30px}
 #discoverReview .prompt-src{display:block;line-height:1.55}
@@ -721,14 +721,15 @@ button{touch-action:manipulation;}
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
-  #discoverReview,#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
-  #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionForm,#suggestionsSection,
+  #discoverReview,#discoverTabs button:not(:first-child),#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
+  #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionsSection,
   #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
 #ownerLogin{color:var(--muted);flex:none}
 #ownerLogin svg{width:18px;height:18px}
 html:not(.owner-mode) #railFooter{justify-content:center}
 </style>
+<link rel="stylesheet" href="assets/discover.css?v=1">
 </head>
 <body>
 <!-- Background SVG -->
@@ -832,17 +833,36 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div class="page-title">Discover</div>
   </div>
 
-  <section id="discoverReview" class="historyActions" hidden>
-    <details class="home-fold" id="discoverReady"><summary></summary><div></div></details>
-    <details class="home-fold" id="discoverStarted"><summary></summary><div></div></details>
-  </section>
-  <section aria-label="Listening queue">
-    <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
-      <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
+  <div id="suggestionForm">
+    <label class="albumSearch">
+      <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" aria-label="Search artist or album" id="suggestSearch" placeholder="Artist or album" autocomplete="off">
+    </label>
+    <div id="suggestSources" role="group" aria-label="Album search service" hidden>
+      <button data-service="apple" aria-label="Apple Music" title="Apple Music"><svg viewBox="0 0 24 24" fill="#ff526d"><path d="M21 2 7 5v12c-6-1-7 6-2 5 3 0 4-2 4-4V9l10-2v8c-6-1-7 6-2 5 3 0 4-2 4-4Z"/></svg></button>
+      <button data-service="spotify" aria-label="Spotify" title="Spotify"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1ed760"/><path d="M5 9Q12 6 19 10M6 12.5Q12 10 18 13.5M7 16Q12 14 17 17" fill="none" stroke="#071525" stroke-width="1.9" stroke-linecap="round"/></svg></button>
     </div>
-    <div style="margin-bottom:24px">
+    <div id="suggestResults" style="display:none"></div>
+  </div>
+    <div id="suggestStatus" role="status" class="playStatus"></div>
+  <dialog id="albumChoice" aria-label="Selected album">
+    <div id="suggestSelected" style="display:none;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(91,155,248,0.12);"></div>
+    <button id="suggestSubmitBtn" disabled style="width:100%;margin-top:12px;background:var(--sky);border:none;border-radius:10px;padding:11px;color:#000;font-size:13px;font-weight:700;cursor:pointer;opacity:0.35;letter-spacing:0.02em;">Suggest Album</button>
+  </dialog>
+  <section id="discoverShelf" aria-label="Listening activity">
+    <div id="discoverTabs" role="group" aria-label="Listening lists">
+      <button aria-pressed="true" aria-controls="discoverQueue"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5Z"/></svg><span id="queueTitle">Queue</span></button>
+      <button aria-pressed="false" aria-controls="discoverReady"><svg viewBox="0 0 24 24"><path d="m12 2 3 7 7 .5-5.5 5 1.8 7L12 18l-6.3 3.5 1.8-7-5.5-5L9 9Z"/></svg>Rate</button>
+      <button aria-pressed="false" aria-controls="discoverStarted"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>Started</button>
+    </div>
+    <div id="discoverReview" hidden>
+      <div id="discoverReady" hidden></div>
+      <div id="discoverStarted" hidden></div>
+    </div>
+    <div id="discoverQueue">
       <div id="dList" class="q-album-list"></div>
       <button id="queueExpand" aria-controls="dList" aria-expanded="false" hidden></button>
+      <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
   </section>
   <div class="music-switch" id="discoverSwitch" role="group" aria-label="Discover">
@@ -870,30 +890,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div id="suggestList" class="q-album-list"></div>
   </div>
 
-  <!-- Album suggestions -->
-  <div id="suggestionForm" style="background:rgba(8,15,26,0.92);border:1px solid rgba(91,155,248,0.18);border-radius:18px;padding:16px 16px 14px;box-shadow:0 6px 32px rgba(0,0,0,0.5);">
-    <div style="font-size:10px;font-weight:700;color:var(--sky);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:14px;opacity:0.75;">Suggest an Album</div>
-    <div id="suggestSources" role="group" aria-label="Album search service" hidden>
-      <button data-service="spotify">Spotify</button>
-      <button data-service="apple">Apple Music</button>
-    </div>
-    <div style="position:relative;">
-      <input type="text" aria-label="Search artist or album" id="suggestSearch" placeholder="Search artist or album..." autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;box-sizing:border-box;background:rgba(255,255,255,0.05);border:1px solid rgba(91,155,248,0.2);border-radius:10px;padding:10px 13px;color:var(--text);font-size:16px;outline:none;">
-      <div id="suggestResults" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--surface2);border:1px solid var(--border-mid);border-radius:10px;z-index:50;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.4);"></div>
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;margin:11px 0;">
-      <div style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></div>
-      <span style="font-size:10px;color:var(--dim);font-weight:600;">or</span>
-      <div style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></div>
-    </div>
-    <button id="suggestRandomBtn" style="width:100%;background:rgba(200,110,105,0.08);border:1px solid rgba(200,110,105,0.2);border-radius:10px;padding:10px 13px;color:#c98480;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;">&#127922; Surprise me</button>
-    <div id="suggestStatus" role="status" class="playStatus"></div>
-    <div id="suggestSelected" style="display:none;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(91,155,248,0.12);"></div>
-    <div id="suggestEmbedWrap" style="display:none;margin-top:10px;border-radius:12px;overflow:hidden;">
-      <iframe title="Album preview" id="suggestEmbedFrame" allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write" frameborder="0" height="175" style="width:100%;border-radius:12px;display:block;" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation" src=""></iframe>
-    </div>
-    <button id="suggestSubmitBtn" disabled style="width:100%;margin-top:12px;background:var(--sky);border:none;border-radius:10px;padding:11px;color:#000;font-size:13px;font-weight:700;cursor:pointer;opacity:0.35;letter-spacing:0.02em;">Suggest Album</button>
-  </div>
   </div>
 </div>
 
@@ -1396,7 +1392,7 @@ function invalidateCatalog() {
 }
 
 function apiPost(body, cb) {
-  if(body.action!=='verifyPin' && !isOwner()){cb({error:'Owner sign-in required'});return;}
+  if(body.action!=='verifyPin' && body.action!=='suggest' && !isOwner()){cb({error:'Owner sign-in required'});return;}
   // A GET already in flight may predate this edit.
   var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule' && body.action !== 'playHistory';
   if (writing) invalidateCatalog();
@@ -1688,6 +1684,7 @@ function withOwner(fn) {
 }
 function updateOwnerUi() {
   document.documentElement.classList.toggle('owner-mode',isOwner());
+  if(!isOwner())selectActivity(0);
   if(schedule && isOwner())schedule.sync();
   syncLibraryChanges();
   quickRate.sync();
@@ -2016,7 +2013,7 @@ function renderQueue() {
   renderHomeRows();
   var list = document.getElementById('dList');
   var items = queueAlbums();
-  document.getElementById('queueTitle').textContent = 'Listening queue · ' + items.length;
+  deskEl('shuffleQueue').hidden=items.length<2;
   document.getElementById('shuffleQueue').disabled = items.length < 2;
   list.innerHTML = items.length ? '' : '<div class="q-empty">'+(isOwner()?'Open an album and tap + Add to queue.':'The queue is empty.')+'</div>';
   var expand=document.getElementById('queueExpand');
@@ -2546,19 +2543,18 @@ function renderPrompts() {
   renderHomeRows();
   var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
   var started=startedPrompts();
-  document.getElementById('discoverReview').hidden=!isOwner() || !PROMPTS.length;
   function group(id,title,items){
-    var fold=document.getElementById(id);
-    fold.hidden=!items.length;
-    fold.querySelector('summary').textContent=title+' · '+items.length;
-    renderPromptCards(fold.lastElementChild,items,true);
+    const panel=deskEl(id);
+    renderPromptCards(panel,items,true);
+    if(!items.length)panel.textContent=title;
   }
+  deskEl('discoverTabs').children[1].classList.toggle('hasReady',isOwner() && ready.length>0);
   const badge=deskEl('rateBadge');
   badge.hidden=!isOwner() || !ready.length;
   badge.textContent=badge.hidden?'':String(ready.length);
   badge.parentElement.setAttribute('aria-label',badge.hidden?'Discover':'Discover, '+ready.length+' to rate');
-  group('discoverReady','To Rate',ready);
-  group('discoverStarted','Started',started);
+  group('discoverReady','Nothing to rate yet.',ready);
+  group('discoverStarted','No albums in progress.',started);
 }
 function renderPromptCards(area,items,diary) {
   area.innerHTML = '';
@@ -2595,6 +2591,13 @@ function renderPromptCards(area,items,diary) {
     rate.textContent = prev != null ? 'Rate this listen · starts at ' + prev : 'Rate this listen';
     rate.addEventListener('click', function() { reactToPrompt(p, ''); });
     if(det.conf==='started'){
+      if(diary && det.total>0){
+        const progress=document.createElement('progress');
+        progress.max=det.total;
+        progress.value=det.n;
+        progress.setAttribute('aria-label','Tracks played');
+        card.querySelector('.prompt-src').appendChild(progress);
+      }
       const resume=document.createElement('button');
       resume.className='chip';
       resume.textContent='View album';
@@ -4996,7 +4999,31 @@ function makeQCard(a, badgeScore) {
   return card;
 }
 
+const activityTabs=Array.from(deskEl('discoverTabs').children);
+function selectActivity(index){
+  if(!isOwner())index=0;
+  deskEl('discoverReview').hidden=index===0;
+  activityTabs.forEach((button,i)=>{
+    button.setAttribute('aria-pressed',i===index);
+    deskEl(button.getAttribute('aria-controls')).hidden=i!==index;
+  });
+}
+activityTabs.forEach((button,i)=>button.onclick=()=>selectActivity(i));
+const shelf=deskEl('discoverShelf');
+let swipeStart;
+shelf.addEventListener('touchstart',e=>{swipeStart=e.touches.length===1?e.touches[0]:null;},{passive:true});
+shelf.addEventListener('touchend',e=>{
+  if(!swipeStart || !isOwner())return;
+  const dx=e.changedTouches[0].clientX-swipeStart.clientX;
+  const dy=e.changedTouches[0].clientY-swipeStart.clientY;
+  swipeStart=null;
+  if(Math.abs(dx)>Math.max(45,Math.abs(dy)*1.5)){
+    const current=activityTabs.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+    selectActivity(Math.max(0,Math.min(2,current-Math.sign(dx))));
+  }
+});
 function renderDiscoverPage() {
+  renderPrompts();
   refreshSuggestionSource();
   // Pending suggestions
   var section = document.getElementById('suggestionsSection');
@@ -5063,14 +5090,6 @@ var refreshSuggestionSource;
   var timer = null;
   var picked = null;
 
-  function showSuggestEmbed(record) {
-    var wrap = document.getElementById('suggestEmbedWrap');
-    var frame = document.getElementById('suggestEmbedFrame');
-    if (record && (record.id || record.amUrl)) {
-      frame.src = record.id ? 'https://open.spotify.com/embed/album/'+record.id : record.amUrl.replace('https://music.apple.com/', 'https://embed.music.apple.com/');
-      wrap.style.display = 'block';
-    } else { frame.removeAttribute('src'); wrap.style.display = 'none'; }
-  }
   function setSubmitEnabled(on) {
     submitEl.disabled = !on;
     submitEl.style.opacity = on ? '1' : '0.35';
@@ -5089,27 +5108,52 @@ var refreshSuggestionSource;
         '<div style="font-size:12px;font-weight:700;color:var(--text);">' + esc(picked.album) + '</div>' +
         '<div style="font-size:10px;color:var(--muted);">' + esc(picked.artist) + (picked.year ? ' · ' + picked.year : '') + '</div>' +
       '</div>' +
-      '<button id="suggestClear" style="background:none;border:none;color:var(--dim);font-size:20px;line-height:1;cursor:pointer;flex-shrink:0;padding:0 4px;">&times;</button>';
+      '<button id="suggestClear" aria-label="Close" style="background:none;border:none;color:var(--dim);font-size:20px;line-height:1;cursor:pointer;flex-shrink:0;padding:0 4px;">&times;</button>';
     document.getElementById('suggestClear').addEventListener('click', function() {
-      picked = null; selectedEl.style.display = 'none'; setSubmitEnabled(false); showSuggestEmbed(null);
+      sheet.close();
     });
     if (r.id && isOwner()) {
       var details = document.createElement('button');
       details.className='sec-action';
       details.textContent='Details';
       details.onclick=function(){
+        sheet.close();
         openQuickView(CAT_BY_ID[r.id] || spotifyAlbumRec(r.raw),{source:'search'});
       };
       selectedEl.insertBefore(details,selectedEl.lastChild);
     }
-    submitEl.textContent='Suggest Album';
+    if(r.id || r.amUrl?.startsWith('https://music.apple.com/')){
+      const preview=document.createElement('button');
+      preview.className='sec-action';
+      preview.textContent='Preview';
+      preview.onclick=()=>{
+        const frame=document.createElement('iframe');
+        frame.title='Album preview';
+        frame.allow='encrypted-media; autoplay';
+        frame.src=r.id?'https://open.spotify.com/embed/album/'+r.id:r.amUrl.replace('music.apple.com','embed.music.apple.com');
+        sheet.insertBefore(frame,submitEl);
+        preview.remove();
+      };
+      selectedEl.insertBefore(preview,selectedEl.lastChild);
+    }
+    submitEl.textContent=isOwner()?'+ Add to queue':'Suggest album';
     setSubmitEnabled(true);
-    showSuggestEmbed(picked);
+    sheet.ownerMode=isOwner();
+    sheet.showModal();
   }
 
   var sources=document.getElementById('suggestSources');
   var status=document.getElementById('suggestStatus');
-  var randomBtn=document.getElementById('suggestRandomBtn');
+  var randomBtn=document.createElement('button');
+  randomBtn.textContent='🎲 Surprise me';
+  searchEl.onfocus=function(){
+    if(searchEl.value.trim())return search();
+    resultsEl.replaceChildren(randomBtn);
+    resultsEl.style.display='block';
+  };
+  const sheet=deskEl('albumChoice');
+  sheet.onclose=()=>{picked=null;sheet.querySelector('iframe')?.remove();};
+  sheet.onclick=e=>{if(e.target===sheet)sheet.close();};
   var service, generation=0;
   function cancel(){
     generation++;
@@ -5131,6 +5175,7 @@ var refreshSuggestionSource;
     if(searchEl.value.trim())search();
   }
   refreshSuggestionSource=function(){
+    if(sheet.open && sheet.ownerMode!==isOwner())sheet.close();
     var connected=isOwner() && spConnected();
     var wasHidden=sources.hidden;
     sources.hidden=!connected;
@@ -5138,7 +5183,7 @@ var refreshSuggestionSource;
     else if(wasHidden || !service)selectService(lsGet('suggestService','spotify')==='apple'?'apple':'spotify');
   };
   sources.onclick=function(e){
-    var next=e.target.dataset.service;
+    var next=e.target.closest('button')?.dataset.service;
     if(!next)return;
     lsSet('suggestService',next);
     selectService(next);
@@ -5215,6 +5260,17 @@ var refreshSuggestionSource;
   submitEl.addEventListener('click', function() {
     if (!picked) return;
     var btn = this;
+    if(isOwner()){
+      const rec=getOrCreateRec(picked.id||'',picked.artist,picked.album);
+      rec.im ||= picked.artUrl;
+      rec.yr ||= picked.year;
+      rec.am ||= picked.amUrl||'';
+      sheet.close();
+      if(isSaved(rec))return toast('Already in your queue');
+      selectActivity(0);
+      toggleSaved(rec);
+      return;
+    }
     var submitted = picked;
     btn.disabled = true; btn.style.opacity = '0.5'; btn.textContent = 'Sending...';
     apiPost({
@@ -5225,11 +5281,8 @@ var refreshSuggestionSource;
     }, function(res) {
       if (submitted !== picked) return;
       if (res.ok) {
-        selectedEl.style.display = 'none';
-        showSuggestEmbed(null);
-        picked = null; setSubmitEnabled(false);
-        btn.style.opacity = '1'; btn.textContent = 'Suggested — thanks!';
-        setTimeout(function() { if (!picked) btn.textContent = 'Suggest Album'; }, 3000);
+        sheet.close();
+        toast('Suggested — thanks!');
       } else {
         btn.style.opacity = '1'; btn.disabled = false;
         btn.textContent = 'Failed — try again';

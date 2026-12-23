@@ -1,0 +1,38 @@
+#suggestionForm{position:relative;display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.albumSearch,#suggestionForm #suggestSources:not([hidden]){
+ display:flex;align-items:center;background:#182235bb;border:1px solid #c7daff21;border-radius:12px;
+ height:44px;margin:0;padding:2px;gap:2px
+}
+#suggestionForm .albumSearch{flex:1;min-width:0;padding:0 12px;gap:9px}
+.albumSearch:focus-within{outline:1px solid var(--sky)}
+.albumSearch svg,#discoverTabs svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.albumSearch input{background:none;border:none;outline:none;min-width:0;width:100%;font-size:16px;color:var(--text)}
+#suggestSources button{padding:0;width:43px;height:38px;display:grid;place-items:center;opacity:.68}
+#suggestSources svg{width:23px;height:23px}
+#suggestSources button[aria-pressed=true]{background:#394969;opacity:1}
+#suggestResults{position:absolute;inset:calc(100% + 5px) 0 auto;background:var(--surface2);border:1px solid var(--border-mid);border-radius:12px;z-index:50;box-shadow:0 8px 24px #0007}
+#suggestResults button{color:var(--text);padding:12px;cursor:pointer}
+#suggestResults button:hover{background:#ffffff0c}
+#albumChoice{position:fixed;inset:auto 0 0;margin:auto;width:min(100%,460px);max-width:100%;background:linear-gradient(125deg,#22324a,#101827);border:1px solid #ffffff21;border-radius:20px 20px 0 0;color:var(--text);padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+#albumChoice::backdrop{background:#03081399}
+#albumChoice #suggestSelected{margin:0!important;padding:0!important;border:none!important}
+#albumChoice #suggestSelected div div{font-size:14px!important}
+#albumChoice #suggestSubmitBtn{background:#2674f6!important;color:white!important;font-size:15px!important}
+#discoverTabs{display:flex;border-bottom:1px solid #ffffff20;margin-bottom:10px}
+#discoverTabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;color:var(--muted);font-size:clamp(12px,3.4vw,15px);font-weight:650;height:45px;cursor:pointer;background:none;border:none;border-bottom:2px solid transparent}
+#discoverTabs button[aria-pressed=true]{color:#74d9ff;border-color:currentColor}
+#discoverTabs .hasReady:after{content:'';background:#74edcb;width:6px;height:6px;border-radius:50%}
+#discoverShelf{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #c7daff19}
+#discoverShelf [hidden]{display:none!important}
+#discoverReview>div,#discoverQueue{max-height:320px;overflow:auto;color:var(--muted);font-size:14px}
+#discoverReview{margin:0}
+#discoverQueue .q-card{border:none;background:transparent;padding:5px 0}
+#discoverQueue .q-card-meta{display:none}
+#discoverQueue .q-card-album{font-size:15px}
+#discoverQueue .q-card-artist{font-size:13px;margin-top:3px}
+#shuffleQueue{display:block;margin:6px auto 0}
+@media(min-width:700px){#albumChoice{inset:0;border-radius:20px}}
+#discoverStarted progress{display:block;width:100%;height:5px;margin-top:5px;accent-color:#74d9ff}
+#albumChoice iframe{display:block;margin-top:10px;width:100%;height:175px;border:0;border-radius:12px}
+#albumChoice #suggestSelected{flex-wrap:wrap}
+#albumChoice #suggestSelected>div{min-width:95px!important;overflow-wrap:anywhere}

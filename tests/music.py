@@ -32,7 +32,7 @@ def route(r):
     req=r.request
     url=urlsplit(req.url)
     if url.hostname=='localhost':
-        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/listen.css','/assets/history.css','/assets/headers.css','/assets/header-mist.svg','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
+        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/listen.css','/assets/discover.css','/assets/history.css','/assets/headers.css','/assets/header-mist.svg','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
             return r.fulfill(path=url.path[1:] or 'index.html')
     if url.hostname=='script.google.com':
         if req.method=='POST' and json.loads(req.post_data)['action']=='verifyPin':return r.fulfill(json={'ok':True})
