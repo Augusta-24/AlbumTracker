@@ -220,7 +220,7 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .home-fold{margin-top:18px;border-top:1px solid var(--border);}
 .home-fold summary{cursor:pointer;color:var(--pale);font-size:13px;font-weight:700;padding:14px 0;}
 #discoverReview{margin-bottom:20px}
-#discoverReview>div:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin:10px 0}
+#discoverReview>div:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;align-content:start}
 #discoverReview .prompt-card{margin:0;box-shadow:none}
 #discoverReview .prompt-main{padding-right:30px}
 #discoverReview .prompt-src{display:block;line-height:1.55}
@@ -723,13 +723,13 @@ html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
   #discoverReview,#discoverTabs button:not(:first-child),#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
   #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionsSection,
-  #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
+  #discoverRecommendations,#pickedTitle,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
 #ownerLogin{color:var(--muted);flex:none}
 #ownerLogin svg{width:18px;height:18px}
 html:not(.owner-mode) #railFooter{justify-content:center}
 </style>
-<link rel="stylesheet" href="assets/discover.css?v=1">
+<link rel="stylesheet" href="assets/discover.css?v=2">
 </head>
 <body>
 <!-- Background SVG -->
@@ -861,17 +861,16 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     </div>
     <div id="discoverQueue">
       <div id="dList" class="q-album-list"></div>
-      <button id="queueExpand" aria-controls="dList" aria-expanded="false" hidden></button>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
   </section>
+  <h2 id="pickedTitle">Picked for you</h2>
   <div class="music-switch" id="discoverSwitch" role="group" aria-label="Discover">
     <button aria-pressed="true">Albums</button><button aria-pressed="false">Songs</button>
   </div>
   <section id="exploreSongs" hidden></section>
   <div id="discoverAlbums">
   <div class="discover-recs" id="discoverRecommendations">
-    <div class="section-label" style="margin-top:6px;">Picked for you</div>
     <div id="tryNewArea"></div>
     <div id="discoverRecCards" style="display:none;">
       <div class="discover-rec-section" id="sessionSection" hidden>
@@ -2001,12 +2000,6 @@ function finishQueued(rec) {
   openReactionSheet({isNew:true, rec:rec, albumId:rec.id, artist:rec.ar, album:rec.al,
     img:rec.im, artUrl:rec.im, year:rec.yr, prevScore:prevScoreOf(rec), source:'queue'});
 }
-var queueExpanded=false;
-document.getElementById('queueExpand').onclick=function(){
-  queueExpanded=!queueExpanded;
-  renderQueue();
-  if(!queueExpanded)document.getElementById('queueTitle').scrollIntoView({block:'nearest'});
-};
 function renderQueue() {
   if(schedule)schedule.refresh();
   queueSyncLabel();
@@ -2016,12 +2009,7 @@ function renderQueue() {
   deskEl('shuffleQueue').hidden=items.length<2;
   document.getElementById('shuffleQueue').disabled = items.length < 2;
   list.innerHTML = items.length ? '' : '<div class="q-empty">'+(isOwner()?'Open an album and tap + Add to queue.':'The queue is empty.')+'</div>';
-  var expand=document.getElementById('queueExpand');
-  expand.hidden=items.length<=3;
-  if(expand.hidden)queueExpanded=false;
-  expand.setAttribute('aria-expanded',String(queueExpanded));
-  expand.textContent=queueExpanded?'Show less':'Show all '+items.length+' albums';
-  (queueExpanded ? items : items.slice(0,3)).forEach(function(item) {
+  items.forEach(function(item) {
     var rec = item.rec;
     var card = makeQCard(rec, null);
     card.querySelector('.q-card-meta').textContent = queueInfo(item);

@@ -35,14 +35,6 @@
  #page-journey .bar-chart{gap:2px}
  #page-journey .bar-label{font-size:9px}
 }
-#queueExpand:not([hidden]){
- display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
- margin-top:8px;min-height:42px;border:0;border-radius:11px;background:#ffffff08;
- color:var(--sky);font:inherit;font-size:14px;font-weight:650;cursor:pointer
-}
-#queueExpand::after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-#queueExpand[aria-expanded=true]::after{transform:translateY(2px) rotate(225deg)}
-#queueExpand:hover{background:#ffffff10}
 #page-listen.playing-art #listenGlow{background:none}
 #page-listen.playing-art .page-mist::before{
  background:linear-gradient(90deg,#8950df 12%,#8950dfaa 32%,transparent 70%),var(--playing-cover) center/100% 100% no-repeat;

@@ -24,7 +24,7 @@
 #discoverTabs .hasReady:after{content:'';background:#74edcb;width:6px;height:6px;border-radius:50%}
 #discoverShelf{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #c7daff19}
 #discoverShelf [hidden]{display:none!important}
-#discoverReview>div,#discoverQueue{max-height:320px;overflow:auto;color:var(--muted);font-size:14px}
+#discoverReview>div,#discoverQueue{height:clamp(210px,30svh,270px);overflow-y:auto;scrollbar-width:thin;color:var(--muted);font-size:14px}
 #discoverReview{margin:0}
 #discoverQueue .q-card{border:none;background:transparent;padding:5px 0}
 #discoverQueue .q-card-meta{display:none}
@@ -36,3 +36,4 @@
 #albumChoice iframe{display:block;margin-top:10px;width:100%;height:175px;border:0;border-radius:12px}
 #albumChoice #suggestSelected{flex-wrap:wrap}
 #albumChoice #suggestSelected>div{min-width:95px!important;overflow-wrap:anywhere}
+#pickedTitle{font-size:clamp(22px,2vw,26px);line-height:1.2;letter-spacing:-.035em;font-weight:800;margin:0 0 12px}

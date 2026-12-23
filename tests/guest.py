@@ -70,9 +70,13 @@ with sync_playwright() as pw:
     p.wait_for_selector('#settingsBtn')
     search_album('Add to queue')
     assert 'addDiscover' in posts,posts
+    assert p.locator('#dList .q-card').count()>3
+    assert p.eval_on_selector('#discoverQueue','e=>e.scrollHeight>e.clientHeight')
+    title_offset=p.eval_on_selector('#pickedTitle','e=>e.offsetTop')
     for name in ['discoverReady','discoverStarted','discoverQueue']:
         p.click('#discoverTabs [aria-controls='+name+']')
         assert p.is_visible('#'+name),name
+        assert p.eval_on_selector('#pickedTitle','e=>e.offsetTop')==title_offset
     p.evaluate('''() => {
         const shelf=document.getElementById('discoverShelf');
         for(const [type,x] of [['touchstart',180],['touchend',60]]){
