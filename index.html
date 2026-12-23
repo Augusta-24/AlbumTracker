@@ -240,24 +240,6 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .sec-action{background:none;border:none;color:var(--sky);font-size:11px;font-weight:600;cursor:pointer;padding:2px 0;}
 
 /* Agency row */
-.agency-row{display:flex;gap:8px;margin:9px 0 4px;}
-.agency-btn{
-  flex:1;border-radius:10px;padding:10px 5px;cursor:pointer;
-  display:flex;justify-content:center;align-items:center;gap:7px;
-  font-size:12px;font-weight:700;letter-spacing:0.02em;
-  transition:transform 0.12s ease;
-}
-.agency-btn:active{transform:scale(0.96);}
-.agency-btn svg{width:19px;height:19px;}
-#chooseForMeBtn{
-  background:repeating-radial-gradient(circle at 50% 50%,transparent 0,transparent 15px,rgba(245,158,11,0.05) 15px,rgba(245,158,11,0.05) 16px),linear-gradient(160deg,#141005 0%,#1c1405 60%,#0f0c04 100%);
-  border:1px solid rgba(245,158,11,0.32);color:#fbbf24;
-}
-#crateBtn{
-  background:repeating-radial-gradient(circle at 50% 50%,transparent 0,transparent 15px,rgba(167,139,250,0.06) 15px,rgba(167,139,250,0.06) 16px),linear-gradient(160deg,#120e1e 0%,#171129 60%,#0d0a18 100%);
-  border:1px solid rgba(167,139,250,0.35);color:var(--purple);
-}
-
 /* Shelves */
 .shelf{margin:24px 0 0;}
 .shelf-head{display:flex;align-items:center;gap:8px;margin-bottom:3px;cursor:pointer;}
@@ -724,7 +706,7 @@ button{touch-action:manipulation;}
 .queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
 .queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=18">
+<link rel="stylesheet" href="assets/dashboard.css?v=19">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=8">
 <link rel="stylesheet" href="assets/journey.css?v=4">
@@ -733,7 +715,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=7">
 <link rel="stylesheet" href="assets/history.css?v=3">
-<link rel="stylesheet" href="assets/listen.css?v=2">
+<link rel="stylesheet" href="assets/listen.css?v=3">
 <script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
@@ -782,6 +764,12 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   <div class="page-mist" aria-hidden="true"></div>
   <div class="lp-top">
     <img class="listen-note" src="assets/favicon-32.png?v=8" width="32" height="32" alt=""><h1 class="page-title">Listen</h1>
+    <button class="icon-btn" aria-label="Choose for me" title="Choose for me" id="chooseForMeBtn">
+      <svg aria-hidden="true" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.5" opacity="0.5"/><circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" opacity="0.7"/><circle cx="14" cy="14" r="3" fill="currentColor" opacity="0.9"/><line x1="14" y1="3" x2="14" y2="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </button>
+    <button class="icon-btn" aria-label="Dig the crate" title="Dig the crate" id="crateBtn">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+    </button>
     <button class="icon-btn" id="ownerLogin" aria-label="Owner sign in" title="Owner sign in">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
     </button>
@@ -799,18 +787,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <button class="sec-action" id="reshuffleTonight" aria-label="Reshuffle quick picks" title="Reshuffle">↻</button>
     </div>
   <div class="tonight-grid" id="tonightGrid"></div>
-
-  <!-- Agency -->
-  <div class="agency-row">
-    <button class="agency-btn" id="chooseForMeBtn">
-      <svg viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="11" stroke="currentColor" stroke-width="1.5" opacity="0.5"/><circle cx="14" cy="14" r="7" stroke="currentColor" stroke-width="1.5" opacity="0.7"/><circle cx="14" cy="14" r="3" fill="currentColor" opacity="0.9"/><line x1="14" y1="3" x2="14" y2="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
-      Choose for me
-    </button>
-    <button class="agency-btn" id="crateBtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
-      Dig the crate
-    </button>
-  </div>
 
   </section>
   <div id="homeRows">

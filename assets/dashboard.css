@@ -26,8 +26,6 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 .tonight-card>:first-child{width:clamp(58px,5vw,82px);border-radius:0;}
 .tonight-al,.cover-al{font-size:14px;letter-spacing:-.15px}
 .tonight-ar,.cover-ar{font-size:12px;color:var(--quiet)}
-.agency-row{margin-top:12px}
-.agency-btn{max-height:38px;border-radius:10px}
 #homeRows{display:flex;flex-direction:column}
 #homeRows .shelf,.shelf{margin-top:30px;min-width:0}
 .shelf-strip{margin:0;padding:4px 0 8px;gap:15px;scroll-snap-type:x proximity}
@@ -119,7 +117,6 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #modes button{border-radius:20px;background:#ffffff08;border:1px solid #ffffff14;color:#f1edf9;font-size:12px;font-weight:600;white-space:nowrap;padding:8px 12px;cursor:pointer}
 #modes button[aria-pressed=true]{background:#fff;color:#110e18}
 #reshuffleTonight{font-size:22px;padding:0 6px}
-#quickPanel .agency-btn{color:var(--ink);border:1px solid var(--edge);font-size:clamp(12px,1vw,15px);background:radial-gradient(ellipse 50% 360% at center,var(--core) 55%,transparent 78%),repeating-radial-gradient(circle at center,transparent 0 4px,var(--groove) 4px 5px),var(--base)}
 #homeRows .shelf{margin:0;padding:22px 0;min-width:0}
 #homeRows .shelf-head{margin:0 0 12px}
 #homeRows .shelf-title{font-size:clamp(17px,1.35vw,21px);letter-spacing:-.5px}
@@ -196,9 +193,7 @@ body:has(#page-listen.active),#page-listen{background:#090a13}
 #listenGlow{position:absolute;inset:0 0 auto;height:clamp(185px,22vw,350px);overflow:hidden;pointer-events:none;z-index:-1;display:flex;justify-content:flex-end;background:radial-gradient(ellipse at 73% 0%,#873057aa,transparent 50%),radial-gradient(ellipse at 38% 0%,#40308c99,transparent 51%);-webkit-mask-image:linear-gradient(black,transparent 78%);mask-image:linear-gradient(black,transparent 78%)}
 #listenGlow img{width:21%;height:100%;object-fit:cover;filter:blur(42px) saturate(190%);opacity:.42}
 #quickPanel .tonight-meta{text-shadow:0 1px 5px #0009}
-#chooseForMeBtn{--ink:#ffcf80;--edge:#975536;--core:#452216;--base:#321c17;--groove:#ff955436}
-#crateBtn{--ink:#e3b1ff;--edge:#764599;--core:#31173f;--base:#261036;--groove:#c578ff38}
-#quickPanel .agency-btn:hover,#quickPanel .tonight-card:hover{filter:brightness(1.16)}
+#quickPanel .tonight-card:hover{filter:brightness(1.16)}
 #homeRows .sec-action{color:#d5b6ff}
 #reshuffleTonight{color:white}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){

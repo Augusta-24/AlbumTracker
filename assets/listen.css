@@ -1,7 +1,11 @@
 /* Listen shelves follow the content gutter, with the wash reaching both edges. */
 #homeRows{--gutter:var(--g,16px);--space:22px;--gap:8px;--count:3;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space);margin-block:0 14px}
-#quickPanel .agency-row{margin:5px 0 0}
-#quickPanel .agency-btn{background:none;border:0;color:var(--ink);min-height:44px;font-size:clamp(13px,1vw,15px)}
+#chooseForMeBtn{color:#ffcf80}
+#crateBtn{color:#e3b1ff}
+#chooseForMeBtn svg{width:23px;height:23px}
+#crateBtn svg{width:19px;height:19px}
+#page-listen .lp-top .icon-btn:hover{background:#ffffff16}
+#page-listen #quickPanel{margin-bottom:16px}
 #homeRows #homeReturn,#homeRows #homeLike{position:relative;isolation:isolate;margin-inline:calc(-1 * var(--gutter));padding:6px var(--gutter) 0;background:none}
 /* A single wash spans both shelves and the space between them. */
 #homeRows{position:relative;isolation:isolate}
@@ -46,7 +50,6 @@
 }
 @media(max-width:350px){
  .listenTabs button{padding-inline:6px;font-size:11px}
- #quickPanel .agency-btn{font-size:12px}
 }
 @media(min-width:960px) and (orientation:landscape),(min-width:1200px){
  #homeRows{--count:4;--gap:14px;--space:30px}
