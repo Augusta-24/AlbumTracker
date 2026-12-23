@@ -249,7 +249,7 @@ body:has(#page-listen.active) #bgLayer{display:none}
 .queue-sync-row button:disabled{opacity:.7}
 
 @media(min-width:960px) and (orientation:landscape), (min-width:1200px){
- #tabBar{background:radial-gradient(ellipse 100% 20% at 66% 0%,#48225977,transparent),linear-gradient(#0d1024,#071324);padding-bottom:max(10px,env(safe-area-inset-bottom))}
+ #tabBar{background:radial-gradient(ellipse 100% 20% at 66% 0%,#48225977,transparent),linear-gradient(#0d1024,#071324);padding-bottom:max(4px,env(safe-area-inset-bottom))}
  #brand img{box-shadow:0 0 20px #ae68ff30}
  #tabBar [data-page=listen]{--accent:#ef92eb}
  #tabBar [data-page=diary]{--accent:#60e5d3}
@@ -264,9 +264,9 @@ body:has(#page-listen.active) #bgLayer{display:none}
  #railSlides{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;border-radius:15px}
  #railSlides::-webkit-scrollbar{display:none}
  #railSlides>*{flex:0 0 100%;min-width:0;scroll-snap-align:start}
- #railAlbum{display:flex;flex-direction:column;justify-content:center;align-items:center;color:inherit;background:radial-gradient(ellipse at center,#753e783b,transparent 74%);border:0;padding:8px;cursor:pointer}
+ #railAlbum{display:flex;flex-direction:column;justify-content:center;align-items:center;color:inherit;background:radial-gradient(ellipse at center,#753e783b,transparent 74%);border:0;padding:4px;cursor:pointer}
  .railCaption{font-size:10px;letter-spacing:1.7px;font-weight:750;text-transform:uppercase}
- .railCover{display:grid;place-items:center;position:relative;width:min(83%,clamp(90px,17vh,170px));aspect-ratio:1;margin:14px 0 10px;background:#171e36;border-radius:10px;box-shadow:0 4px 20px #02061388,0 0 25px #b160b32e}
+ .railCover{display:grid;place-items:center;position:relative;width:min(83%,clamp(90px,17vh,170px));aspect-ratio:1;margin:9px 0 6px;background:#171e36;border-radius:10px;box-shadow:0 4px 20px #02061388,0 0 25px #b160b32e}
  .railCover::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--rail-art) center/cover;filter:blur(17px) saturate(1.4);opacity:.64;pointer-events:none}
  .railCover img{position:relative;box-shadow:0 0 0 1px #ffffff24}
  .railCover img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
@@ -275,22 +275,22 @@ body:has(#page-listen.active) #bgLayer{display:none}
  #railAlbum b,#railAlbum small{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #railAlbum b{font-size:15px;color:white}
  #railAlbum small{font-size:12px;margin-top:3px}
- #figures{align-self:center;padding:16px 12px;border-radius:15px;border:1px solid #428fa85e;background:radial-gradient(ellipse at bottom right,#10485488,transparent 60%),linear-gradient(145deg,#172e47,#0a162c 55%);font-variant-numeric:tabular-nums}
+ #figures{align-self:center;padding:10px 12px;border-radius:15px;border:1px solid #428fa85e;background:radial-gradient(ellipse at bottom right,#10485488,transparent 60%),linear-gradient(145deg,#172e47,#0a162c 55%);font-variant-numeric:tabular-nums}
  #figures b{font-size:15px;letter-spacing:-.4px;color:white}
  .railSummary,.railMetric{display:flex;align-items:center;justify-content:space-between}
- .railSummary{margin:16px 0 12px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+ .railSummary{margin:10px 0 8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
  #railRing{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:49%;aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent var(--progress),#263955 0),conic-gradient(#b394ff,#686aff 35%,#38ecd9 72%,#b394ff)}
  #railRing:before{content:"";position:absolute;inset:6px;background:#0e1c34;border-radius:50%;z-index:-1}
  #figures strong{color:white}
  #railRing strong{font-size:16px}
  .railTotal{text-align:center;width:47%;border-left:1px solid var(--line)}
  .railTotal strong{display:block;font-size:23px}
- .railMetric+.railMetric{margin-top:9px}
+ .railMetric+.railMetric{margin-top:6px}
  #railDots,#railFooter,#railStatus{display:flex;align-items:center;justify-content:center}
- #railDots button{width:32px;height:34px;border:0;background:none;cursor:pointer}
+ #railDots button{width:32px;height:24px;border:0;background:none;cursor:pointer}
  #railDots button:after{content:"";display:block;margin:auto;width:7px;height:7px;background:#53617b;border-radius:10px}
  #railDots [aria-pressed=true]:after{width:17px;background:#bb9bff}
- #railFooter{border-top:1px solid var(--line);padding-top:9px;justify-content:space-between}
+ #railFooter{border-top:1px solid var(--line);padding-top:2px;justify-content:space-between}
  #railFooter #settingsBtn{background:none;border:0}
  #railFooter #ownerDot{display:none!important}
  #railStatus{font-size:11px;gap:7px}
