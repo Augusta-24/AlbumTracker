@@ -6,6 +6,7 @@
 #crateBtn svg{width:19px;height:19px}
 #page-listen .lp-top .icon-btn:hover{background:#ffffff16}
 #page-listen #quickPanel{margin-bottom:0}
+@media(max-width:767px){#page-listen #quickPanel{margin-bottom:4px}}
 #homeRows #homeReturn,#homeRows #homeLike{position:relative;isolation:isolate;margin-inline:calc(-1 * var(--gutter));padding:var(--space) var(--gutter) 0;background:none}
 #homeRows .shelf::before{
  content:"";position:absolute;inset-inline:var(--gutter);top:calc(var(--space) / 2);height:1px;pointer-events:none;
