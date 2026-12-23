@@ -17,8 +17,8 @@
 #homeRows::before,#homeRows::after{
  content:"";position:absolute;pointer-events:none;z-index:-1;
  inset:-36px calc(-1 * var(--gutter)) -24px;
- background:radial-gradient(ellipse 95% 54% at 16% 31%,#28598836,transparent),
-            radial-gradient(ellipse 110% 55% at 76% 71%,#633b8636,transparent);
+ background:radial-gradient(ellipse 95% 54% at 16% 31%,#2859882b,transparent),
+            radial-gradient(ellipse 110% 55% at 76% 71%,#633b862b,transparent);
  mask-image:linear-gradient(transparent,#000 20%,#000 78%,transparent)
 }
 #homeRows::after{

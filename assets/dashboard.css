@@ -189,7 +189,8 @@ body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 }
 
 /* Artwork lighting stays clipped to the Listen header. */
-body:has(#page-listen.active),#page-listen{background:#090a13}
+body:has(#page-listen.active),#page-listen{background:#060710}
+body:has(#page-listen.active) #bgLayer{display:none}
 #listenGlow{position:absolute;inset:0 0 auto;height:clamp(185px,22vw,350px);overflow:hidden;pointer-events:none;z-index:-1;display:flex;justify-content:flex-end;background:radial-gradient(ellipse at 73% 0%,#873057aa,transparent 50%),radial-gradient(ellipse at 38% 0%,#40308c99,transparent 51%);-webkit-mask-image:linear-gradient(black,transparent 78%);mask-image:linear-gradient(black,transparent 78%)}
 #listenGlow img{width:21%;height:100%;object-fit:cover;filter:blur(42px) saturate(190%);opacity:.42}
 #quickPanel .tonight-meta{text-shadow:0 1px 5px #0009}
