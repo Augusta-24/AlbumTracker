@@ -1,5 +1,6 @@
 #page-listen{--mist:#9763ff,#ff599c}
 #page-listen .lp-top{padding:0 0 14px}
+@media(max-width:767px){#page-listen .lp-top{padding-bottom:18px}}
 #page-listen #listenGlow{height:clamp(112px,11vw,154px);opacity:.34}
 #page-diary{--mist:#0ccbd5,#964eff}
 #page-discover{--mist:#ff6348,#ff197b}
