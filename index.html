@@ -729,7 +729,7 @@ html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,
 #ownerLogin svg{width:18px;height:18px}
 html:not(.owner-mode) #railFooter{justify-content:center}
 </style>
-<link rel="stylesheet" href="assets/discover.css?v=2">
+<link rel="stylesheet" href="assets/discover.css?v=3">
 </head>
 <body>
 <!-- Background SVG -->
@@ -2587,12 +2587,15 @@ function renderPromptCards(area,items,diary) {
         card.querySelector('.prompt-src').appendChild(progress);
       }
       const resume=document.createElement('button');
-      resume.className='chip';
-      resume.textContent='View album';
+      const main=card.querySelector('.prompt-main');
+      resume.className='prompt-main';
+      resume.setAttribute('aria-label','Open '+name+' by '+artist);
+      resume.append(...main.childNodes);
+      main.replaceWith(resume);
       resume.onclick=()=>openQuickView(rec || spotifyAlbumRec({id:det.albumId,name:det.name,
         artists:[{name:det.artist}],images:[{url:det.img}],release_date:det.year,total_tracks:det.total}),
         {source:'discover',why:det.n+' tracks played'});
-      chipsEl.appendChild(resume);
+
     }
     chipsEl.appendChild(rate);
     if (diary) {
