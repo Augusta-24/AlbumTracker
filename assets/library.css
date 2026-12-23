@@ -91,3 +91,4 @@
 #artistList{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px 14px}
 @container (min-width:600px){#artistList{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:340px){.artistTools{flex-direction:column}#artistSort{height:38px}}
+#sortSelect:has(option[value^="release-"]:checked){width:9.8em}

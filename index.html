@@ -708,7 +708,7 @@ button{touch-action:manipulation;}
 <script defer src="assets/journey.js?v=3"></script>
 <script defer src="assets/schedule.js?v=13"></script>
 <link rel="stylesheet" href="assets/headers.css?v=6">
-<link rel="stylesheet" href="assets/library.css?v=7">
+<link rel="stylesheet" href="assets/library.css?v=8">
 <link rel="stylesheet" href="assets/history.css?v=5">
 <link rel="stylesheet" href="assets/listen.css?v=7">
 <link rel="stylesheet" href="assets/rank.css?v=3">
@@ -947,7 +947,14 @@ html:not(.owner-mode) #railFooter{justify-content:center}
 
       </div>
       <button id="libFilters" aria-controls="libOptions" aria-expanded="false" aria-label="Collection and rating filters"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6M16 14v6"/></svg></button>
-      <select id="sortSelect" aria-label="Sort albums"><option value="desc">Newest</option><option value="asc">Oldest</option><option value="rating-desc">Highest</option><option value="rating-asc">Lowest</option></select>
+      <select id="sortSelect" aria-label="Sort albums">
+        <option value="rating-desc" selected>Highest</option>
+        <option value="rating-asc">Lowest</option>
+        <option value="release-desc">Newest release</option>
+        <option value="release-asc">Oldest release</option>
+        <option value="desc">Newest</option>
+        <option value="asc">Oldest</option>
+      </select>
     </div>
     <div class="library-controls" id="libOptions" hidden>
       <div class="library-select"><label for="collectionSelect">Collection</label><select id="collectionSelect"><option value="all">All albums</option><option value="journey">Journey</option><option value="past">Throwbacks</option><option value="discover">Discover queue</option><option value="suggestion">Suggestions</option></select></div>
@@ -5325,7 +5332,7 @@ var refreshSuggestionSource;
 // LIBRARY — dense table + artwork grid (power tools)
 // ════════════════════════════════════════════════════════════
 
-var sortCol = 'dt', sortAsc = false;
+var sortCol = 'sc', sortAsc = false;
 var filteredData = [];
 var activeCollection = 'all';
 var activeTier = 'all';
@@ -5431,7 +5438,12 @@ function buildHistoryData() {
 function sortData(data, col, asc) {
   return data.slice().sort(function(a, b) {
     var av, bv;
-    if (col === 'd' || col === 'yr') { av = parseInt(a[col]) || 0; bv = parseInt(b[col]) || 0; }
+    if (col === 'yr') {
+      av = parseInt(a.yr, 10);
+      bv = parseInt(b.yr, 10);
+      if (!av || !bv) return Number(!av) - Number(!bv);
+    }
+    else if (col === 'd') { av = parseInt(a.d) || 0; bv = parseInt(b.d) || 0; }
     else if (col === 'sc') {
       av = a.rs != null ? Number(a.rs) : (a.sc != null ? Number(a.sc) : null);
       bv = b.rs != null ? Number(b.rs) : (b.sc != null ? Number(b.sc) : null);
@@ -5545,9 +5557,8 @@ document.getElementById('ratingSelect').addEventListener('change', function() {
   applyFilters();
 });
 document.getElementById('sortSelect').addEventListener('change', function() {
-  var ratingSort = this.value === 'rating-desc' || this.value === 'rating-asc';
-  sortCol = ratingSort ? 'sc' : 'dt';
-  sortAsc = this.value === 'asc' || this.value === 'rating-asc';
+  sortCol = this.value.startsWith('release-') ? 'yr' : this.value.startsWith('rating-') ? 'sc' : 'dt';
+  sortAsc = this.value.endsWith('asc');
   renderHistory();
 });
 
