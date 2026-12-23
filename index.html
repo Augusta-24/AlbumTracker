@@ -4642,6 +4642,13 @@ function setSpotifyDestination(link, rec, id) {
   link.albumId = id;
   link.removeAttribute('href');
   link.onclick = null;
+  if(link.id==='deckListen' && !dailyDeck && !liveTrack){
+    link.href='https://open.spotify.com/';
+    const app=deskEl('deckDesktop');
+    app.href='spotify:home';
+    app.onclick=null;
+    return;
+  }
   if (!rec) return;
   var desktop = document.getElementById(link.id.replace('Listen','Desktop'));
   if (desktop) {
@@ -5816,11 +5823,11 @@ function drawPanel(items,playerOnly) {
   var deck = deskEl('albumDeck'), listen = deskEl('deckListen');
   deck.hidden = !rec;
   const spotifyMenu=deskEl('deckSpotify');
-  spotifyMenu.hidden=!rec;
+  spotifyMenu.hidden=false;
   if(!rec || listen.boundRecord?.key!==rec.key)spotifyMenu.open=false;
   if (!rec) {
     bindSpotifyLink(listen,null);
-    deskEl('deckDesktop').removeAttribute('href');
+
   }
   deskEl('deckSource').textContent = dailyDeck ? 'Today’s Album' : snapshot ? (liveTrack ? (liveTrack.playing?'Now playing':'Paused') : 'Playing at last sync') : items.length ? 'First in queue' : rec ? 'Quick pick' : 'Listening queue';
   deskEl('deckInfo').textContent = liveTrack && snapshot ? 'Spotify' : snapshot ? snapshot.time.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}) : rec && rec.tc ? rec.tc+' tracks' : '';
@@ -5837,6 +5844,12 @@ function drawPanel(items,playerOnly) {
   }
   if(!dailyDeck && liveTrack && liveTrack.list)deskEl('deckInfo').textContent=music.name(liveTrack.list);
   controlButton('deck',snapshot && liveTrack ? null : rec);
+  if(!dailyDeck && !liveTrack && canControl()){
+    const open=deskEl('deckPlay');
+    open.hidden=false;
+    open.textContent='Open Spotify';
+    open.onclick=()=>window.open('https://open.spotify.com/','_blank','noopener,noreferrer');
+  }
   if(wide.matches)syncSongs(rec);
   if(!playerOnly)drawQueue(items);
 }
