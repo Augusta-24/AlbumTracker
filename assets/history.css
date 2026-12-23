@@ -13,7 +13,6 @@
 :is(#diaryHistory,#discoverReview) summary::-webkit-details-marker{display:none}
 :is(#diaryHistory,#discoverReview) summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:4px}
 :is(#diaryHistory,#discoverReview) details[open] summary:after{transform:rotate(225deg)}
-#discoverReview #discoverReady{background:linear-gradient(110deg,#10414388,#25385480)}
 #discoverReady summary{color:#79edce}
 #discoverReview details>div{margin:0;padding:0 10px 10px;max-height:330px;overflow:auto}
 #discoverReview .prompt-card{background:#050c1844;border:0;border-radius:10px;display:flex;align-items:center;flex-wrap:wrap;padding:9px;gap:8px;overflow:visible}
