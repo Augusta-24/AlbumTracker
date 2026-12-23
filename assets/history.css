@@ -2,24 +2,28 @@
 #planTabs button{flex:none;padding:10px 14px;border-radius:0;border-bottom:2px solid transparent}
 #planTabs [aria-pressed=true]{background:none;border-color:#58ddda;text-shadow:0 0 14px #45eee987}
 .historyActions{display:flex;gap:8px;flex-wrap:wrap}
-#diaryReview:not([hidden]){display:contents}
-#diaryHistory details{margin:0;border:0;background:#19263b88;border-radius:14px;flex:1 1 125px;min-width:0}
-#diaryHistory details[open]{flex-basis:100%}
-#diaryHistory summary{list-style:none;padding:12px;display:flex;align-items:center;justify-content:space-between;color:#c8d8ef}
-#diaryHistory summary::-webkit-details-marker{display:none}
-#diaryHistory summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:4px}
-#diaryHistory details[open] summary:after{transform:rotate(225deg)}
-#diaryHistory #diaryReady{background:linear-gradient(110deg,#10414388,#25385480)}
-#diaryReady summary{color:#79edce}
-#diaryReview details>div{margin:0;padding:0 10px 10px;max-height:330px;overflow:auto}
-#diaryReview .prompt-card{background:#050c1844;border:0;border-radius:10px;display:flex;align-items:center;flex-wrap:wrap;padding:9px;gap:8px;overflow:visible}
-#diaryReview .prompt-main{padding:0 20px 0 0;min-width:0;flex:1 1 290px;gap:10px;overflow-wrap:anywhere}
-#diaryReview .prompt-art{width:52px;height:52px}
-#diaryReview .prompt-src{font-size:11px;color:#b7cbdb}
-#diaryReview .chips{padding:0 24px 0 0;gap:4px}
-#diaryReview .chip{font-size:12px;padding:8px 10px;border:0;background:none}
-#diaryReview .chip:first-child{background:#7ae9d5;color:#07222b}
-#diaryReview .prompt-dismiss{color:#9bb3ca;top:2px;right:2px}
+#discoverReview[hidden],html:not(.owner-mode) #rateBadge{display:none}
+.tab-btn[data-page=discover]{position:relative}
+#rateBadge:not([hidden]){position:absolute;top:1px;left:calc(50% + 6px);min-width:16px;padding:0 4px;border-radius:12px;background:#83edc3;color:#081525;font:700 10px/16px system-ui;box-shadow:0 0 0 2px #0b1221}
+@media(min-width:1200px){#rateBadge:not([hidden]){left:auto;right:12px;top:50%;transform:translateY(-50%)}}
+#discoverReview summary{cursor:pointer}
+:is(#diaryHistory,#discoverReview) details{margin:0;border:0;background:#19263b88;border-radius:14px;flex:1 1 125px;min-width:0}
+:is(#diaryHistory,#discoverReview) details[open]{flex-basis:100%}
+:is(#diaryHistory,#discoverReview) summary{list-style:none;padding:12px;display:flex;align-items:center;justify-content:space-between;color:#c8d8ef}
+:is(#diaryHistory,#discoverReview) summary::-webkit-details-marker{display:none}
+:is(#diaryHistory,#discoverReview) summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-right:4px}
+:is(#diaryHistory,#discoverReview) details[open] summary:after{transform:rotate(225deg)}
+#discoverReview #discoverReady{background:linear-gradient(110deg,#10414388,#25385480)}
+#discoverReady summary{color:#79edce}
+#discoverReview details>div{margin:0;padding:0 10px 10px;max-height:330px;overflow:auto}
+#discoverReview .prompt-card{background:#050c1844;border:0;border-radius:10px;display:flex;align-items:center;flex-wrap:wrap;padding:9px;gap:8px;overflow:visible}
+#discoverReview .prompt-main{padding:0 20px 0 0;min-width:0;flex:1 1 290px;gap:10px;overflow-wrap:anywhere}
+#discoverReview .prompt-art{width:52px;height:52px}
+#discoverReview .prompt-src{font-size:11px;color:#b7cbdb}
+#discoverReview .chips{padding:0 24px 0 0;gap:4px}
+#discoverReview .chip{font-size:12px;padding:8px 10px;border:0;background:none}
+#discoverReview .chip:first-child{background:#7ae9d5;color:#07222b}
+#discoverReview .prompt-dismiss{color:#9bb3ca;top:2px;right:2px}
 #diarySeg{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0}
 #diarySeg button{border-radius:22px;background:#111d31;border:1px solid #293e58;color:#c6d8f0;font-weight:600;font-family:inherit;font-size:13px;cursor:pointer;padding:8px 14px}
 #diarySeg .active{background:linear-gradient(115deg,#155acf,#2687ef);border-color:#4695ff;color:white}
@@ -53,5 +57,5 @@
  .historyScores .score-pill{font-size:11px;min-width:29px;padding:4px 6px}
  .historyScores .score-pill:first-child:not(:last-child){background:none!important;color:#c9d9ee;padding:0;min-width:0}
  #diarySeg button{font-size:12px;padding:8px}
- #diaryReview .chips{padding:0}
+ #discoverReview .chips{padding:0}
 }

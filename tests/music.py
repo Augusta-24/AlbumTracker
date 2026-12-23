@@ -32,7 +32,7 @@ def route(r):
     req=r.request
     url=urlsplit(req.url)
     if url.hostname=='localhost':
-        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/listen.css','/assets/headers.css','/assets/header-mist.svg','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
+        if url.path in ['/','/assets/music.js','/assets/dashboard.css','/assets/listen.css','/assets/history.css','/assets/headers.css','/assets/header-mist.svg','/assets/music.css','/assets/library.css','/assets/favicon-32.png','/similarity.json']:
             return r.fulfill(path=url.path[1:] or 'index.html')
     if url.hostname=='script.google.com':
         if req.method=='POST' and json.loads(req.post_data)['action']=='verifyPin':return r.fulfill(json={'ok':True})
@@ -101,12 +101,10 @@ with sync_playwright() as pw:
     p.set_viewport_size(dict(width=390,height=844))
     p.wait_for_selector('#miniPlayer .songHeart[aria-pressed=true]')
     assert p.inner_text('#miniAlbum b')=='Circle With Me'
-    shelf_height=p.locator('#homeReturn').bounding_box()['height']
-    for name in ['To Rate','Started','Jump Back In']:
-        p.locator('.listenTabs').get_by_text(name,exact=True).click()
-        assert abs(p.locator('#homeReturn').bounding_box()['height']-shelf_height)<1
-        assert p.inner_text('.listenTabs [aria-pressed=true]')==name
-        assert p.evaluate('document.documentElement.scrollWidth===innerWidth')
+    assert p.inner_text('#homeReturn .shelf-title')=='Jump Back In'
+    assert not p.locator('#page-listen .listenTabs').count()
+    assert p.locator('#page-discover #discoverReview').count()==1
+    assert p.evaluate('document.documentElement.scrollWidth===innerWidth')
     assert p.locator('#homeReturn').bounding_box()['width']==390
     assert not p.locator('#queueShortcut,#homeRecent').count()
     assert p.locator('#miniToggle svg path').is_visible()

@@ -219,13 +219,13 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .tonight-ar{font-size:11px;color:var(--muted);margin-top:3px;}
 .home-fold{margin-top:18px;border-top:1px solid var(--border);}
 .home-fold summary{cursor:pointer;color:var(--pale);font-size:13px;font-weight:700;padding:14px 0;}
-#diaryReview{margin-bottom:20px}
-#diaryReview details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin:10px 0}
-#diaryReview .prompt-card{margin:0;box-shadow:none}
-#diaryReview .prompt-main{padding-right:30px}
-#diaryReview .prompt-src{display:block;line-height:1.55}
-#diaryReview .chip{cursor:pointer}
-#diaryStarted .prompt-card{border-color:var(--border-mid);background:var(--surface)}
+#discoverReview{margin-bottom:20px}
+#discoverReview details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;margin:10px 0}
+#discoverReview .prompt-card{margin:0;box-shadow:none}
+#discoverReview .prompt-main{padding-right:30px}
+#discoverReview .prompt-src{display:block;line-height:1.55}
+#discoverReview .chip{cursor:pointer}
+#discoverStarted .prompt-card{border-color:var(--border-mid);background:var(--surface)}
 #homeRows .shelf{margin-top:18px;}
 #homeRows .shelf-strip{padding-bottom:4px;}
 #homeRows .cover{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;}
@@ -714,14 +714,14 @@ button{touch-action:manipulation;}
 <script defer src="assets/schedule.js?v=13"></script>
 <link rel="stylesheet" href="assets/headers.css?v=5">
 <link rel="stylesheet" href="assets/library.css?v=7">
-<link rel="stylesheet" href="assets/history.css?v=3">
-<link rel="stylesheet" href="assets/listen.css?v=3">
+<link rel="stylesheet" href="assets/history.css?v=4">
+<link rel="stylesheet" href="assets/listen.css?v=4">
 <script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
-  #diaryReview,#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
+  #discoverReview,#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
   #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionForm,#suggestionsSection,
   #discoverRecommendations,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
@@ -813,10 +813,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
   <div id="diaryHistory">
   <div class="historyActions">
-  <section id="diaryReview" hidden>
-    <details class="home-fold" id="diaryReady" open><summary></summary><div></div></details>
-    <details class="home-fold" id="diaryStarted"><summary></summary><div></div></details>
-  </section>
   <details id="playlistLog" class="home-fold" hidden><summary>Playlist plays</summary><div></div></details>
   </div>
   <div id="diarySeg" role="group" aria-label="History filters">
@@ -836,6 +832,10 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div class="page-title">Discover</div>
   </div>
 
+  <section id="discoverReview" class="historyActions" hidden>
+    <details class="home-fold" id="discoverReady"><summary></summary><div></div></details>
+    <details class="home-fold" id="discoverStarted"><summary></summary><div></div></details>
+  </section>
   <section aria-label="Listening queue">
     <div class="sec-head"><h2 class="shelf-title" id="queueTitle">Listening queue</h2>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
@@ -1255,7 +1255,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </button>
   <button class="tab-btn" data-page="discover">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-    Discover
+    Discover<span id="rateBadge" hidden></span>
   </button>
   <button class="tab-btn" data-page="library">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -2546,15 +2546,19 @@ function renderPrompts() {
   renderHomeRows();
   var ready=PROMPTS.filter(function(p){return p.det.conf!=='started';});
   var started=startedPrompts();
-  document.getElementById('diaryReview').hidden=!isOwner() || !PROMPTS.length;
+  document.getElementById('discoverReview').hidden=!isOwner() || !PROMPTS.length;
   function group(id,title,items){
     var fold=document.getElementById(id);
     fold.hidden=!items.length;
     fold.querySelector('summary').textContent=title+' · '+items.length;
     renderPromptCards(fold.lastElementChild,items,true);
   }
-  group('diaryReady','Ready to rate',ready);
-  group('diaryStarted','Started',started);
+  const badge=deskEl('rateBadge');
+  badge.hidden=!isOwner() || !ready.length;
+  badge.textContent=badge.hidden?'':String(ready.length);
+  badge.parentElement.setAttribute('aria-label',badge.hidden?'Discover':'Discover, '+ready.length+' to rate');
+  group('discoverReady','To Rate',ready);
+  group('discoverStarted','Started',started);
 }
 function renderPromptCards(area,items,diary) {
   area.innerHTML = '';
@@ -2590,6 +2594,15 @@ function renderPromptCards(area,items,diary) {
     rate.className = 'chip';
     rate.textContent = prev != null ? 'Rate this listen · starts at ' + prev : 'Rate this listen';
     rate.addEventListener('click', function() { reactToPrompt(p, ''); });
+    if(det.conf==='started'){
+      const resume=document.createElement('button');
+      resume.className='chip';
+      resume.textContent='View album';
+      resume.onclick=()=>openQuickView(rec || spotifyAlbumRec({id:det.albumId,name:det.name,
+        artists:[{name:det.artist}],images:[{url:det.img}],release_date:det.year,total_tracks:det.total}),
+        {source:'discover',why:det.n+' tracks played'});
+      chipsEl.appendChild(resume);
+    }
     chipsEl.appendChild(rate);
     if (diary) {
       var ignore=document.createElement('button');
@@ -3321,7 +3334,6 @@ var CURRENT_SHELVES = [];
 var SHELF_REASONS = {};   // key → why-it-surfaced string (for quick view)
 
 var recentArtist = null, recentArtistPick = null;
-var listenTab='Jump Back In';
 const listenPage=document.getElementById('page-listen');
 listenPage.classList.toggle('minimal',lsGet('minimalListen',false));
 var replayCache = [], recentAlbums = [], homePicks = {}, quickKeys = [], homeFrame;
@@ -3673,26 +3685,6 @@ function drawHomeRows() {
     var left = scroll ? scroll.scrollLeft : 0;
     section.innerHTML = '<div class="shelf-head"><span class="shelf-title"></span></div><div class="shelf-strip"></div>';
     section.querySelector('.shelf-title').textContent = title;
-    if(id==='homeReturn' && spotify){
-      const tabs=document.createElement('div');
-      tabs.className='listenTabs';
-      tabs.setAttribute('role','group');
-      tabs.setAttribute('aria-label','Listening shelf');
-      for(const name of ['Jump Back In','To Rate','Started']){
-        const tab=document.createElement('button');
-        tab.textContent=name;
-        tab.setAttribute('aria-pressed',String(name===listenTab));
-        tab.onclick=()=>{
-          if(listenTab===name)return;
-          listenTab=name;
-          section.lastChild.scrollLeft=0;
-          drawHomeRows();
-          section.querySelector('[aria-pressed=true]').focus({preventScroll:true});
-        };
-        tabs.append(tab);
-      }
-      section.firstChild.replaceChildren(tabs);
-    }
     if (link) {
       var btn = document.createElement('button');
       btn.className = 'sec-action';
@@ -3709,11 +3701,8 @@ function drawHomeRows() {
       var rec = CAT_BY_KEY[pick.rec.key] || pick.rec;
       if (used.has(rec.key)) return false;
       used.add(rec.key);
-      const rate=pick.prompt && listenTab==='To Rate';
-      var cover = makeCover(rec, {id:id, reason:()=>pick.why,
-        activate:rate ? ()=>reactToPrompt(pick.prompt,'') : null}, 'button');
+      var cover = makeCover(rec, {id:id, reason:()=>pick.why}, 'button');
       cover.title = pick.why;
-      if(rate)cover.setAttribute('aria-label','Rate '+rec.al+' by '+rec.ar);
       if (id === 'homeLike') {
         var tile = document.createElement('div');
         tile.className = 'like-pick';
@@ -3775,24 +3764,15 @@ function drawHomeRows() {
   const shelf=deskEl('homeReturn');
   if(!spotify){
     row('homeReturn','Recently logged',history.slice(0,8).map(r=>({rec:r,why:'Last logged '+fmtDate(r.lastListen)})),'History','diary');
-  }else if(listenTab==='Jump Back In'){
-    row('homeReturn',listenTab,music ? music.mix(replay) : replay);
-    if(music)music.filter(shelf);
   }else{
-    const partial=listenTab==='Started';
-    const reviews=PROMPTS.filter(p=>(p.det.conf==='started')===partial).map(prompt=>{
-      const d=prompt.det;
-      const rec=prompt.rec || spotifyAlbumRec({id:d.albumId,name:d.name,artists:[{name:d.artist}],
-        images:[{url:d.img}],release_date:d.year,total_tracks:d.total});
-      return {rec,prompt,why:listenTab+' · '+d.n+(d.total?' of '+d.total:'')+' tracks played'};
-    });
-    row('homeReturn',listenTab,reviews,'History','diary');
+    row('homeReturn','Jump Back In',music ? music.mix(replay) : replay);
+    if(music)music.filter(shelf);
   }
   if(shelf.hidden){
     shelf.hidden=false;
     const empty=document.createElement('span');
     empty.className='page-sub';
-    empty.textContent=!spotify?'No logged albums yet.':listenTab==='Started'?'No unfinished albums.':listenTab==='To Rate'?'You’re all caught up.':'No recent plays yet.';
+    empty.textContent=spotify?'No recent plays yet.':'No logged albums yet.';
     shelf.lastChild.append(empty);
   }
   var recentKeys = new Set(plays.map(function(pick){return pick.rec.key;}));
@@ -3871,7 +3851,7 @@ function makeCover(rec, shelf, tag) {
     '<div class="cover-img">' + (rec.im ? '<img src="' + esc(rec.im) + '" alt="" loading="lazy">' : '') + badge + '</div>' +
     '<div class="cover-al">' + esc(rec.al) + '</div>' +
     '<div class="cover-ar">' + esc(rec.ar) + '</div>';
-  d.addEventListener('click', shelf.activate || function() { openQuickView(rec, {why: why, source: shelf.id}); });
+  d.addEventListener('click', function() { openQuickView(rec, {why: why, source: shelf.id}); });
   return d;
 }
 
