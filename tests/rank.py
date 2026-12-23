@@ -41,9 +41,16 @@ with sync_playwright() as pw:
     def group(n):return p.locator('.rankGroup[data-score="'+str(n)+'"]')
     def drag(src,dst):
         src.locator('.rankGrip').first.drag_to(dst)
+    p.click('#rankGrid')
+    group(100).locator('.rankGrip').hover()
+    assert 'Album 0' in p.inner_text('#rankTip')
+    group(100).locator('.rankGrip').click()
+    assert 'Artist' in p.inner_text('#rankBody')
+    p.click('#rankBack')
     drag(group(100),group(99))
     assert group(99).locator('.rankTile').count()==3
     p.click('#rankUndo')
+    p.click('#rankGrid')
     assert group(100).locator('.rankTile').count()==1
     drag(group(97),group(98))
     assert group(98).locator('.rankTile').count()==1

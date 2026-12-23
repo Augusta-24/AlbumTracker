@@ -3,6 +3,58 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
   const status=el('rankStatus'), undo=el('rankUndo'), review=el('rankReview'), submit=el('rankSave');
   const draft=new Map(lsGet('rankDraft',[])), history=[];
   let records=new Map(), drag, busy=false, frame, suppressClick=false;
+  const grid=el('rankGrid'), tip=el('rankTip'), hint=el('rankHint'), listHint=hint.textContent;
+  let covers=lsGet('rankGrid',false), columns=0;
+  const folded=new Set();
+  function layoutGroup(group){
+    const tiles=group.lastElementChild.children;
+    const count=tiles[0]?.matches('.rankTile')?tiles.length:0;
+    const button=group.querySelector('.rankFold'), key=group.dataset.score;
+    const collapsed=folded.has(key) && count>columns;
+    button.hidden=!covers || count<=columns;
+    button.textContent=collapsed?'+'+(count-columns):'−';
+    button.setAttribute('aria-label',(collapsed?'Expand ':'Collapse ')+key+' group');
+    button.setAttribute('aria-expanded',String(!collapsed));
+    for(let i=0;i<tiles.length;i++)tiles[i].hidden=covers && collapsed && i>=columns;
+  }
+  function layoutGrid(){
+    columns=Math.max(1,Math.floor((list.clientWidth-49)/51));
+    list.style.setProperty('--rank-cols',columns);
+    list.querySelectorAll('.rankGroup').forEach(layoutGroup);
+  }
+  function setLayout(){
+    list.classList.toggle('rankCovers',covers);
+    grid.setAttribute('aria-pressed',String(covers));
+    hint.textContent=covers?'Tap for details. Hold to drag. Use − to fold a score.':listHint;
+    layoutGrid();
+  }
+  grid.onclick=()=>{
+    const top=list.getBoundingClientRect().top;
+    const anchor=Array.from(list.children).find(g=>g.getBoundingClientRect().bottom>top);
+    covers=!covers;
+    lsSet('rankGrid',covers);
+    setLayout();
+    if(anchor)list.scrollTop+=anchor.getBoundingClientRect().top-top;
+  };
+  new ResizeObserver(()=>{if(covers && list.clientWidth)layoutGrid();}).observe(list);
+  setLayout();
+  function showName(row){
+    const r=records.get(row.dataset.key);
+    if(!covers || !r || drag?.ghost)return;
+    tip.textContent=r.al+' · '+r.ar;
+    tip.hidden=false;
+    const box=row.getBoundingClientRect();
+    tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,box.left+(box.width-tip.offsetWidth)/2))+'px';
+    tip.style.top=(box.top>tip.offsetHeight+10?box.top-tip.offsetHeight-7:box.bottom+7)+'px';
+  }
+  const hideName=()=>{tip.hidden=true;};
+  list.onpointerover=e=>{if(e.pointerType==='mouse' && e.target.closest('.rankTile'))showName(e.target.closest('.rankTile'));};
+  list.onpointerout=hideName;
+  list.addEventListener('error',e=>{if(e.target.matches('img'))e.target.remove();},true);
+  list.onfocusin=e=>{if(e.target.matches('.rankGrip:focus-visible'))showName(e.target.parentElement);};
+  list.onfocusout=hideName;
+  list.onscroll=hideName;
+  window.addEventListener('scroll',hideName);
   const value=r=>draft.get(r.key)?.to ?? Number(score(r));
   const pill=n=>'<span class="score-pill" style="background:'+scoreFinish(n)+'">'+n+'</span>';
   const title=r=>'<span class="rankName"><b>'+esc(r.al)+'</b><small>'+esc(r.ar)+'</small></span>';
@@ -18,7 +70,7 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
     const change=draft.get(r.key);
     return '<div class="rankTile" data-key="'+esc(r.key)+'">'+cover(r)+title(r)+
       (change?'<span class="rankDelta">'+(change.to>change.from?'↑':'↓')+Math.abs(change.to-change.from)+'</span>':'')+
-      '<button class="rankGrip" aria-label="Set score for '+esc(r.al)+', '+value(r)+'" title="Drag or set score"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M7 5h.1M13 5h.1M7 11h.1M13 11h.1M7 17h.1M13 17h.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>';
+      '<button class="rankGrip" aria-label="Set score for '+esc(r.al)+' by '+esc(r.ar)+', '+value(r)+'"><svg width="20" height="22" viewBox="0 0 20 22" aria-hidden="true"><path d="M7 5h.1M13 5h.1M7 11h.1M13 11h.1M7 17h.1M13 17h.1" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>';
   }
   function render(){
     if(!isOwner() || drag)return;
@@ -28,10 +80,12 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
     const min=Number(range.value)||1, max=range.value==='' || min===90?100:Number(range.value)+9;
     let html='';
     for(let n=max;n>=min;n--){
-      html+='<section class="rankGroup" data-score="'+n+'" aria-label="Score '+n+'"><header>'+pill(n)+'</header><div>'+
+      html+='<section class="rankGroup" data-score="'+n+'" aria-label="Score '+n+'"><header>'+pill(n)+'<button hidden class="rankFold"></button></header><div>'+
         (groups[n].length?groups[n].map(tile).join(''):'<small>Drop here</small>')+'</div></section>';
     }
+    hideName();
     list.innerHTML=html;
+    layoutGrid();
     controls();
   }
   range.onchange=()=>{render();list.scrollTop=0;};
@@ -41,6 +95,7 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
     const from=Number(score(r));
     if(n===from)draft.delete(r.key);
     else draft.set(r.key,{from,to:n,base:base(r),rev:revision(r)});
+    folded.delete(String(n));
     const group=list.querySelector('[data-score="'+n+'"]');
     let row;
     if(origin && group){
@@ -58,6 +113,7 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
         dest.insertAdjacentHTML('beforeend',tile(r));
         row=dest.lastElementChild;
       }
+      layoutGroup(source.parentElement);layoutGroup(group);
       list.scrollTop+=group.getBoundingClientRect().top-offset;
       controls();
     }else{
@@ -92,6 +148,7 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
       d.group=group;
       d.badge.innerHTML=group?pill(Number(group.dataset.score)):'×';
     }
+    if(covers)d.left=Math.max(4,Math.min(innerWidth-d.width-4,d.x-d.dx));
     d.ghost.style.transform='translate3d('+d.left+'px,'+(d.y-d.dy)+'px,0)';
     frame=requestAnimationFrame(tick);
   }
@@ -101,18 +158,35 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
     suppressClick=false;
     const row=grip.parentElement;
     drag={row,grip,id:e.pointerId,start:e.clientY,y:e.clientY,x:e.clientX};
+    drag.dx=e.clientX-row.getBoundingClientRect().left;
+    if(covers && e.pointerType==='touch'){
+      const d=drag;
+      d.waiting=true;
+      d.timer=setTimeout(()=>{
+        d.waiting=false;d.held=true;
+        row.classList.add('rankHeld');
+        showName(row);
+      },300);
+    }
     grip.setPointerCapture(e.pointerId);
   };
+  // A normal swipe scrolls the grid. Only a deliberate hold takes over scrolling.
+  list.addEventListener('touchmove',e=>{if(drag?.held && e.cancelable)e.preventDefault();},{passive:false});
+  list.oncontextmenu=e=>{if(covers && e.target.closest('.rankTile'))e.preventDefault();};
   list.onpointermove=e=>{
     if(!drag || drag.id!==e.pointerId)return;
     const d=drag;
     d.x=e.clientX;d.y=e.clientY;
     if(d.ghost || Math.abs(d.y-d.start)<4)return;
+    if(d.waiting){finish(false);return;}
+    hideName();
     const rect=d.row.getBoundingClientRect();
     d.left=rect.left;d.dy=d.start-rect.top;
     d.ghost=d.row.cloneNode(true);
     d.ghost.setAttribute('aria-hidden','true');
     d.ghost.classList.add('rankGhost');
+    d.width=rect.width;
+    if(covers)d.ghost.classList.add('rankCoverGhost');
     d.ghost.style.width=rect.width+'px';
     d.badge=d.ghost.querySelector('button');
     document.body.append(d.ghost);
@@ -122,6 +196,10 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
   function finish(commit){
     const d=drag;
     if(!d)return;
+    clearTimeout(d.timer);
+    d.row.classList.remove('rankHeld');
+    if(d.held)suppressClick=true;
+    hideName();
     drag=null;
     cancelAnimationFrame(frame);
     d.ghost?.remove();
@@ -156,16 +234,27 @@ window.createRankMode=function({el,esc,lsGet,lsSet,isOwner,libraryRecords,score,
     status.textContent='';
     el('rankReset').hidden=editing;
     submit.textContent=editing?'Apply':'Save changes';
+    el('rankBack').autofocus=editing && covers && matchMedia('(pointer:coarse)').matches;
     dialog.showModal();
   }
   list.onclick=e=>{
-    if(!isOwner() || busy || (suppressClick && e.detail))return;
+    if(!isOwner() || busy)return;
+    const fold=e.target.closest('.rankFold');
+    if(fold){
+      const group=fold.closest('.rankGroup'), key=group.dataset.score;
+      if(folded.has(key))folded.delete(key);else folded.add(key);
+      layoutGroup(group);
+      if(group.getBoundingClientRect().top<list.getBoundingClientRect().top)group.scrollIntoView({block:'start'});
+      return;
+    }
+    if(suppressClick && e.detail)return;
+    hideName();
     const row=e.target.closest('.rankTile');
     if(!row)return;
     const r=records.get(row.dataset.key);
     open('Adjust score','<div>'+cover(r)+title(r)+'<input type="number" aria-label="Score" min="1" max="100" required inputmode="numeric" value="'+value(r)+'"></div>',true);
     const input=body.querySelector('input');
-    input.focus();input.select();
+    if(!el('rankBack').autofocus){input.focus();input.select();}
     input.onkeydown=e=>{if(e.key==='Enter')submit.click();};
     submit.onclick=()=>{
       if(!input.reportValidity())return;
