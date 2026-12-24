@@ -221,7 +221,7 @@ with sync_playwright() as pw:
  assert not errors
  print('One-time restoration and explicit promotion passed')
 
- # Rating tomorrow early replaces only that slot, including on another device.
+ # Rating tomorrow early moves later picks up, including on another device.
  db.update(revision=0,plan=None)
  d['listens']=[]
  d['discover']=d["past"][:4]+d["journey"][:32]
@@ -235,7 +235,7 @@ with sync_playwright() as pw:
  page.click('[data-page=diary]')
  page.wait_for_timeout(400)
  after=names(page)
- assert after[0]==before[0] and before[1] not in after and after[2:]==before[2:],(before,after)
+ assert after[0]==before[0] and before[1] not in after and after[1:len(before)-1]==before[2:],(before,after)
  assert names(device())==after
  assert not errors
- print('Early rating replaced only tomorrow and synced')
+ print('Early rating shifted later picks and synced')

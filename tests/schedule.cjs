@@ -19,8 +19,11 @@ assert.deepEqual(plan(q,u,{},{mix:'balanced'}).order.slice(0,4),['q0','u0','q1',
 assert.deepEqual(plan([],[],start,opts).order,start.order);
 console.log('Schedule order, rollover, additions, removals and fallback passed');
 // With today's completed pick outside order, tomorrow is slot zero.
-const replace=new Set(['q0']);
-const repaired=plan(q.slice(1),u,start,opts,{replace});
-assert.deepEqual(repaired.order.slice(1),start.order.slice(1));
-assert(!start.order.includes(repaired.order[0]));
-assert.deepEqual(plan([],[],{order:['q0','q1']},opts,{replace}).order,['q1']);
+for(const remove of [new Set(['q0']),new Set(['q1','u0','q5'])]){
+  const next=plan(q,u,start,opts,{remove});
+  const kept=start.order.filter(k=>!remove.has(k));
+  assert.deepEqual(next.order.slice(0,kept.length),kept);
+  assert.equal(new Set(next.order).size,30);
+  assert(!next.order.some(k=>remove.has(k)));
+}
+assert.deepEqual(plan([],[],{order:['q0','q1']},opts,{remove:new Set(['q0'])}).order,['q1']);
