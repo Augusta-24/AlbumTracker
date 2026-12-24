@@ -703,7 +703,7 @@ button{touch-action:manipulation;}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=22">
 <link rel="stylesheet" href="assets/music.css?v=2">
-<link rel="stylesheet" href="assets/schedule.css?v=8">
+<link rel="stylesheet" href="assets/schedule.css?v=9">
 <link rel="stylesheet" href="assets/journey.css?v=4">
 <script defer src="assets/journey.js?v=3"></script>
 <script defer src="assets/schedule.js?v=13"></script>
@@ -730,7 +730,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
 </head>
 <body>
 <!-- Background SVG -->
-<div id="bgLayer">
+<div id="bgLayer" hidden>
   <!-- Treble clefs – large, slow, far -->
   <span class="ms" data-speed="0.04" data-rot="0.004" style="top:8%;left:5%;font-size:100px;color:#a78bfa;opacity:0.22;filter:drop-shadow(0 0 10px #a78bfa) drop-shadow(0 0 24px #a78bfa)">&#119070;</span>
   <span class="ms" data-speed="0.06" data-rot="-0.003" style="top:28%;left:70%;font-size:82px;color:#5B9BF8;opacity:0.2;filter:drop-shadow(0 0 10px #5B9BF8) drop-shadow(0 0 22px #5B9BF8)">&#119070;</span>
@@ -5586,7 +5586,7 @@ var DIST_DATA = [[10,3],[20,2],[30,6],[40,19],[50,41],[60,107],[70,186],[80,107]
 
 window.addEventListener('scroll', function() {
   var sy = window.scrollY;
-  document.querySelectorAll('.ms').forEach(function(el) {
+  document.querySelectorAll('#bgLayer:not([hidden]) .ms').forEach(function(el) {
     var sp = parseFloat(el.dataset.speed || 0.1);
     var rt = parseFloat(el.dataset.rot || 0);
     el.style.transform = 'translateY(' + (-sy * sp) + 'px) rotate(' + (sy * rt) + 'deg)';

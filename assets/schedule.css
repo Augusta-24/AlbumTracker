@@ -14,14 +14,14 @@
 #planTabs [aria-pressed=true]{background:#32425d;color:white}
 #planDaily,#planRows{container-type:inline-size}
 /* Tint the original clouds with the cover while preserving their light levels. */
-.daily-card{position:relative;isolation:isolate}
-.daily-card.has-cover::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:#06091238}
+.daily-card{--card-radius:22px;position:relative;isolation:isolate}
+.daily-card.has-cover::after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;pointer-events:none;background:#06091238}
 .daily-card.has-cover::before{
-  content:"";position:absolute;inset:-15%;z-index:-1;pointer-events:none;
-  background:var(--daily-cover) center/100% 100% no-repeat;
+  content:"";position:absolute;inset:0;border-radius:inherit;clip-path:inset(0 round var(--card-radius));z-index:-1;pointer-events:none;
+  background:var(--daily-cover) center/130% 130% no-repeat;
   filter:blur(28px) saturate(1.8);mix-blend-mode:color;
 }
-.daily-card{display:grid;grid-template-columns:clamp(126px,30%,215px) 1fr;column-gap:5%;row-gap:10px;align-items:center;padding:clamp(16px,4cqi,30px);border-radius:22px;overflow:hidden;background:linear-gradient(90deg,transparent 26%,#02112555 48%,transparent 87%),url("schedule-clouds.svg") center/100% 100% no-repeat,linear-gradient(110deg,#091c2b,#042633 35%,#182246 61%,#321734 88%,#191736);box-shadow:inset 0 0 0 1px #e4efff18,0 5px 22px #01041030}
+.daily-card{display:grid;grid-template-columns:clamp(126px,30%,215px) 1fr;column-gap:5%;row-gap:10px;align-items:center;padding:clamp(16px,4cqi,30px);border-radius:var(--card-radius);overflow:hidden;background:linear-gradient(90deg,transparent 26%,#02112555 48%,transparent 87%),url("schedule-clouds.svg") center/100% 100% no-repeat,linear-gradient(110deg,#091c2b,#042633 35%,#182246 61%,#321734 88%,#191736);box-shadow:inset 0 0 0 1px #e4efff18,0 5px 22px #01041030}
 .daily-card>button:first-child{grid-row:1/4}
 .daily-card img,.plan-placeholder,.plan-row img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:7%;box-shadow:0 6px 18px #02031555}
 .plan-placeholder{display:grid;place-items:center;background:#202c42}
