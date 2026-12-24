@@ -686,6 +686,8 @@ button{touch-action:manipulation;}
   opacity:0;pointer-events:none;transition:opacity 0.25s ease,transform 0.25s ease;
   box-shadow:0 8px 28px rgba(0,0,0,0.5);max-width:88vw;text-align:center;
 }
+#toast a{display:none}
+#toast.show a{display:inline-block;pointer-events:auto;color:var(--sky);padding:6px;white-space:nowrap}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
 
 @media (prefers-reduced-motion: reduce){
@@ -1387,12 +1389,12 @@ function seededPick(arr, rng, n) {
   return out;
 }
 var toastTimer = null;
-function toast(msg) {
+function toast(msg, duration=2600) {
   var t = document.getElementById('toast');
   t.textContent = msg;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2600);
+  toastTimer = setTimeout(function() { t.classList.remove('show'); }, duration);
 }
 
 // Reaction vocabulary
@@ -4708,12 +4710,25 @@ function setSpotifyDestination(link, rec, id) {
     else desktop.removeAttribute('href');
     desktop.onclick = function(){ if (id) addPending(rec); };
   }
-  link.href = id ? 'https://open.spotify.com/album/' + id : spotifySearchUrl(rec);
-  link.onclick = function() {
-    if (!id) return;
-    addPending(rec);
-    if (isOwner() && spConnected()) toast('Enjoy — I’ll ask how it was next time');
+  const webUrl=id ? 'https://open.spotify.com/album/'+id : spotifySearchUrl(rec);
+  const webOnly=link.id==='deckListen'; // Explicit Web option in the player menu.
+  link.target=webOnly ? '_blank' : '_self';
+  link.href=webOnly ? webUrl : id ? 'spotify:album:'+id :
+    'spotify:search:'+encodeURIComponent([rec.ar,rec.al].filter(Boolean).join(' '));
+  link.onclick=function(){
+    if(id)addPending(rec);
+    if(!webOnly)spotifyWebFallback(webUrl);
   };
+}
+function spotifyWebFallback(url){
+  // Browsers cannot reliably tell whether Spotify accepted the app link.
+  toast('Opening Spotify… ',8000);
+  const web=document.createElement('a');
+  web.href=url;
+  web.target='_blank';
+  web.rel='noopener noreferrer';
+  web.textContent='Open in browser';
+  deskEl('toast').append(web);
 }
 document.getElementById('qvSave').addEventListener('click', function() {
   if (!qvRec) return;
@@ -5625,10 +5640,8 @@ function albumPlaying(){
 function listenToAlbum(rec,link){
   const id=link ? link.albumId : spotifyAlbumId(rec);
   if(!id || !albumPlaying()){
-    if(!link){
+    if(!link || link.id==='deckListen'){
       link=document.createElement('a');
-      link.target='_blank';
-      link.rel='noopener noreferrer';
       setSpotifyDestination(link,rec,id);
     }
     return link.click();

@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');
 const html=require('node:fs').readFileSync('index.html','utf8');
+const fallback=[], spotifyWebFallback=url=>fallback.push(url);
 const buttons={}, opened=[], played=[];
 const rec={id:'a'.repeat(22),ar:'Artist',al:'Record'};
 let liveTrack=null, controls=true;
@@ -19,6 +20,7 @@ const {spotifyAlbumId,spotifySearchUrl,setSpotifyDestination,albumPlaying,listen
 for(const prefix of ['deck','qv']){
   buttons[prefix+'Play']={};
   const link=buttons[prefix+'Listen']=document.createElement();
+  link.id=prefix+'Listen';
   setSpotifyDestination(link,rec,rec.id);
 }
 for(liveTrack of [null,{playing:false,albumContext:true},{playing:true,albumContext:false},{playing:true,albumContext:true}]){
@@ -30,9 +32,13 @@ for(liveTrack of [null,{playing:false,albumContext:true},{playing:true,albumCont
   else buttons.qvListen.click();
   buttons.deckPlay.onclick();
   listenToAlbum(rec);
-  assert.deepEqual(opened.splice(0),active?[]:Array(3).fill('https://open.spotify.com/album/'+rec.id));
+  assert.deepEqual(opened.splice(0),active?[]:Array(3).fill('spotify:album:'+rec.id));
+  assert.deepEqual(fallback.splice(0),active?[]:Array(3).fill('https://open.spotify.com/album/'+rec.id));
   assert.deepEqual(played.splice(0),active?Array(3).fill('spotify:album:'+rec.id):[]);
 }
 controls=false;
 listenToAlbum({ar:'Artist',al:'Record'});
-assert.equal(opened.pop(),'https://open.spotify.com/search/Artist%20Record/albums');
+assert.equal(opened.pop(),'spotify:search:Artist%20Record');
+assert.equal(buttons.deckListen.href,'https://open.spotify.com/album/'+rec.id);
+assert.equal(buttons.qvListen.target,'_self');
+assert.equal(fallback.pop(),'https://open.spotify.com/search/Artist%20Record/albums');
