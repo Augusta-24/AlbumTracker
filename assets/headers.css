@@ -21,11 +21,10 @@
  @keyframes header-drift{from{transform:translate(-3%,-3%)}to{transform:translate(3%,4%) scale(1.04)}}
 }
 .page:is(#page-listen,#page-diary,#page-discover,#page-library,#page-journey){padding-top:calc(clamp(14px,1.6vw,22px) + env(safe-area-inset-top,0px))}
-.page-header,#page-journey .hero{text-align:left;padding-top:0}
+.page-header{text-align:left;padding-top:0}
 #page-journey .stat-pills{justify-content:flex-start}
-#page-journey .hero-sub{color:#d2dcea}
 #page-diary>.plan-head{margin-top:0}
-.page .page-title,#page-journey .hero-title{
+.page .page-title{
  background:none;color:#fff;-webkit-text-fill-color:currentColor;font-size:clamp(25px,2.55vw,36px);
  line-height:1.12;font-weight:850;letter-spacing:-.045em;text-shadow:0 2px 14px #03071599
 }

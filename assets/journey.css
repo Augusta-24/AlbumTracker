@@ -1,11 +1,4 @@
 #page-journey{container-type:inline-size;--paper:#0b0913}
-#page-journey.page .hero{isolation:isolate;position:relative;text-align:left;overflow:hidden;padding:4cqw 4cqw 3cqw;background:var(--paper);border-radius:18px 18px 0 0}
-#page-journey .hero-title{font-size:clamp(18px,3.4cqw,36px)}
-#page-journey .hero-sub{margin:6cqw 0 0;font-size:6.1cqw;letter-spacing:-.05em;font-weight:850;color:white;line-height:1.06;text-shadow:0 2px 16px #0009}
-.hero-sub em{display:block;font:900 italic 7.1cqw/1.2 'Playfair Display',Georgia,serif;letter-spacing:-.045em;color:#ffb458}
-#recordBin{position:absolute;z-index:-2;display:grid;grid-template-columns:repeat(8,1fr);gap:5px;width:140%;left:-12%;top:-28%;transform:rotate(9deg)}
-#recordBin img{width:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 4px 12px #000}
-#page-journey .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0b0913d9,transparent),linear-gradient(0deg,var(--paper),#1b10202e 94%)}
 #eraNav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;gap:2px;padding:8px 2%;background:#0b0913f7;backdrop-filter:blur(16px)}
 #page-journey button{border:0;color:inherit;background:none;cursor:pointer;font:inherit}
 #eraNav button{flex:1;min-width:0;color:#c6cfe1;font-size:14px;font-weight:650;border-radius:20px;height:36px}

@@ -6,7 +6,6 @@
     2010:['Modern era','#cab1ff'],2020:['A new decade','#70e5e9']
   };
   const root=document.getElementById('journeyCards'), nav=document.getElementById('eraNav');
-  const bin=document.getElementById('recordBin');
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   function node(parent,tag,cls,text){
     const el=document.createElement(tag);
@@ -18,7 +17,7 @@
   function image(parent,a,cls){
     if(!a.im)return;
     const img=node(parent,'img',cls);
-    img.onerror=()=>{img.hidden=true;if(cls!=='posterScene' && parent!==bin)node(parent,'span','missingArt',a.al)};
+    img.onerror=()=>{img.hidden=true;if(cls!=='posterScene')node(parent,'span','missingArt',a.al)};
     img.alt='';img.loading='lazy';img.src=a.im;
   }
 
@@ -115,7 +114,7 @@
   window.spinJourney=(albums,scoreColor,open)=>{
     if(source===albums){update();return}
     source=albums;
-    chapters=[];root.replaceChildren();nav.replaceChildren();bin.replaceChildren();
+    chapters=[];root.replaceChildren();nav.replaceChildren();
     const groups=new Map();
     for(const a of albums){
       const year=Math.floor(parseInt(a.yr,10)/10)*10 || 0;
@@ -128,7 +127,6 @@
 
       const list=groups.get(year).sort((a,b)=>Number(b.sc)-Number(a.sc));
       const top=list[0];
-      for(const a of list.slice(0,2)) image(bin,a,'');
       const section=node(root,'section','chapter');
       section.style.setProperty('--era',color);
       section.id='decade-'+year;

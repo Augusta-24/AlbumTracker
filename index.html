@@ -130,15 +130,7 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .tab-btn.active{color:var(--sky);}
 .tab-btn svg{width:21px;height:21px;}
 
-/* SECTION LABELS + HERO (journey page + shared) */
-.hero{text-align:center;padding:28px 0 20px;}
-.hero-title{
-  font-size:32px;font-weight:800;letter-spacing:-0.5px;
-  background:linear-gradient(135deg,var(--sky),var(--purple));
-  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
-  margin-bottom:4px;
-}
-.hero-sub{font-size:13px;color:var(--muted);margin-bottom:14px;}
+/* Shared section labels */
 .stat-pills{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;}
 .stat-pill{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--muted);font-weight:500;}
 .section-label{font-size:11px;font-weight:700;letter-spacing:0.12em;color:var(--muted);text-transform:uppercase;margin:24px 0 12px;}
@@ -719,10 +711,10 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/dashboard.css?v=22">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=9">
-<link rel="stylesheet" href="assets/journey.css?v=4">
-<script defer src="assets/journey.js?v=3"></script>
+<link rel="stylesheet" href="assets/journey.css?v=5">
+<script defer src="assets/journey.js?v=4"></script>
 <script defer src="assets/schedule.js?v=13"></script>
-<link rel="stylesheet" href="assets/headers.css?v=6">
+<link rel="stylesheet" href="assets/headers.css?v=7">
 <link rel="stylesheet" href="assets/library.css?v=8">
 <link rel="stylesheet" href="assets/history.css?v=5">
 <link rel="stylesheet" href="assets/listen.css?v=7">
@@ -984,11 +976,8 @@ html:not(.owner-mode) #railFooter{justify-content:center}
 </div>
 <div id="page-journey" class="page">
   <div class="page-mist" aria-hidden="true"></div>
-  <!-- HERO -->
-  <div class="hero">
-    <div class="hero-title">Journey</div>
-    <div class="hero-sub">500 albums. 334 days. <em>One journey.</em></div>
-    <div id="recordBin" aria-hidden="true"></div>
+  <div class="page-header">
+    <h1 class="page-title">500 Albums</h1>
   </div>
   <nav id="eraNav" aria-label="Jump to decade"></nav>
   <div id="journeyCards"></div>
