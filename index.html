@@ -364,6 +364,21 @@ html:not(.owner-mode) #qrOpen{display:none}
 /* Album sleeve */
 #qvSheet{isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding:0;}
 #qvSheet .qv-hero{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;padding:0 21px calc(24px + env(safe-area-inset-bottom))}
+/* Keep the same mobile transport above the album sheet, below rating dialogs. */
+#miniPlayer{min-height:58px;transition:bottom .26s cubic-bezier(.22,1,.36,1),padding-bottom .26s cubic-bezier(.22,1,.36,1)}
+@media(prefers-reduced-motion:reduce){#miniPlayer{transition:none}}
+html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
+  z-index:8598;
+  & #qvSheet{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  & #qvSheet .qv-hero{padding-bottom:24px}
+  & ~ #tabBar{
+    z-index:8599;visibility:hidden;
+    & #miniPlayer{
+      visibility:visible;bottom:0;
+      padding-bottom:calc(6px + env(safe-area-inset-bottom));
+    }
+  }
+}
 #qvSheet .qv-top{position:relative;flex:none;min-height:56px;padding:10px 21px 6px;}
 #qvSheet .sheet-close{position:absolute;right:16px;top:9px;margin:0;background:#0b121ec9;color:white;border-color:#ffffff36;}
 .qv-glow{position:absolute;inset:0 0 auto;height:390px;z-index:-1;overflow:hidden;mask-image:linear-gradient(black 10%,transparent);pointer-events:none;}
@@ -4690,7 +4705,7 @@ function setSpotifyDestination(link, rec, id) {
   link.albumId = id;
   link.removeAttribute('href');
   link.onclick = null;
-  if(link.id==='deckListen' && !dailyDeck && !liveTrack){
+  if(link.id==='deckListen' && !rec){
     link.href='https://open.spotify.com/';
     const app=deskEl('deckDesktop');
     app.href='spotify:home';
@@ -5615,14 +5630,33 @@ var playbackHint = 'Start a song in Spotify on your computer or phone, then come
 function playerMessage(message){
   ['controlStatus','albumStatus'].forEach(function(id){deskEl(id).textContent=message;});
 }
+function albumPlaying(){
+  return canControl() && liveTrack?.playing && liveTrack.albumContext;
+}
+function listenToAlbum(rec,link){
+  const id=link ? link.albumId : spotifyAlbumId(rec);
+  if(!id || !albumPlaying()){
+    if(!link){
+      link=document.createElement('a');
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      setSpotifyDestination(link,rec,id);
+    }
+    return link.click();
+  }
+  if(playerBusy || Date.now()<retryAt)return toast('Spotify is busy. Try again shortly.');
+  playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},rec);
+}
 function controlButton(prefix,rec){
   var btn=deskEl(prefix+'Play');
-  btn.hidden=!isOwner() || !spConnected() || MOCK_SPOTIFY || !rec || !spotifyAlbumId(rec);
-  btn.textContent=canControl()?(prefix==='qv'?'▶︎ Listen on Spin Tracker':'▶ Play album on Spotify'):'Enable playback';
+  var link=deskEl(prefix+'Listen');
+  var fallback=canControl() && !albumPlaying();
+  // Quick view already includes a Spotify link.
+  btn.hidden=!isOwner() || !spConnected() || MOCK_SPOTIFY || !rec || (!link.albumId && !fallback) || (prefix==='qv' && fallback);
+  btn.textContent=!canControl()?'Enable playback':fallback?'Listen on Spotify':prefix==='qv'?'▶︎ Listen on Spin Tracker':'▶ Play album on Spotify';
   btn.onclick=function(){
     if (!canControl()) { spBeginAuth(spCfg().cid,true); return; }
-    var id=deskEl(prefix+'Listen').albumId;
-    if(id) playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},rec);
+    listenToAlbum(rec,link);
   };
 }
 function schedulePlayer(delay){
@@ -5763,6 +5797,7 @@ async function playerRequest(action,body,rec){
     var previousAlbum = liveTrack && liveTrack.rec.id;
     var item=data && data.item;
     liveTrack=item && item.album && item.album.id && item.duration_ms ? {
+      albumContext:data.context ? data.context.type==='album' : fullAlbum(item.album),
       fullAlbum:fullAlbum(item.album) && !data.device?.is_private_session,list:music && music.context(data),trackId:item.id,rec:spotifyAlbumRec(item.album),title:item.name,device:data.device && data.device.name || 'Spotify',
       playing:data.is_playing,duration:item.duration_ms,progress:data.progress_ms||0,at:Date.now()
     }:null;
@@ -5901,8 +5936,9 @@ function drawPanel(items,playerOnly) {
     bindSpotifyLink(listen, rec);
   }
   if(!dailyDeck && liveTrack && liveTrack.list)deskEl('deckInfo').textContent=music.name(liveTrack.list);
-  controlButton('deck',snapshot && liveTrack ? null : rec);
-  if(!dailyDeck && !liveTrack && canControl()){
+  if(qvRec)controlButton('qv',qvRec);
+  controlButton('deck',snapshot && albumPlaying() ? null : rec);
+  if(!rec && canControl()){
     const open=deskEl('deckPlay');
     open.hidden=false;
     open.textContent='Open Spotify';
@@ -6110,12 +6146,7 @@ document.addEventListener('DOMContentLoaded', function() {
           ar:d.artist,al:d.name,im:d.img,yr:d.year,tc:d.total,events:[],srcs:[],gn:[]});
     },
     details:r=>openQuickView(r,{source:'schedule'}),
-    listen:r=>{
-      const id=spotifyAlbumId(r);
-      if(!id || !canControl())return openQuickView(r,{source:'schedule'});
-      if(playerBusy || Date.now()<retryAt)return toast('Spotify is busy. Try again shortly.');
-      playerRequest('play',{context_uri:'spotify:album:'+id,offset:{position:0}},r);
-    },
+    listen:r=>listenToAlbum(r),
     owner:()=>isOwner() && !MOCK_SPOTIFY,toast,
     remote:(data,cb)=>apiPost({...data,action:'syncSchedule',pin:OWNER.pin},cb),
     rate:(r,date,onSaved)=>{
