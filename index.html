@@ -724,7 +724,7 @@ html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,
 #ownerLogin svg{width:18px;height:18px}
 html:not(.owner-mode) #railFooter{justify-content:center}
 </style>
-<link rel="stylesheet" href="assets/discover.css?v=6">
+<link rel="stylesheet" href="assets/discover.css?v=7">
 </head>
 <body>
 <!-- Background SVG -->
@@ -841,7 +841,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div id="suggestSelected" style="display:none;align-items:center;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid rgba(91,155,248,0.12);"></div>
     <button id="suggestSubmitBtn" disabled style="width:100%;margin-top:12px;background:var(--sky);border:none;border-radius:10px;padding:11px;color:#000;font-size:13px;font-weight:700;cursor:pointer;opacity:0.35;letter-spacing:0.02em;">Suggest Album</button>
   </dialog>
-  <div class="discoverLayout">
   <section id="discoverShelf" aria-label="Listening activity">
     <div id="discoverTabs" role="group" aria-label="Listening lists">
       <button aria-pressed="true" aria-controls="discoverQueue"><svg viewBox="0 0 24 24"><path d="M5 3h14v18l-7-5-7 5Z"/></svg><span id="queueTitle">Queue</span></button>
@@ -857,7 +856,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
   </section>
-  <section class="discoverPicks" aria-labelledby="pickedTitle">
   <h2 id="pickedTitle">Picked for you</h2>
   <div class="music-switch" id="discoverSwitch" role="group" aria-label="Discover">
     <button aria-pressed="true">Albums</button><button aria-pressed="false">Songs</button>
@@ -883,8 +881,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div id="suggestList" class="q-album-list"></div>
   </div>
 
-  </div>
-  </section>
   </div>
 </div>
 

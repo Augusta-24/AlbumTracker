@@ -5,7 +5,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 catalog = json.load(open('preview/catalog.json'))
-catalog['discover'] = catalog['journey'][:5]
+catalog['discover'] = catalog['journey'][:8]
 errors, posts = [], []
 
 def route(r):
@@ -86,23 +86,31 @@ with sync_playwright() as pw:
     assert p.locator('#dList .q-card').first.get_by_role('button',name='Rate album').inner_text()=='☆'
     assert p.locator('#dList .q-card').first.get_by_role('button',name='Remove from queue').inner_text()=='−'
     p.evaluate("""() => {
-        const prompts = Array.from({length: 8}, (_, i) => ({
+        const prompts = Array.from({length: 16}, (_, i) => ({
             det: {albumId: 'mock-' + i, name: 'Album ' + i, artist: 'Artist',
-                  n: 3, total: 10, lastAt: new Date(), conf: i < 4 ? 'high' : 'started'},
+                  n: 3, total: 10, lastAt: new Date(), conf: i < 8 ? 'high' : 'started'},
             pk: 'mock-' + i, rec: null
         }));
         window.testQueuePrompts(prompts);
     }""")
-    title_offset=p.eval_on_selector('#pickedTitle','e=>e.offsetTop')
-    for name in ['discoverReady','discoverStarted','discoverQueue']:
-        p.click('#discoverTabs [aria-controls='+name+']')
-        assert p.is_visible('#'+name),name
-        assert p.eval_on_selector('#'+name, """panel => {
-            const rows = panel.querySelectorAll('.prompt-card,.q-card');
-            return rows.length >= 4 && panel.scrollHeight > panel.clientHeight &&
-                [...rows].every(row => row.offsetHeight * 3 === panel.clientHeight);
-        }"""),name
-        assert p.eval_on_selector('#pickedTitle','e=>e.offsetTop')==title_offset
+    for width, columns in [(375, 1), (1440, 2)]:
+        p.set_viewport_size(dict(width=width,height=850))
+        title_offset=p.eval_on_selector('#pickedTitle','e=>e.offsetTop')
+        assert p.eval_on_selector('#pickedTitle', """title =>
+            title.getBoundingClientRect().top >= document.getElementById('discoverShelf').getBoundingClientRect().bottom
+        """)
+        for name in ['discoverReady','discoverStarted','discoverQueue']:
+            p.click('#discoverTabs [aria-controls='+name+']')
+            assert p.is_visible('#'+name),name
+            assert p.eval_on_selector('#'+name, """(panel, columns) => {
+                const rows = [...panel.querySelectorAll('.prompt-card,.q-card')];
+                const count = rows.filter(row => row.getBoundingClientRect().bottom <= panel.getBoundingClientRect().bottom).length;
+                return rows.length > 3 * columns && panel.scrollHeight > panel.clientHeight &&
+                    rows.every(row => row.offsetHeight * 3 === panel.clientHeight) &&
+                    count === 3 * columns;
+            }""", columns), (name, width)
+            assert p.eval_on_selector('#pickedTitle','e=>e.offsetTop')==title_offset
+    p.set_viewport_size(dict(width=375,height=850))
     p.evaluate('''() => {
         const shelf=document.getElementById('discoverShelf');
         for(const [type,x] of [['touchstart',180],['touchend',60]]){

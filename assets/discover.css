@@ -23,11 +23,6 @@
 #discoverTabs button[aria-pressed=true]{color:#74d9ff;border-color:currentColor}
 #discoverTabs .hasReady:after{content:'';background:#74edcb;width:6px;height:6px;border-radius:50%}
 #page-discover{container-type:inline-size}
-.discoverPicks{min-width:0}
-@container (min-width:740px){
- .owner-mode .discoverLayout{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
- .owner-mode .discoverLayout #discoverShelf{margin-bottom:0}
-}
 #discoverShelf{
  --discover-row-height:64px;
  margin:0 0 18px;padding:0 clamp(8px,1.3vw,14px) 8px;
@@ -40,6 +35,12 @@
  scrollbar-gutter:stable;color:var(--muted);font-size:13px
 }
 #dList{gap:0}
+@container (min-width:680px){
+ #dList,#discoverReview .discoverList:has(.prompt-card){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-content:start
+ }
+ #dList .q-empty{grid-column:1 / -1}
+}
 #dList .q-card,#discoverReview .prompt-card{
  box-sizing:border-box;height:var(--discover-row-height);margin:0;padding:4px 6px;
  display:flex;align-items:center;gap:8px;border:0;border-bottom:1px solid var(--border);
