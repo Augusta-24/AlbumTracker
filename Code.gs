@@ -18,7 +18,7 @@ function doGet(e) {
     else if (action === 'discover')result = getDiscover();
     else if (action === 'revisit') result = getRevisit();
     else if (action === 'listens') result = getListens();
-    else if (action === 'all')     result = getAllData();
+    else if (action === 'all')     return jsonTextResponse_(getAllDataJson_());
     else                           result = {error: 'Unknown action: ' + action};
   } catch(err) {
     result = {error: err.message};
@@ -32,6 +32,7 @@ function doPost(e) {
   try { data = JSON.parse(e.postData.contents); }
   catch(err) { return jsonResponse({error: 'Bad JSON'}); }
 
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return jsonResponse({error: 'Expected an object'});
   var action = data.action;
   var result;
   try {
@@ -58,8 +59,12 @@ function doPost(e) {
 
 // ---- HELPERS ----
 function jsonResponse(obj) {
+  return jsonTextResponse_(JSON.stringify(obj));
+}
+
+function jsonTextResponse_(json) {
   return ContentService
-    .createTextOutput(JSON.stringify(obj))
+    .createTextOutput(json)
     .setMimeType(ContentService.MimeType.JSON);
 }
 
@@ -84,46 +89,54 @@ function sheetToObjects(sheet) {
 // The initial payload is much larger than CacheService's per-value limit, so
 // store it in small chunks. The cache keeps ordinary refreshes from rereading
 // every sheet while every successful write explicitly clears it.
-var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v4:';
+var ALL_DATA_CACHE_PREFIX = 'albumJourney:all:v5:';
 var ALL_DATA_CACHE_TTL = 300; // seconds
-var ALL_DATA_CACHE_CHUNK_SIZE = 60000;
-var ALL_DATA_CACHE_MAX_CHUNKS = 20;
+// A UTF-16 code unit needs at most three UTF-8 bytes. Leave room under 100 KB.
+var ALL_DATA_CACHE_CHUNK_SIZE = 32000;
+var ALL_DATA_CACHE_MAX_CHUNKS = 40;
 
-function getAllDataCache_() {
-  var cache = CacheService.getScriptCache();
-  var meta = cache.get(ALL_DATA_CACHE_PREFIX + 'meta');
-  var count = Number(meta);
-  if (!isFinite(count) || count < 1 || count > ALL_DATA_CACHE_MAX_CHUNKS) return null;
-  var keys = [];
-  for (var i = 0; i < count; i++) keys.push(ALL_DATA_CACHE_PREFIX + i);
-  var chunks = cache.getAll(keys);
-  var json = '';
-  for (var j = 0; j < keys.length; j++) {
-    if (chunks[keys[j]] == null) return null;
-    json += chunks[keys[j]];
+function catalogCacheScope_(cache) {
+  var key = ALL_DATA_CACHE_PREFIX + 'scope';
+  var scope = cache.get(key);
+  if (!scope) {
+    scope = Utilities.getUuid();
+    cache.put(key, scope, ALL_DATA_CACHE_TTL);
   }
-  try { return JSON.parse(json); }
-  catch (err) { return null; }
+  return ALL_DATA_CACHE_PREFIX + scope + ':';
 }
 
-function putAllDataCache_(data) {
-  var json = JSON.stringify(data);
-  var count = Math.ceil(json.length / ALL_DATA_CACHE_CHUNK_SIZE);
-  if (count > ALL_DATA_CACHE_MAX_CHUNKS) return;
-  var values = {};
-  for (var i = 0; i < count; i++) {
-    values[ALL_DATA_CACHE_PREFIX + i] = json.slice(i * ALL_DATA_CACHE_CHUNK_SIZE, (i + 1) * ALL_DATA_CACHE_CHUNK_SIZE);
+function getAllDataCache_(cache, scope) {
+  var manifest = cache.get(scope + 'meta');
+  if (!manifest) return null;
+  var parts = manifest.split(':');
+  var count = Number(parts[1]);
+  if (!Number.isInteger(count) || count < 1 || count > ALL_DATA_CACHE_MAX_CHUNKS) return null;
+  var keys = [];
+  for (var i = 0; i < count; i++) keys.push(scope + parts[0] + ':' + i);
+  var chunks = cache.getAll(keys);
+  if (keys.some(function(key) { return chunks[key] == null; })) return null;
+  return keys.map(function(key) { return chunks[key]; }).join('');
+}
+
+function putAllDataCache_(cache, scope, json) {
+  var version = Utilities.getUuid();
+  var values = {}, offset = 0, count = 0;
+  while (offset < json.length) {
+    if (count === ALL_DATA_CACHE_MAX_CHUNKS) return;
+    var end = Math.min(json.length, offset + ALL_DATA_CACHE_CHUNK_SIZE);
+    // Keep both halves of a supplementary Unicode character in one cache entry.
+    if (end < json.length && /[\uD800-\uDBFF]/.test(json.charAt(end - 1))) end--;
+    values[scope + version + ':' + count++] = json.slice(offset, end);
+    offset = end;
   }
-  var cache = CacheService.getScriptCache();
   cache.putAll(values, ALL_DATA_CACHE_TTL);
-  // Write this last so readers never assemble a partly-written response.
-  cache.put(ALL_DATA_CACHE_PREFIX + 'meta', String(count), ALL_DATA_CACHE_TTL);
+  cache.put(scope + 'meta', version + ':' + count, ALL_DATA_CACHE_TTL);
 }
 
 function clearAllDataCache_() {
-  var keys = [ALL_DATA_CACHE_PREFIX + 'meta'];
-  for (var i = 0; i < ALL_DATA_CACHE_MAX_CHUNKS; i++) keys.push(ALL_DATA_CACHE_PREFIX + i);
-  CacheService.getScriptCache().removeAll(keys);
+  SpreadsheetApp.flush();
+  // In-flight builders can only publish into the old scope. Its chunks expire.
+  CacheService.getScriptCache().remove(ALL_DATA_CACHE_PREFIX + 'scope');
 }
 
 function checkPin(pin) {
@@ -232,6 +245,15 @@ function updateSuggestionStatus(data) {
   return {error: 'Not found'};
 }
 
+function suggestionLink_(value, pattern) {
+  var url = String(value || '').trim();
+  return pattern.test(url) ? url : '';
+}
+
+var SUGGESTION_SPOTIFY_URL = /^https:\/\/open\.spotify\.com\//i;
+var SUGGESTION_APPLE_URL = /^https:\/\/music\.apple\.com\//i;
+var SUGGESTION_ART_URL = /^https:\/\//i;
+
 function getSuggestions() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName('Suggestions');
@@ -261,17 +283,23 @@ function getSuggestions() {
       return {
         ar: row[iArtist] || '',
         al: row[iAlbum]  || '',
-        im: row[iArtUrl] || '',
+        im: suggestionLink_(row[iArtUrl], SUGGESTION_ART_URL),
         yr: row[iYear]   ? String(row[iYear]) : '',
         id: row[iSpId]   || '',
-        au: row[iSpUrl]  || '',
-        am: row[iAm]     || ''
+        au: suggestionLink_(row[iSpUrl], SUGGESTION_SPOTIFY_URL),
+        am: suggestionLink_(row[iAm], SUGGESTION_APPLE_URL)
       };
     });
 }
 
 function getAllData() {
-  var cached = getAllDataCache_();
+  return JSON.parse(getAllDataJson_());
+}
+
+function getAllDataJson_() {
+  var cache = CacheService.getScriptCache();
+  var scope = catalogCacheScope_(cache);
+  var cached = getAllDataCache_(cache, scope);
   if (cached) return cached;
   var data = {
     hiddenLibrary: hiddenLibrary_(),
@@ -284,8 +312,9 @@ function getAllData() {
     suggestions: getSuggestions(),
     listens:     getListens()
   };
-  putAllDataCache_(data);
-  return data;
+  var json = JSON.stringify(data);
+  putAllDataCache_(cache, scope, json);
+  return json;
 }
 
 // ---- LISTENS (diary) ----
@@ -348,30 +377,36 @@ function logListen(data) {
   if (!isFinite(score) || score < 1 || score > 100 || Math.floor(score) !== score) {
     return {error: 'A whole-number score from 1 to 100 is required'};
   }
-  var sh = getListensSheet_();
-  var ts = data.ts || new Date().toISOString();
-  // Only an immediate retry can share this client-generated timestamp. Checking
-  // the recent tail avoids downloading the entire growing listen history.
-  if (isRecentListenDuplicate_(sh, ts, data.albumId)) return {ok: true, duplicate: true, ts: ts};
-  sh.appendRow([
-    ts,
-    data.albumId || '',
-    data.artist || '',
-    data.album || '',
-    data.artUrl || '',
-    data.year || '',
-    data.reaction || '',
-    score,
-    data.favTrack || '',
-    data.note || '',
-    data.source || '',
-    data.confidence || '',
-    (data.prevScore === 0 || data.prevScore) ? data.prevScore : '',
-    data.revisitFlag ? 1 : ''
-  ]);
-  if (data.source === 'discover') markDiscoverRated(data.albumId, data.artist, data.album);
-  clearAllDataCache_();
-  return {ok: true, ts: ts};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sh = getListensSheet_();
+    var ts = data.ts || new Date().toISOString();
+    // Only an immediate retry can share this client-generated timestamp. Checking
+    // the recent tail avoids downloading the entire growing listen history.
+    if (isRecentListenDuplicate_(sh, ts, data.albumId)) return {ok: true, duplicate: true, ts: ts};
+    sh.appendRow([
+      ts,
+      data.albumId || '',
+      data.artist || '',
+      data.album || '',
+      data.artUrl || '',
+      data.year || '',
+      data.reaction || '',
+      score,
+      data.favTrack || '',
+      data.note || '',
+      data.source || '',
+      data.confidence || '',
+      (data.prevScore === 0 || data.prevScore) ? data.prevScore : '',
+      data.revisitFlag ? 1 : ''
+    ]);
+    if (data.source === 'discover') markDiscoverRated(data.albumId, data.artist, data.album);
+    clearAllDataCache_();
+    return {ok: true, ts: ts};
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 // Enrich a just-logged listen (score, favorite track, note, revisit flag, reaction)
@@ -382,15 +417,16 @@ function updateListen(data) {
     return {error: 'A whole-number score from 1 to 100 is required'};
   }
   var sh = getListensSheet_();
-  var rows = sh.getDataRange().getValues();
+  var count = sh.getLastRow() - 1;
+  var rows = count > 0 ? sh.getRange(2, 1, count, 2).getValues() : [];
   var COL = {reaction: 7, score: 8, favTrack: 9, note: 10, revisitFlag: 14};
-  for (var i = rows.length - 1; i >= 1; i--) {
+  for (var i = rows.length - 1; i >= 0; i--) {
     if (String(rows[i][0]) === String(data.ts) && String(rows[i][1]) === String(data.albumId || '')) {
-      if ('reaction'    in data) sh.getRange(i + 1, COL.reaction).setValue(data.reaction || '');
-      sh.getRange(i + 1, COL.score).setValue(score);
-      if ('favTrack'    in data) sh.getRange(i + 1, COL.favTrack).setValue(data.favTrack || '');
-      if ('note'        in data) sh.getRange(i + 1, COL.note).setValue(data.note || '');
-      if ('revisitFlag' in data) sh.getRange(i + 1, COL.revisitFlag).setValue(data.revisitFlag ? 1 : '');
+      if ('reaction'    in data) sh.getRange(i + 2, COL.reaction).setValue(data.reaction || '');
+      sh.getRange(i + 2, COL.score).setValue(score);
+      if ('favTrack'    in data) sh.getRange(i + 2, COL.favTrack).setValue(data.favTrack || '');
+      if ('note'        in data) sh.getRange(i + 2, COL.note).setValue(data.note || '');
+      if ('revisitFlag' in data) sh.getRange(i + 2, COL.revisitFlag).setValue(data.revisitFlag ? 1 : '');
       clearAllDataCache_();
       return {ok: true};
     }
@@ -405,23 +441,25 @@ function verifyPin(data) {
 // ---- WRITERS ----
 function addSuggestion(data) {
   // Public — no PIN required
-  var sh = getSheet('Suggestions');
-  var spotifyId = '';
-  if (data.spotifyUrl) {
-    var m = String(data.spotifyUrl).match(/album\/([A-Za-z0-9]+)/);
-    if (m) spotifyId = m[1];
+  if (typeof data.artist !== 'string' || !data.artist.trim() ||
+      typeof data.album !== 'string' || !data.album.trim()) return {error: 'Artist and album required'};
+  // appendRow interprets leading equals signs as spreadsheet formulas.
+  function literal(value) {
+    return String(value == null ? '' : value).replace(/^=/, "'=");
   }
-  sh.appendRow([
-    data.artist     || '',
-    data.album      || '',
+  var spotifyUrl = suggestionLink_(data.spotifyUrl, SUGGESTION_SPOTIFY_URL);
+  var match = spotifyUrl.match(/album\/([A-Za-z0-9]+)/);
+  getSheet('Suggestions').appendRow([
+    literal(data.artist),
+    literal(data.album),
     new Date().toLocaleDateString('en-US'),
     'pending',
-    data.notes      || '',
-    data.artUrl     || '',
-    data.year       || '',
-    data.spotifyUrl || '',
-    spotifyId,
-    data.amUrl      || ''
+    literal(data.notes),
+    suggestionLink_(data.artUrl, SUGGESTION_ART_URL),
+    literal(data.year),
+    spotifyUrl,
+    match ? match[1] : '',
+    suggestionLink_(data.amUrl, SUGGESTION_APPLE_URL)
   ]);
   clearAllDataCache_();
   return {ok: true};
@@ -484,15 +522,6 @@ function markDiscoverRated(id, artist, album) {
       return;
     }
   }
-}
-
-// ---- ONE-TIME SETUP ----
-// Run this function ONCE from the Apps Script editor to set your PIN.
-// Then delete or comment out the PIN value before sharing the script.
-function setOwnerPin() {
-  var pin = 'CHANGE_ME_TO_YOUR_PIN';  // <-- set your PIN here, then run this function
-  PropertiesService.getScriptProperties().setProperty('OWNER_PIN', pin);
-  Logger.log('PIN set successfully. You can now remove the PIN value from this function.');
 }
 
 // ---- APPLE MUSIC BATCH ENRICHMENT ----
@@ -908,7 +937,6 @@ function setLibraryVisibility_(data){
     if(raw.length>49000)return {error:'Library preference too large'};
     if(!sheet)sheet=ss.insertSheet('Spin Tracker Library');
     sheet.getRange('A1:A2').setValues([['Hidden album keys v1'],[raw]]);
-    SpreadsheetApp.flush();
     clearAllDataCache_();
     return {hiddenLibrary:hidden};
   }finally{lock.releaseLock();}
@@ -944,7 +972,6 @@ function quickRate_(data){
     }
     if(added.length){
       sh.getRange(sh.getLastRow()+1,1,added.length,2).setValues(added);
-      SpreadsheetApp.flush();
       clearAllDataCache_();
     }
     return {ratings:batch.map(function(row){return [row[0],scores.get(row[0])];})};
@@ -987,7 +1014,6 @@ function rankAlbums_(data){
     }
     var result=Array.from(map.values());
     sh.getRange(2,1,result.length,4).setValues(result);
-    SpreadsheetApp.flush();
     clearAllDataCache_();
     return {rankings:result};
   }finally{lock.releaseLock();}

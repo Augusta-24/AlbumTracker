@@ -42,3 +42,12 @@ assert.equal(opened.pop(),'spotify:search:Artist%20Record');
 assert.equal(buttons.deckListen.href,'https://open.spotify.com/album/'+rec.id);
 assert.equal(buttons.qvListen.target,'_self');
 assert.equal(fallback.pop(),'https://open.spotify.com/search/Artist%20Record/albums');
+
+const appleStart = html.indexOf('function appleAlbumUrl(');
+const appleAlbumUrl = eval('(' + html.slice(appleStart, html.indexOf('\n}', appleStart) + 2) + ')');
+const appleRecord = {am: 'https://music.apple.com/us/album/example/123?l=en'};
+assert.equal(appleAlbumUrl(appleRecord), appleRecord.am);
+assert.equal(appleAlbumUrl(appleRecord, true), 'https://embed.music.apple.com/us/album/example/123?l=en');
+for (const am of ['', 'about:blank', 'https://music.apple.com.example.org/album', 'https://name@music.apple.com/album']) {
+  assert.equal(appleAlbumUrl({am}, true), '');
+}

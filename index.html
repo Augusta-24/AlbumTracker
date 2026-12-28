@@ -1337,6 +1337,7 @@ var DB = { journey: [], past: [], discover: [], revisit: [], suggestions: [], li
 var CAT = [];            // unified album records
 var CAT_BY_KEY = {};
 var CAT_BY_ID = {};
+const CAT_EDITION_KEYS = new Set();
 window.ALBUMS = [];      // journey rows (kept for ported code)
 
 // localStorage helpers (all keys prefixed aj4_)
@@ -1521,22 +1522,17 @@ function fetchAllData(cb) {
 // Every album from every source becomes one record with its
 // full event history, so shelves/diary/detection share a brain.
 // ════════════════════════════════════════════════════════════
-function getSpotifyId(url) {
-  if (!url) return '';
-  var m = String(url).match(/album\/([A-Za-z0-9]+)/);
-  return m ? m[1] : '';
-}
-
 function recKey(id, ar, al) { return id ? 'sp:' + id : 'nm:' + norm(ar) + '|' + norm(al); }
 
 function getOrCreateRec(id, ar, al) {
-  var rec = (id && CAT_BY_ID[id]) || CAT_BY_KEY['nm:' + norm(ar) + '|' + norm(al)] || (id && CAT_BY_KEY['sp:' + id]);
+  var nameKey = recKey('', ar, al);
+  var rec = (id && CAT_BY_ID[id]) || CAT_BY_KEY[nameKey] || (id && CAT_BY_KEY['sp:' + id]);
   if (rec) {
     if (id && !rec.id) { rec.id = id; CAT_BY_ID[id] = rec; }
     return rec;
   }
   rec = {
-    key: recKey(id, ar, al), id: id || '', ar: ar || '', al: al || '',
+    key: id ? recKey(id, ar, al) : nameKey, id: id || '', ar: ar || '', al: al || '',
     im: '', yr: '', au: '', am: '', yt: '',
     rt: null, tc: null, gn: [],
     jsc: null, jday: null, heardBefore: false,
@@ -1545,8 +1541,9 @@ function getOrCreateRec(id, ar, al) {
   };
   CAT.push(rec);
   CAT_BY_KEY[rec.key] = rec;
-  CAT_BY_KEY['nm:' + norm(ar) + '|' + norm(al)] = rec;
+  CAT_BY_KEY[nameKey] = rec;
   if (id) CAT_BY_ID[id] = rec;
+  CAT_EDITION_KEYS.add(recommendationDismissKey(rec));
   return rec;
 }
 
@@ -1558,6 +1555,7 @@ function parseAnyDate(s) {
 
 function buildCatalog() {
   CAT = []; CAT_BY_KEY = {}; CAT_BY_ID = {};
+  CAT_EDITION_KEYS.clear();
 
   DB.journey.forEach(function(a) {
     var rec = getOrCreateRec(a.id || '', a.ar, a.al);
@@ -3780,8 +3778,6 @@ function drawHomeRows() {
     section.hidden = !strip.children.length;
     strip.scrollLeft = left;
   }
-  var history = CAT.filter(function(r) { return r.lastListen; })
-    .sort(function(a,b) { return b.lastListen - a.lastListen; });
   var ignoredReviews=lsGet('reviewIgnored',{});
   // Match scores before applying the ten-cover display limit.
   var plays = spotify ? recentAlbums.map(function(pick) {
@@ -3804,6 +3800,8 @@ function drawHomeRows() {
   used.clear();
   const shelf=deskEl('homeReturn');
   if(!spotify){
+    var history = CAT.filter(function(r) { return r.lastListen; })
+      .sort(function(a,b) { return b.lastListen - a.lastListen; });
     row('homeReturn','Recently logged',history.slice(0,8).map(r=>({rec:r,why:'Last logged '+fmtDate(r.lastListen)})),'History','diary');
   }else{
     row('homeReturn','Jump Back In',music ? music.mix(replay) : replay);
@@ -4068,8 +4066,7 @@ function albumIsAlternateEdition(a) {
 }
 function albumIsKnown(a) {
   if (a.id && CAT_BY_ID[a.id]) return true;
-  var key = recommendationDismissKey(a);
-  return CAT.some(function(r) { return recommendationDismissKey(r) === key; });
+  return CAT_EDITION_KEYS.has(recommendationDismissKey(a));
 }
 function albumIsSaved(a) {
   var artist = a && a.artists && a.artists[0] ? a.artists[0].name : '';
@@ -4587,10 +4584,12 @@ function openQuickView(rec, opts) {
   search.hidden = !spotifyAlbumId(rec) || rec.unresolved;
   search.href = spotifySearchUrl(rec);
   var am = document.getElementById('qvAmLink');
-  if (rec.am) { am.href = rec.am; am.style.display = 'inline'; } else am.style.display = 'none';
+  const appleUrl = appleAlbumUrl(rec);
+  if (appleUrl) am.href = appleUrl; else am.removeAttribute('href');
+  am.style.display = appleUrl ? 'inline' : 'none';
   var yt = document.getElementById('qvYtLink');
   if (rec.yt) { yt.href = rec.yt; yt.style.display = 'inline'; } else yt.style.display = 'none';
-  document.getElementById('qvPreviewBtn').style.display = (spotifyAlbumId(rec) || rec.am) ? 'inline' : 'none';
+  document.getElementById('qvPreviewBtn').style.display = (spotifyAlbumId(rec) || appleUrl) ? 'inline' : 'none';
   document.getElementById('qvEmbed').style.display = 'none';
   document.getElementById('qvEmbed').innerHTML = '';
 
@@ -4621,14 +4620,6 @@ function openQuickView(rec, opts) {
 }
 window.openQuickView = openQuickView;
 
-function openReactionSheetMaybe(rec, rx, ts, prev) {
-  // offer details via toast-level friction only: open the sheet directly
-  openReactionSheet({
-    ts: ts, albumId: rec.id, album: rec.al, artist: rec.ar,
-    img: rec.im, reaction: rx, prevScore: prev
-  });
-}
-
 function addHistRow(container, label, date, sc, rx) {
   var row = document.createElement('div');
   row.className = 'qv-hist-row';
@@ -4641,6 +4632,14 @@ function addHistRow(container, label, date, sc, rx) {
 function closeQuickView() { document.getElementById('qvWrap').classList.remove('open'); }
 window.closeQuickView = closeQuickView;
 
+function appleAlbumUrl(rec, embed = false) {
+  try {
+    const url = new URL(rec.am);
+    if (url.origin !== 'https://music.apple.com' || url.username || url.password) return '';
+    if (embed) url.hostname = 'embed.music.apple.com';
+    return url.href;
+  } catch { return ''; }
+}
 function spotifyAlbumId(rec) {
   var id = String(rec.id || '').trim();
   if (/^[a-zA-Z0-9]{22}$/.test(id)) return id;
@@ -4768,8 +4767,10 @@ document.getElementById('qvPreviewBtn').addEventListener('click', function() {
   var id = document.getElementById("qvListen").albumId;
   if (id) {
     box.innerHTML = '<iframe src="https://open.spotify.com/embed/album/' + id + '?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>';
-  } else if (qvRec.am) {
-    box.innerHTML = '<iframe src="' + esc(qvRec.am.replace('https://music.apple.com/', 'https://embed.music.apple.com/')) + '" allow="autoplay *; encrypted-media *;" style="height:175px;" loading="lazy"></iframe>';
+  } else {
+    const embedUrl = appleAlbumUrl(qvRec, true);
+    if (!embedUrl) return;
+    box.innerHTML = '<iframe src="' + esc(embedUrl) + '" allow="autoplay *; encrypted-media *;" style="height:175px;" loading="lazy"></iframe>';
   }
   box.style.display = 'block';
 });
@@ -5438,20 +5439,26 @@ function renderLibrary() {
   music?.showArtists();
   document.getElementById('libSummary').textContent = visible.length.toLocaleString() + ' albums · ' +
     visible.filter(r => prevScoreOf(r) != null).length.toLocaleString() + ' rated';
-  applyFilters();
+  applyFilters(visible);
 }
 
-function buildHistoryData() {
-  return libraryRecords().map(function(r) {
-    var post = r.events.filter(function(e) { return e.type !== 'journey' && e.sc != null; });
-    const adjusted=adjustedScore(r);
-    var rs = post.length ? post[post.length - 1].sc : r.jsc==null ? r.latestScore : null;
-    return {
-      rec: r, ar: r.ar, al: r.al, sc: adjusted ?? r.jsc, rs: adjusted==null ? rs : null,
-      d: r.jday, yr: r.yr, im: r.im, au: r.au, am: r.am, id: r.id,
-      dt: r.lastListen, th: r.th, wh: r.wh, tr: r.trks
-    };
-  });
+function historyRow(rec) {
+  const adjusted = adjustedScore(rec);
+  let revisitScore = null;
+  if (adjusted == null) {
+    revisitScore = rec.jsc == null ? rec.latestScore : null;
+    for (let i = rec.events.length - 1; i >= 0; i--) {
+      const event = rec.events[i];
+      if (event.type !== 'journey' && event.sc != null) {
+        revisitScore = event.sc;
+        break;
+      }
+    }
+  }
+  return {
+    rec, ar: rec.ar, al: rec.al, yr: rec.yr, im: rec.im, dt: rec.lastListen,
+    sc: adjusted ?? rec.jsc, rs: revisitScore
+  };
 }
 
 function sortData(data, col, asc) {
@@ -5462,7 +5469,6 @@ function sortData(data, col, asc) {
       bv = parseInt(b.yr, 10);
       if (!av || !bv) return Number(!av) - Number(!bv);
     }
-    else if (col === 'd') { av = parseInt(a.d) || 0; bv = parseInt(b.d) || 0; }
     else if (col === 'sc') {
       av = a.rs != null ? Number(a.rs) : (a.sc != null ? Number(a.sc) : null);
       bv = b.rs != null ? Number(b.rs) : (b.sc != null ? Number(b.sc) : null);
@@ -5526,19 +5532,20 @@ function renderHistory() {
   };
 }
 
-function applyFilters() {
+function applyFilters(records = libraryRecords()) {
   document.querySelectorAll('#libChips button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.tier===activeTier)));
   filterToggle.classList.toggle('filtered',activeCollection!=='all' || !['all','unrated','rated','90'].includes(activeTier));
   var el = document.getElementById('searchInput');
   var q = el ? el.value.toLowerCase().trim() : '';
   var clear = document.getElementById('searchClear');
   if (clear) clear.classList.toggle('visible', !!(el && el.value));
-  var base = buildHistoryData();
-  filteredData = base.filter(function(a) {
-    if (q && (a.al || '').toLowerCase().indexOf(q) === -1 && (a.ar || '').toLowerCase().indexOf(q) === -1) return false;
-    if (activeCollection !== 'all' && a.rec.srcs.indexOf(activeCollection) === -1) return false;
-    return tierOk(a);
-  });
+  filteredData = [];
+  for (const rec of records) {
+    if (q && !(rec.al || '').toLowerCase().includes(q) && !(rec.ar || '').toLowerCase().includes(q)) continue;
+    if (activeCollection !== 'all' && !rec.srcs.includes(activeCollection)) continue;
+    const row = historyRow(rec);
+    if (tierOk(row)) filteredData.push(row);
+  }
   renderHistory();
 }
 
@@ -5558,7 +5565,7 @@ function tierOk(a) {
 }
 
 var searchInput = document.getElementById('searchInput');
-if (searchInput) searchInput.addEventListener('input', applyFilters);
+if (searchInput) searchInput.addEventListener('input', () => applyFilters());
 var searchClear = document.getElementById('searchClear');
 if (searchClear) searchClear.addEventListener('click', function() {
   if (!searchInput) return;
