@@ -18,13 +18,23 @@
 #albumChoice #suggestSelected{margin:0!important;padding:0!important;border:none!important}
 #albumChoice #suggestSelected div div{font-size:14px!important}
 #albumChoice #suggestSubmitBtn{background:#2674f6!important;color:white!important;font-size:15px!important}
-#discoverTabs{display:flex;border-bottom:1px solid #ffffff20;margin-bottom:10px}
+#discoverTabs{display:flex;border-bottom:1px solid #ffffff20;margin-bottom:6px}
 #discoverTabs button{flex:1;display:flex;justify-content:center;align-items:center;gap:6px;color:var(--muted);font-size:clamp(12px,3.4vw,15px);font-weight:650;height:45px;cursor:pointer;background:none;border:none;border-bottom:2px solid transparent}
 #discoverTabs button[aria-pressed=true]{color:#74d9ff;border-color:currentColor}
 #discoverTabs .hasReady:after{content:'';background:#74edcb;width:6px;height:6px;border-radius:50%}
-#discoverShelf{padding-bottom:14px;margin-bottom:18px;border-bottom:1px solid #c7daff19}
+#page-discover{container-type:inline-size}
+.discoverPicks{min-width:0}
+@container (min-width:740px){
+ .owner-mode .discoverLayout{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.1fr);gap:18px;align-items:start}
+ .owner-mode .discoverLayout #discoverShelf{margin-bottom:0}
+}
+#discoverShelf{
+ --discover-row-height:64px;
+ margin:0 0 18px;padding:0 clamp(8px,1.3vw,14px) 8px;
+ border:1px solid var(--border-mid);border-radius:14px;
+ background:#172336a6
+}
 #discoverShelf [hidden]{display:none!important}
-#discoverShelf{--discover-row-height:64px}
 .discoverList{
  height:calc(3 * var(--discover-row-height));overflow-y:auto;scrollbar-width:thin;
  scrollbar-gutter:stable;color:var(--muted);font-size:13px
@@ -54,6 +64,10 @@
 }
 .queueActions button:first-child,#discoverReview .chip:first-child{color:var(--sky);background:#5b9bf81a}
 .queueActions button:hover,#discoverReview .chip:hover,#discoverReview .prompt-dismiss:hover{background:#ffffff17}
+.discoverMinus{
+ display:grid;place-items:center;width:22px;height:22px;border:1px solid currentColor;
+ border-radius:50%;font-size:16px;line-height:1
+}
 #discoverReview .prompt-dismiss{order:1}
 #discoverReview .prompt-main{
  display:flex;flex:1;min-width:0;gap:8px;align-items:center;padding:0;
