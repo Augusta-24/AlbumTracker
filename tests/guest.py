@@ -1,6 +1,7 @@
 """Browser regression for guest and owner controls. All network requests are intercepted."""
 import json
 import shutil
+from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 catalog = json.load(open('preview/catalog.json'))
@@ -18,7 +19,14 @@ def route(r):
             return r.fulfill(json={'ok':True,'revision':1})
         return r.fulfill(json=catalog['discover'] if 'action=discover' in r.request.url else catalog)
     if url.startswith('https://itunes.apple.com/search'): return r.fulfill(json={'results':[dict(artistName='Example',collectionName='Test album',releaseDate='2024')]})
-    if url=='http://localhost/': return r.fulfill(path='index.html')
+    if url=='http://localhost/':
+        html = Path('index.html').read_text().replace(
+            'function renderPromptCards(area,items,diary) {',
+            'window.testQueuePrompts = prompts => { PROMPTS = prompts; renderPrompts(); };\n'
+            'function renderPromptCards(area,items,diary) {',
+            1,
+        )
+        return r.fulfill(body=html, content_type='text/html')
     if url.startswith('http://localhost/assets/'): return r.fulfill(path=url[17:])
     r.abort()
 
@@ -74,10 +82,26 @@ with sync_playwright() as pw:
     assert 'addDiscover' in posts,posts
     assert p.locator('#dList .q-card').count()>3
     assert p.eval_on_selector('#discoverQueue','e=>e.scrollHeight>e.clientHeight')
+    assert p.locator('#dList .queueNext').count()==1
+    assert p.locator('#dList .q-card').first.get_by_role('button',name='Rate album').inner_text()=='☆'
+    assert p.locator('#dList .q-card').first.get_by_role('button',name='Remove from queue').inner_text()=='−'
+    p.evaluate("""() => {
+        const prompts = Array.from({length: 8}, (_, i) => ({
+            det: {albumId: 'mock-' + i, name: 'Album ' + i, artist: 'Artist',
+                  n: 3, total: 10, lastAt: new Date(), conf: i < 4 ? 'high' : 'started'},
+            pk: 'mock-' + i, rec: null
+        }));
+        window.testQueuePrompts(prompts);
+    }""")
     title_offset=p.eval_on_selector('#pickedTitle','e=>e.offsetTop')
     for name in ['discoverReady','discoverStarted','discoverQueue']:
         p.click('#discoverTabs [aria-controls='+name+']')
         assert p.is_visible('#'+name),name
+        assert p.eval_on_selector('#'+name, """panel => {
+            const rows = panel.querySelectorAll('.prompt-card,.q-card');
+            return rows.length >= 4 && panel.scrollHeight > panel.clientHeight &&
+                [...rows].every(row => row.offsetHeight * 3 === panel.clientHeight);
+        }"""),name
         assert p.eval_on_selector('#pickedTitle','e=>e.offsetTop')==title_offset
     p.evaluate('''() => {
         const shelf=document.getElementById('discoverShelf');

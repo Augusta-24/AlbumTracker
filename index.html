@@ -211,13 +211,6 @@ html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + 
 .tonight-ar{font-size:11px;color:var(--muted);margin-top:3px;}
 .home-fold{margin-top:18px;border-top:1px solid var(--border);}
 .home-fold summary{cursor:pointer;color:var(--pale);font-size:13px;font-weight:700;padding:14px 0;}
-#discoverReview{margin-bottom:20px}
-#discoverReview>div:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:10px;align-content:start}
-#discoverReview .prompt-card{margin:0;box-shadow:none}
-#discoverReview .prompt-main{padding-right:30px}
-#discoverReview .prompt-src{display:block;line-height:1.55}
-#discoverReview .chip{cursor:pointer}
-#discoverStarted .prompt-card{border-color:var(--border-mid);background:var(--surface)}
 #homeRows .shelf{margin-top:18px;}
 #homeRows .shelf-strip{padding-bottom:4px;}
 #homeRows .cover{background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit;}
@@ -705,10 +698,6 @@ button{touch-action:manipulation;}
 #homeQueue .cover-badge{display:none}
 #queueTitle{margin:0}
 #shuffleQueue:disabled{opacity:.45}
-#dList .q-card-meta{color:var(--muted);line-height:1.5}
-.queueActions{display:grid;gap:3px}
-.queueActions button{cursor:pointer;border:0;background:none;color:var(--muted);font-size:11px;padding:7px}
-.queueActions button:first-child{color:var(--sky);background:rgba(91,155,248,.12);border-radius:8px}
 </style>
 <link rel="stylesheet" href="assets/dashboard.css?v=22">
 <link rel="stylesheet" href="assets/music.css?v=2">
@@ -735,7 +724,7 @@ html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,
 #ownerLogin svg{width:18px;height:18px}
 html:not(.owner-mode) #railFooter{justify-content:center}
 </style>
-<link rel="stylesheet" href="assets/discover.css?v=3">
+<link rel="stylesheet" href="assets/discover.css?v=4">
 </head>
 <body>
 <!-- Background SVG -->
@@ -859,10 +848,10 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <button aria-pressed="false" aria-controls="discoverStarted"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>Started</button>
     </div>
     <div id="discoverReview" hidden>
-      <div id="discoverReady" hidden></div>
-      <div id="discoverStarted" hidden></div>
+      <div id="discoverReady" class="discoverList" role="region" aria-label="Rate" tabindex="0" hidden></div>
+      <div id="discoverStarted" class="discoverList" role="region" aria-label="Started" tabindex="0" hidden></div>
     </div>
-    <div id="discoverQueue">
+    <div id="discoverQueue" class="discoverList" role="region" aria-label="Queue" tabindex="0">
       <div id="dList" class="q-album-list"></div>
       <button class="sec-action" id="shuffleQueue">⇄ Shuffle</button>
     </div>
@@ -2054,15 +2043,23 @@ function renderQueue() {
   deskEl('shuffleQueue').hidden=items.length<2;
   document.getElementById('shuffleQueue').disabled = items.length < 2;
   list.innerHTML = items.length ? '' : '<div class="q-empty">'+(isOwner()?'Open an album and tap + Add to queue.':'The queue is empty.')+'</div>';
-  items.forEach(function(item) {
+  items.forEach(function(item, index) {
     var rec = item.rec;
     var card = makeQCard(rec, null);
+    if (index === 0) {
+      card.classList.add('queueNext');
+      var label = document.createElement('span');
+      label.className = 'queueNextLabel';
+      label.textContent = 'Up next';
+      card.querySelector('.q-card-info').prepend(label);
+    }
     card.querySelector('.q-card-meta').textContent = queueInfo(item);
     card.onclick = function(){ openQuickView(rec,{source:'queue',why:queueInfo(item)}); };
     if(!isOwner()){list.appendChild(card);return;}
     var actions = document.createElement('div');
     actions.className = 'queueActions';
-    actions.innerHTML = '<button>✓ Listened</button><button>Remove</button>';
+    actions.innerHTML = '<button type="button" aria-label="Rate album" title="Rate album">☆</button>' +
+      '<button type="button" aria-label="Remove from queue" title="Remove from queue">−</button>';
     actions.firstChild.hidden = !!rec.unresolved;
     actions.firstChild.disabled = actions.lastChild.disabled = !!item.pending;
     actions.firstChild.onclick = function(e){e.stopPropagation();finishQueued(rec);};
@@ -2621,7 +2618,9 @@ function renderPromptCards(area,items,diary) {
     var chipsEl = card.querySelector('.chips');
     var rate = document.createElement('button');
     rate.className = 'chip';
-    rate.textContent = prev != null ? 'Rate this listen · starts at ' + prev : 'Rate this listen';
+    rate.textContent = diary ? '☆' : 'Rate this listen';
+    rate.setAttribute('aria-label', prev != null ? 'Rate this listen, starts at ' + prev : 'Rate this listen');
+    rate.title = rate.getAttribute('aria-label');
     rate.addEventListener('click', function() { reactToPrompt(p, ''); });
     if(det.conf==='started'){
       if(diary && det.total>0){
@@ -2646,7 +2645,9 @@ function renderPromptCards(area,items,diary) {
     if (diary) {
       var ignore=document.createElement('button');
       ignore.className='chip';
-      ignore.textContent='Not interested';
+      ignore.textContent='−';
+      ignore.setAttribute('aria-label','Not interested');
+      ignore.title='Not interested';
       ignore.onclick=function(){
         var ignored=lsGet('reviewIgnored',{});
         ignored[det.albumId]=true;
