@@ -385,29 +385,25 @@ html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
 .qv-meta{font-size:12px;color:#9eb1c8;margin-top:5px;line-height:1.5;}
 #qvScore{font-size:21px;font-weight:800;border:2px solid;border-radius:50%;width:52px;line-height:48px;text-align:center;}
 .qv-why{margin-top:14px;color:#bccce0;font-size:12px;line-height:1.5;padding-left:11px;border-left:2px solid #7498c4;}
-.qv-history:empty,.qv-sub:empty{display:none;}
-.qvExtras{display:flex;justify-content:space-between;gap:14px;border-top:1px solid #ffffff14;margin-top:8px}
+.qv-history:empty{display:none;}
+.qvExtras{display:flex;justify-content:space-between;gap:14px;margin-top:8px}
 .qvExtras button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:none;color:#adc0db;font-size:13px;font-weight:600;min-height:44px;padding:0 6px}
 .qvExtras button[hidden]{display:none}
 .qvExtras svg{width:15px;height:15px;flex:none}
 .qvExtras button[aria-expanded=true]{color:white}
 .qvExtras button[aria-controls="qvMore"]{margin-left:auto}
 #qvMore,#qvHistory{background:#ffffff08;border-radius:14px;padding:6px 12px}
-#qvMore .qv-sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 6px}
-#qvMore a{color:#c5daff;text-align:center;font-size:13px;padding:13px 0}
-#qvMore #qvLibrary{width:100%;border-top:1px solid #ffffff14;margin-top:3px}
+#qvMore:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#qvMore a,#qvLibrary{flex:1;min-width:max-content;text-align:center;font-size:13px;padding:12px 5px;margin:0}
+#qvMore a{color:#c5daff;text-decoration:none}
 .qv-hist-row{display:flex;align-items:center;gap:9px;color:#afc0d5;font-size:12px;padding:6px 0;}
-.qv-primary,.qv-sub{display:flex;align-items:center;gap:7px;}
-.qv-primary{width:min(100%,356px);margin:14px auto 0;justify-content:center;}
+.qv-primary{display:flex;align-items:center;gap:7px;}
+.qv-primary{width:100%;margin:14px auto 0;justify-content:center;}
 .qv-primary :is(button,a):not([hidden]){display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-weight:700;min-height:44px;border-radius:999px;font-size:13px;margin:0;padding:0 8px;border:0;color:#09111c;white-space:nowrap;}
 .qv-primary svg{width:17px;height:17px;flex:none;}
 .qv-primary .qv-tool:not([hidden]){flex:0 0 44px;padding:0;border:1px solid var(--border-mid);background:var(--surface);color:var(--pale);}
 .qv-primary .qv-tool:is(:hover,[aria-expanded="true"]){background:var(--surface2);border-color:var(--sky);}
 .btn-listen,#deckListen{text-decoration:none}
-.desktopSpotify{display:none;color:var(--sky);text-decoration:none}
-@media (hover:hover) and (pointer:fine){
-  .desktopSpotify[href]{display:block;text-align:center;font-size:12px;padding:10px 0}
-}
 .directPlay{background:var(--spotify);color:#07160e;font-size:14px;font-weight:700;border:0;border-radius:14px;cursor:pointer;width:100%;padding:13px;margin-top:14px}
 #qvPlay{background:#2861d6;color:#fff}
 .playStatus{font-size:12px;color:var(--pale);margin-top:8px;overflow-wrap:anywhere}
@@ -444,8 +440,6 @@ html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
 #qvSave svg{width:19px;height:19px}
 #qvSave[aria-pressed="true"]{color:var(--gold)}
 #qvSave[aria-pressed="true"] svg{fill:currentColor}
-.qv-sub{justify-content:center;flex-wrap:wrap;gap:0 16px;font-size:12px;}
-.qv-sub a{text-decoration:none;padding:8px 0;}
 .qv-embed{width:100%;margin-top:10px;border-radius:12px;overflow:hidden;display:none;}
 .qv-embed iframe{width:100%;height:152px;border:none;display:block;}
 /* Reaction-detail sheet */
@@ -463,7 +457,7 @@ html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
 #rdScoreOut:focus{outline:2px solid white;outline-offset:3px}
 #rdScoreOut[aria-invalid=true]{background:#ffc0bc!important}
 #rdSave:disabled{opacity:.6}
-#qvLibrary{display:block;margin:14px auto 0;background:none;border:none;color:#ffaca8;padding:12px;font-size:13px}
+#qvLibrary{background:none;border:none;color:#ffaca8;cursor:pointer}
 #qvLibrary[hidden]{display:none}
 #removedAlbums summary{cursor:pointer;padding:14px 0;color:var(--pale)}
 .score-step{width:44px;height:44px;border-radius:12px;border:1px solid var(--border-mid);background:var(--surface);color:var(--pale);font-size:22px;font-weight:800;cursor:pointer;flex-shrink:0;}
@@ -691,10 +685,9 @@ button{touch-action:manipulation;}
 }
 #homeQueue .cover{width:82px}
 .like-pick{flex:0 0 108px;min-width:0;}
-.like-dismiss,#qvDismiss{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;min-height:36px;}
+.like-dismiss{background:none;border:none;color:var(--muted);font-size:11px;cursor:pointer;min-height:36px;}
 .like-dismiss{display:block;padding:0;width:100%;text-align:left;}
-.like-dismiss:hover,#qvDismiss:hover{color:var(--red);}
-#qvDismiss{width:100%;font-size:13px;}
+.like-dismiss:hover{color:var(--red);}
 #qvSave:disabled,.queueActions button:disabled{opacity:.7;cursor:wait;}
 #homeQueue .cover-img{width:82px;height:82px}
 #homeQueue .cover-badge{display:none}
@@ -720,7 +713,7 @@ button{touch-action:manipulation;}
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
   #planSettings,#planPause,#listenNotice,#planNotice,.plan-modal,[data-more],[data-swap],[data-rate-today],
-  #discoverReview,#discoverTabs button:not(:first-child),#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvDismiss,#qvSave,#crateSave,.like-dismiss,
+  #discoverReview,#discoverTabs button:not(:first-child),#playlistLog,#rdWrap,#qvLog,#qvLibrary,#qvSave,#crateSave,.like-dismiss,
   #viewQueue,#queueShuffle,#shuffleQueue,.queueActions,.queueLine .step,#suggestionsSection,
   #discoverRecommendations,#pickedTitle,#discoverSwitch,#exploreSongs,#librarySwitch,#artistLibrary,#musicLibrary,#musicDialog,
   #transport,.directPlay),html.owner-mode #ownerLogin{display:none!important}
@@ -1071,7 +1064,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <div class="qvExtras">
         <button type="button" aria-controls="qvHistory" aria-expanded="false" hidden>
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6m3-4v5l3 2"/></svg>
-          History
+          Listening
         </button>
         <button type="button" aria-controls="qvMore" aria-expanded="false">
           More
@@ -1079,13 +1072,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       </div>
       <div class="qv-history" id="qvHistory" hidden></div>
       <div id="qvMore" hidden>
-        <div class="qv-sub">
-          <a id="qvDesktop" class="desktopSpotify">Open desktop app ↗</a>
-          <a id="spotifySearch" target="_blank" rel="noopener noreferrer">Search Spotify</a>
-          <a id="qvAmLink" href="#" target="_blank" rel="noopener" style="display:none">Apple Music</a>
-          <a id="qvYtLink" href="#" target="_blank" rel="noopener" style="display:none">YouTube</a>
-        </div>
-        <button type="button" id="qvDismiss" hidden>Not interested in this album</button>
+        <a id="qvDesktop" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify</a>
         <button id="qvLibrary" hidden></button>
       </div>
     </div>
@@ -1997,7 +1984,6 @@ function updateQueueControls() {
   renderQueue();
   if (qvRec) {
     updateAlbumBookmark(qvRec);
-    document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(qvRec) || pendingQueue.has(qvRec.key);
   }
   var current = crateRec(0);
   if (current) document.getElementById('crateSave').textContent = queueLabel(current);
@@ -4127,10 +4113,6 @@ function dismissHomePick(rec) {
   renderHomeRows();
   toast('Hidden from recommendations');
 }
-document.getElementById('qvDismiss').onclick = function() {
-  closeQuickView();
-  dismissHomePick(qvRec);
-};
 
 function spotifyAlbumRec(a) {
   var artist = a.artists && a.artists[0] ? a.artists[0].name : '';
@@ -4601,22 +4583,13 @@ function openQuickView(rec, opts) {
   }
   // save state
   updateAlbumBookmark(rec);
-  document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(rec) || pendingQueue.has(rec.key);
 
   // links
   bindSpotifyLink(deskEl('qvListen'), rec);
   showAlbumMeta(rec,deskEl('qvListen').albumId);
   deskEl('albumStatus').textContent='';
   controlButton('qv',rec);
-  var search = document.getElementById('spotifySearch');
-  search.hidden = !spotifyAlbumId(rec) || rec.unresolved;
-  search.href = spotifySearchUrl(rec);
-  var am = document.getElementById('qvAmLink');
   const appleUrl = appleAlbumUrl(rec);
-  if (appleUrl) am.href = appleUrl; else am.removeAttribute('href');
-  am.style.display = appleUrl ? 'inline' : 'none';
-  var yt = document.getElementById('qvYtLink');
-  if (rec.yt) { yt.href = rec.yt; yt.style.display = 'inline'; } else yt.style.display = 'none';
   const previewButton = deskEl('qvPreviewBtn');
   previewButton.hidden = !(spotifyAlbumId(rec) || appleUrl);
   previewButton.setAttribute('aria-expanded', 'false');
@@ -4737,8 +4710,12 @@ function setSpotifyDestination(link, rec, id) {
   if (!rec) return;
   var desktop = document.getElementById(link.id.replace('Listen','Desktop'));
   if (desktop) {
-    if (id) desktop.href = 'spotify:album:' + id;
+    if (id) desktop.href = (link.id === 'qvListen' ? 'https://open.spotify.com/album/' : 'spotify:album:') + id;
     else desktop.removeAttribute('href');
+    if (link.id === 'qvListen') {
+      desktop.hidden = !id;
+      document.querySelector('.qvExtras [aria-controls="qvMore"]').hidden = !id && deskEl('qvLibrary').hidden;
+    }
     desktop.onclick = function(){ if (id) addPending(rec); };
   }
   const webUrl=id ? 'https://open.spotify.com/album/'+id : spotifySearchUrl(rec);
