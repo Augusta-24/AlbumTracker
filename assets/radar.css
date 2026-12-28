@@ -3,7 +3,7 @@
  background:#172336a6;color:var(--pale);font-size:13px
 }
 #releaseRadar summary{cursor:pointer;font-weight:700;padding:11px 12px;color:var(--text)}
-.radar-body{padding:0 12px 10px}
+.radar-body{padding:10px 12px}
 #releaseRadar p{color:var(--muted);margin:4px 0 9px}
 #radarReleases,#radarArtists{max-height:280px;overflow:auto;scrollbar-width:thin}
 .radar-release,#radarArtists>div{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border)}

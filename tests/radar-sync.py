@@ -1,7 +1,7 @@
 """Verify Radar sync between independent browser profiles with mocked services."""
 import json
 import shutil
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -56,7 +56,7 @@ with sync_playwright() as pw:
         page.goto('http://localhost/')
         page.locator('#loadingOverlay').wait_for(state='hidden')
         page.click('[data-page=discover]')
-        page.click('#releaseRadar > summary')
+        page.click('#releaseRadarTab')
         page.click('#radarManage > summary')
         return page
 
@@ -68,9 +68,15 @@ with sync_playwright() as pw:
     assert shared['follows']['test artist']['follow']
     assert shared['checks']['test artist']['releases'][0]['album'] == 'Shared EP'
 
+    shared['checks']['test artist']['releases'].append({
+        **shared['checks']['test artist']['releases'][0],
+        'album': 'Old cached release',
+        'date': (date.today()-timedelta(days=8)).isoformat(),
+    })
     second = device()
     second.get_by_role('button', name='Unfollow Test Artist').wait_for()
     second.locator('#radarReleases').get_by_text('Shared EP', exact=True).wait_for()
+    assert not second.locator('#radarReleases').get_by_text('Old cached release').count()
     assert requests == ['Test Artist'], requests
     second.get_by_role('button', name='Unfollow Test Artist').click()
     second.wait_for_function("localStorage.aj4_radarPendingFollows === '[]'")

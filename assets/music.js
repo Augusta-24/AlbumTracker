@@ -754,7 +754,16 @@ window.createSpinMusic = function createSpinMusic(app) {
     }catch(e){note.textContent=e.message;}
   }
   switcher('librarySwitch','libraryAlbums',library,showLibrary);
-  switcher('discoverSwitch','discoverAlbums',explore,showSongs);
+  const discoverTabs = [...el('discoverSwitch').children];
+  discoverTabs.forEach(tab => tab.onclick = () => {
+    for (const button of discoverTabs) {
+      const active = button === tab;
+      button.setAttribute('aria-pressed',String(active));
+      el(button.getAttribute('aria-controls')).hidden = !active;
+    }
+    app.refreshRadar();
+    if (tab.getAttribute('aria-controls') === 'exploreSongs') showSongs();
+  });
   function resume(){
     if(!explore.hidden && explore.dataset.interrupted)showSongs();
   }

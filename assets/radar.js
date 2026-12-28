@@ -3,7 +3,10 @@ window.createReleaseRadar = function createReleaseRadar(app) {
   const panel = el('releaseRadar');
   const day = 86400000;
   const freshness = day;
-  const windowDays = 90;
+  const windowDays = 7;
+  const releaseCutoff = () => Math.floor(Date.now()/day)*day - windowDays*day;
+  const tab = el('releaseRadarTab');
+  let wasVisible = false;
   const overrides = new Map(lsGet('radarFollows', []));
   const cache = new Map(lsGet('radarReleases', []));
   const pendingFollows = new Map(lsGet('radarPendingFollows', []));
@@ -58,7 +61,7 @@ window.createReleaseRadar = function createReleaseRadar(app) {
     return node;
   }
 
-  const visible = () => panel.open && app.owner() && el('page-discover').classList.contains('active') && !document.hidden;
+  const visible = () => !panel.hidden && app.owner() && el('page-discover').classList.contains('active') && !document.hidden;
 
   // Keep pending edits until acknowledged. A response cannot erase a newer local edit.
   function scheduleSync(delay, expedite=false) {
@@ -160,7 +163,7 @@ window.createReleaseRadar = function createReleaseRadar(app) {
 
   function render(artists) {
     const list = el('radarReleases');
-    const since = Date.now()-windowDays*day;
+    const since = releaseCutoff();
     const found = new Map();
     let checked = 0;
     for (const [key] of artists) {
@@ -168,7 +171,7 @@ window.createReleaseRadar = function createReleaseRadar(app) {
       if (!entry) continue;
       if (Date.now()-entry.checked < freshness) checked++;
       for (const release of entry.releases) {
-        if (Date.parse(release.date) < since) continue;
+        if (!(Date.parse(release.date) >= since)) continue;
         const releaseKey = key+'|'+app.editionBase(release.album);
         if (!found.has(releaseKey) || release.date < found.get(releaseKey).date) found.set(releaseKey, release);
       }
@@ -209,7 +212,7 @@ window.createReleaseRadar = function createReleaseRadar(app) {
       if (!response.ok) throw Error('Release lookup failed');
       const data = await response.json();
       if (!Array.isArray(data.results)) throw Error('Missing releases');
-      const since = Date.now()-windowDays*day;
+      const since = releaseCutoff();
       const releases = data.results.filter(item => {
         return typeof item.artistName === 'string' && item.artistName.length <= 120 && artistKey(item.artistName) === key &&
           typeof item.collectionName === 'string' && item.collectionName.length <= 240 &&
@@ -253,23 +256,22 @@ window.createReleaseRadar = function createReleaseRadar(app) {
   }
 
   function refresh() {
-    panel.hidden = !app.owner();
-    if (!visible()) {
+    tab.hidden = !app.owner();
+    const isVisible = visible();
+    const opening = isVisible && !wasVisible;
+    wasVisible = isVisible;
+    if (!isVisible) {
       clearTimeout(timer);
       timer = undefined;
       return;
     }
-    scheduleSync(0);
+    scheduleSync(0,opening);
     const artists = followedArtists();
     if (el('radarManage').open) renderArtists(artists);
     render(artists);
     if (timer === undefined) scan();
   }
 
-  panel.ontoggle = () => {
-    if (visible()) scheduleSync(0,true);
-    refresh();
-  };
   el('radarManage').ontoggle = () => {
     if (el('radarManage').open) renderArtists(followedArtists());
   };

@@ -28,6 +28,10 @@ def route(r):
         return r.fulfill(json={'results':[
             dict(artistName='Lately test artist',collectionName='Radar Test EP - EP',trackCount=3,
                  releaseDate=date.today().isoformat(),collectionViewUrl='https://music.apple.com/us/album/test/123'),
+            dict(artistName='Lately test artist',collectionName='Exactly a week',trackCount=8,
+                 releaseDate=(date.today()-timedelta(days=7)).isoformat()),
+            dict(artistName='Lately test artist',collectionName='Older than a week',trackCount=8,
+                 releaseDate=(date.today()-timedelta(days=8)).isoformat()),
             dict(artistName='Lately test artist',collectionName='Excluded - Single',trackCount=1,
                  releaseDate=date.today().isoformat())
         ]})
@@ -129,8 +133,12 @@ with sync_playwright() as pw:
     p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-label')==='Add to queue'")
     p.click('#qvSheet .sheet-close')
     p.click('[data-page=discover]')
-    p.click('#releaseRadar > summary')
+    p.click('#releaseRadarTab')
     p.locator('#radarReleases .radar-album').filter(has_text='Radar Test EP').wait_for()
+    assert p.locator('#discoverSwitch button').all_text_contents()==['Albums','Release Radar','Songs']
+    assert not p.is_visible('#discoverAlbums') and not p.is_visible('#exploreSongs')
+    assert p.locator('#radarReleases').get_by_text('Exactly a week').count()==1
+    assert not p.locator('#radarReleases').get_by_text('Older than a week').count()
     assert not p.locator('#radarReleases').get_by_text('Excluded').count()
     p.click('#radarManage > summary')
     p.get_by_role('button',name='Unfollow Lately test artist').click()
@@ -141,7 +149,7 @@ with sync_playwright() as pw:
     p.get_by_role('textbox',name='Artist to follow').fill('Unrated test artist')
     p.get_by_role('button',name='Follow',exact=True).click()
     p.get_by_role('button',name='Unfollow Unrated test artist').wait_for()
-    p.click('#releaseRadar > summary')
+    p.click('#discoverSwitch [aria-controls=discoverAlbums]')
     search_album('Add to queue')
     assert 'addDiscover' in posts,posts
     assert p.locator('#dList .q-card').count()>3

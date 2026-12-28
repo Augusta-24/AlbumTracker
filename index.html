@@ -709,9 +709,9 @@ button{touch-action:manipulation;}
 <script defer src="assets/rank.js?v=3"></script>
 <link rel="stylesheet" href="assets/lately.css?v=2">
 <script defer src="assets/lately.js?v=2"></script>
-<script defer src="assets/music.js?v=15"></script>
-<link rel="stylesheet" href="assets/radar.css?v=1">
-<script defer src="assets/radar.js?v=2"></script>
+<script defer src="assets/music.js?v=16"></script>
+<link rel="stylesheet" href="assets/radar.css?v=2">
+<script defer src="assets/radar.js?v=3"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
@@ -859,13 +859,13 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     </div>
   </section>
   <h2 id="pickedTitle">Picked for you</h2>
-  <div class="music-switch" id="discoverSwitch" role="group" aria-label="Discover">
-    <button aria-pressed="true">Albums</button><button aria-pressed="false">Songs</button>
+  <div class="music-switch" id="discoverSwitch" role="group" aria-label="Picked for you">
+    <button type="button" aria-controls="discoverAlbums" aria-pressed="true">Albums</button>
+    <button type="button" id="releaseRadarTab" aria-controls="releaseRadar" aria-pressed="false" hidden>Release Radar</button>
+    <button type="button" aria-controls="exploreSongs" aria-pressed="false">Songs</button>
   </div>
   <section id="exploreSongs" hidden></section>
-  <div id="discoverAlbums">
-  <details id="releaseRadar" hidden>
-    <summary>Release Radar</summary>
+  <section id="releaseRadar" aria-labelledby="releaseRadarTab" hidden>
     <div class="radar-body">
       <p id="radarStatus" role="status"></p>
       <div id="radarReleases" aria-label="Recent releases"></div>
@@ -880,7 +880,8 @@ html:not(.owner-mode) #railFooter{justify-content:center}
         <div id="radarArtists"></div>
       </details>
     </div>
-  </details>
+  </section>
+  <div id="discoverAlbums">
   <div class="discover-recs" id="discoverRecommendations">
     <div id="tryNewArea"></div>
     <div id="discoverRecCards" style="display:none;">
@@ -6182,7 +6183,7 @@ document.addEventListener('DOMContentLoaded', function() {
       playerRequest('play',body);
     },
     record:a=>CAT_BY_ID[a.id] || spotifyAlbumRec(a),
-    view:r=>openQuickView(r,{source:'songs'}),isSaved,toggleSaved
+    view:r=>openQuickView(r,{source:'songs'}),isSaved,toggleSaved,refreshRadar:()=>radar?.refresh()
   });
   if(window.createReleaseRadar)radar=window.createReleaseRadar({
     el:deskEl,artistKey,lsGet,lsSet,owner:isOwner,catalog:()=>CAT,score:prevScoreOf,
