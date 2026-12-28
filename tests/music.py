@@ -285,10 +285,14 @@ with sync_playwright() as pw:
     p.fill('#searchInput','Sleep Token')
     p.locator('.libItem').first.click()
     assert not p.is_visible('#qvLibrary') and not p.is_visible('#qvHistory')
-    p.click('[aria-controls=qvHistory]')
-    assert p.is_visible('#qvHistory')
-    p.click('[aria-controls=qvMore]')
-    assert not p.is_visible('#qvHistory')
+    more = p.get_by_role('button', name='More album details')
+    more.click()
+    assert more.get_attribute('aria-expanded')=='true'
+    assert p.is_visible('#qvHistory') and p.is_visible('#qvLibrary')
+    assert p.locator('#qvMoreActions').bounding_box()['y'] < p.locator('#qvHistory').bounding_box()['y']
+    more.click()
+    assert not p.is_visible('#qvHistory') and not p.is_visible('#qvLibrary')
+    more.click()
     p.once('dialog',lambda d:d.dismiss())
     p.click('#qvLibrary')
     assert p.is_visible('#qvLibrary')

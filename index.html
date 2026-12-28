@@ -385,23 +385,24 @@ html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
 .qv-meta{font-size:12px;color:#9eb1c8;margin-top:5px;line-height:1.5;}
 #qvScore{font-size:21px;font-weight:800;border:2px solid;border-radius:50%;width:52px;line-height:48px;text-align:center;}
 .qv-why{margin-top:14px;color:#bccce0;font-size:12px;line-height:1.5;padding-left:11px;border-left:2px solid #7498c4;}
-.qv-history:empty{display:none;}
-.qvExtras{display:flex;justify-content:space-between;gap:14px;margin-top:8px}
-.qvExtras button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:0;background:none;color:#adc0db;font-size:13px;font-weight:600;min-height:44px;padding:0 6px}
-.qvExtras button[hidden]{display:none}
-.qvExtras svg{width:15px;height:15px;flex:none}
-.qvExtras button[aria-expanded=true]{color:white}
-.qvExtras button[aria-controls="qvMore"]{margin-left:auto}
-#qvMore,#qvHistory{background:#ffffff08;border-radius:14px;padding:6px 12px}
-#qvMore:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
-#qvMore a,#qvLibrary{flex:1;min-width:max-content;text-align:center;font-size:13px;padding:12px 5px;margin:0}
-#qvMore a{color:#c5daff;text-decoration:none}
+#qvMore{background:#ffffff08;border-radius:14px;padding:4px 12px;margin-top:8px}
+#qvMoreActions:not([hidden]){display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#qvMoreActions a,#qvLibrary{flex:1;min-width:max-content;text-align:center;font-size:13px;padding:12px 5px;margin:0}
+#qvMoreActions a{color:#c5daff;text-decoration:none}
+#qvHistorySection{padding:8px 0 2px}
+#qvHistorySection h3{font-size:13px;margin:0 0 3px;color:var(--pale)}
+#qvMoreActions:not([hidden]) + #qvHistorySection{border-top:1px solid #ffffff14}
 .qv-hist-row{display:flex;align-items:center;gap:9px;color:#afc0d5;font-size:12px;padding:6px 0;}
 .qv-primary{display:flex;align-items:center;gap:7px;}
 .qv-primary{width:100%;margin:14px auto 0;justify-content:center;}
 .qv-primary :is(button,a):not([hidden]){display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;font-weight:700;min-height:44px;border-radius:999px;font-size:13px;margin:0;padding:0 8px;border:0;color:#09111c;white-space:nowrap;}
 .qv-primary svg{width:17px;height:17px;flex:none;}
 .qv-primary .qv-tool:not([hidden]){flex:0 0 44px;padding:0;border:1px solid var(--border-mid);background:var(--surface);color:var(--pale);}
+#qvMoreBtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media(max-width:350px){
+ .qv-primary{gap:5px}
+ .qv-primary :is(#qvListen,#qvLog button){padding-inline:4px}
+}
 .qv-primary .qv-tool:is(:hover,[aria-expanded="true"]){background:var(--surface2);border-color:var(--sky);}
 .btn-listen,#deckListen{text-decoration:none}
 .directPlay{background:var(--spotify);color:#07160e;font-size:14px;font-weight:700;border:0;border-radius:14px;cursor:pointer;width:100%;padding:13px;margin-top:14px}
@@ -1059,21 +1060,20 @@ html:not(.owner-mode) #railFooter{justify-content:center}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
         <button class="qv-tool" id="qvPreviewBtn" type="button" aria-label="Preview" title="Preview" aria-expanded="false" aria-controls="qvEmbed" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m5-8v12m5-15v18m5-14v10m4-7v4"/></svg></button>
+        <button class="qv-tool" id="qvMoreBtn" type="button" aria-label="More album details" title="More album details" aria-expanded="false" aria-controls="qvMore" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 9 7 7 7-7"/></svg>
+        </button>
       </div>
       <div class="qv-embed" id="qvEmbed"></div>
-      <div class="qvExtras">
-        <button type="button" aria-controls="qvHistory" aria-expanded="false" hidden>
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2.5 7M3 5v6h6m3-4v5l3 2"/></svg>
-          History
-        </button>
-        <button type="button" aria-controls="qvMore" aria-expanded="false">
-          More
-        </button>
-      </div>
-      <div class="qv-history" id="qvHistory" hidden></div>
       <div id="qvMore" hidden>
-        <a id="qvDesktop" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify</a>
-        <button id="qvLibrary" hidden></button>
+        <div id="qvMoreActions">
+          <a id="qvDesktop" target="_blank" rel="noopener noreferrer" hidden>Open in Spotify</a>
+          <button id="qvLibrary" type="button" hidden></button>
+        </div>
+        <section id="qvHistorySection" aria-labelledby="qvHistoryTitle" hidden>
+          <h3 id="qvHistoryTitle">History</h3>
+          <div id="qvHistory"></div>
+        </section>
       </div>
     </div>
   </div>
@@ -4561,18 +4561,16 @@ function openQuickView(rec, opts) {
     hist.appendChild(tr);
   }
 
-  const extras=document.querySelectorAll('.qvExtras button');
-  extras[0].hidden=!hist.childElementCount;
-  function expandExtra(active){
-    for(const btn of extras){
-      const panel=deskEl(btn.getAttribute('aria-controls'));
-      panel.hidden=btn!==active;
-      btn.setAttribute('aria-expanded',String(!panel.hidden));
-      if(!panel.hidden)panel.scrollIntoView({block:'nearest'});
-    }
-  }
-  expandExtra(null);
-  for(const btn of extras)btn.onclick=()=>expandExtra(btn.getAttribute('aria-expanded')==='true'?null:btn);
+  deskEl('qvHistorySection').hidden = !hist.childElementCount;
+  const moreButton = deskEl('qvMoreBtn');
+  const morePanel = deskEl('qvMore');
+  morePanel.hidden = true;
+  moreButton.setAttribute('aria-expanded', 'false');
+  moreButton.onclick = () => {
+    morePanel.hidden = !morePanel.hidden;
+    moreButton.setAttribute('aria-expanded', String(!morePanel.hidden));
+    if (!morePanel.hidden) morePanel.scrollIntoView({block:'nearest'});
+  };
   const member=CAT_BY_KEY[rec.key] || CAT_BY_ID[rec.id];
   const manage=deskEl('qvLibrary');
   manage.hidden=!isOwner() || !member;
@@ -4714,7 +4712,9 @@ function setSpotifyDestination(link, rec, id) {
     else desktop.removeAttribute('href');
     if (link.id === 'qvListen') {
       desktop.hidden = !id;
-      document.querySelector('.qvExtras [aria-controls="qvMore"]').hidden = !id && deskEl('qvLibrary').hidden;
+      const actions = deskEl('qvMoreActions');
+      actions.hidden = !id && deskEl('qvLibrary').hidden;
+      deskEl('qvMoreBtn').hidden = actions.hidden && deskEl('qvHistorySection').hidden;
     }
     desktop.onclick = function(){ if (id) addPending(rec); };
   }
@@ -5652,7 +5652,6 @@ var liveTrack = null, playerTimer, playerVersion = 0, playerBusy = false, retryA
 function canControl(){
   return isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('sp_controls',false);
 }
-var playbackHint = 'Start a song in Spotify on your computer or phone, then come back here to control playback.';
 function playerMessage(message){
   ['controlStatus','albumStatus'].forEach(function(id){deskEl(id).textContent=message;});
 }
@@ -5789,6 +5788,7 @@ async function playerRequest(action,body,rec){
     if(body){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body);}
     var res=await fetch('https://api.spotify.com/v1/me/player'+(action?'/'+action:''),options);
     if(!valid())return;
+    let inactive = res.status === 204;
     if(!res.ok){
       var err=await res.json().catch(function(){return {};});
       if(!valid())return;
@@ -5802,8 +5802,12 @@ async function playerRequest(action,body,rec){
         if(qvRec)controlButton('qv',qvRec);
       }
       delay=60000;
-      if(res.status===404 && (!reason || /device/i.test(reason))) throw Error(playbackHint);
-      throw Error('Spotify '+res.status+' · '+(reason||res.statusText));
+      if(res.status===404 && (!reason || /device/i.test(reason))){
+        if(action)throw Error('No active Spotify device.');
+        inactive = true;
+      }else{
+        throw Error('Spotify '+res.status+' · '+(reason||res.statusText));
+      }
     }
     if(action){
       if(rec){addPending(rec);trackMode=true;}
@@ -5813,7 +5817,7 @@ async function playerRequest(action,body,rec){
       delay=900;
       return;
     }
-    var data=res.status===204?null:await res.json();
+    var data=inactive?null:await res.json();
     if(!valid())return;
     observePlaylist(data);
 
@@ -5832,12 +5836,12 @@ async function playerRequest(action,body,rec){
       if(previousAlbum)spSync();
     }
     if(liveTrack && liveTrack.playing)delay=Math.max(2000,Math.min(15000,liveTrack.duration-liveTrack.progress+750));
-    playerMessage(!data?playbackHint:'');
+    playerMessage('');
     drawPanel(queueAlbums(),true);
   } catch(e){
     if(valid()){
       playerMessage(e.message || 'Spotify connection failed');
-      if(action && (!wide.matches || !rec))toast(e.message || playbackHint);
+      if(action && (!wide.matches || !rec))toast(e.message || 'Spotify connection failed');
       if(!action){updateListenClouds(null);liveTrack=null;drawPanel(queueAlbums(),true);}
     }
   } finally {
