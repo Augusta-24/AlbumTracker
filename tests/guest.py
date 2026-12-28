@@ -32,6 +32,11 @@ def route(r):
                  releaseDate=(date.today()-timedelta(days=7)).isoformat()),
             dict(artistName='Lately test artist',collectionName='Older than a week',trackCount=8,
                  releaseDate=(date.today()-timedelta(days=8)).isoformat()),
+            dict(artistName='Lately test artist',collectionName='Forthcoming Studio Album',trackCount=10,
+                 releaseDate=(date.today()+timedelta(days=120)).isoformat()),
+            *[dict(artistName='Lately test artist',collectionName=title,trackCount=12,
+                   releaseDate=date.today().isoformat()) for title in
+              ['Greatest Hits', 'Live at the Arena', 'An Album (Remastered 2026)']],
             dict(artistName='Lately test artist',collectionName='Excluded - Single',trackCount=1,
                  releaseDate=date.today().isoformat())
         ]})
@@ -139,6 +144,10 @@ with sync_playwright() as pw:
     assert not p.is_visible('#discoverAlbums') and not p.is_visible('#exploreSongs')
     assert p.locator('#radarReleases').get_by_text('Exactly a week').count()==1
     assert not p.locator('#radarReleases').get_by_text('Older than a week').count()
+    assert p.locator('#radarReleases').get_by_role('heading',name='Upcoming').count()==1
+    assert p.locator('#radarReleases').get_by_text('Forthcoming Studio Album').count()==1
+    for title in ['Greatest Hits', 'Live at the Arena', 'An Album (Remastered 2026)']:
+        assert not p.locator('#radarReleases').get_by_text(title,exact=True).count()
     assert not p.locator('#radarReleases').get_by_text('Excluded').count()
     p.click('#radarManage > summary')
     p.get_by_role('button',name='Unfollow Lately test artist').click()

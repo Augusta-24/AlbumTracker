@@ -4,7 +4,15 @@ window.createReleaseRadar = function createReleaseRadar(app) {
   const day = 86400000;
   const freshness = day;
   const windowDays = 7;
-  const releaseCutoff = () => Math.floor(Date.now()/day)*day - windowDays*day;
+  const todayUTC = () => Math.floor(Date.now()/day)*day;
+  const releaseCutoff = () => todayUTC() - windowDays*day;
+  function excludedTitle(title) {
+    const name = title.trim();
+    return app.excludedRelease(name) ||
+      /\s+[-–—]\s+single$/i.test(name) ||
+      /\b(?:greatest hits|the (?:very )?best of|essential collection|anthology)\b/i.test(name) ||
+      /(?:^|[:(–—]\s*|\s-\s)(?:best of|greatest hits|compilation|singles collection|the singles)(?:\b|$)/i.test(name);
+  }
   const tab = el('releaseRadarTab');
   let wasVisible = false;
   const overrides = new Map(lsGet('radarFollows', []));
@@ -171,24 +179,34 @@ window.createReleaseRadar = function createReleaseRadar(app) {
       if (!entry) continue;
       if (Date.now()-entry.checked < freshness) checked++;
       for (const release of entry.releases) {
-        if (!(Date.parse(release.date) >= since)) continue;
+        if (!(Date.parse(release.date) >= since) || excludedTitle(release.album)) continue;
         const releaseKey = key+'|'+app.editionBase(release.album);
         if (!found.has(releaseKey) || release.date < found.get(releaseKey).date) found.set(releaseKey, release);
       }
     }
-    const releases = [...found.values()].sort((a,b) => b.date.localeCompare(a.date));
+    const releases = [...found.values()];
+    const tomorrow = todayUTC()+day;
+    const byDate = (a,b) => a.date.localeCompare(b.date);
+    const recent = releases.filter(r=>Date.parse(r.date)<tomorrow).sort((a,b)=>byDate(b,a));
+    const upcoming = releases.filter(r=>Date.parse(r.date)>=tomorrow).sort(byDate);
     const focused = list.contains(document.activeElement);
     const focusIndex = focused ? [...list.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     const scroll = list.scrollTop;
-    list.replaceChildren(...releases.map(releaseRow));
+    list.replaceChildren();
+    for (const [label, entries] of [['New releases', recent], ['Upcoming', upcoming]]) {
+      if (!entries.length) continue;
+      const heading = document.createElement('h3');
+      heading.textContent = label;
+      list.append(heading,...entries.map(releaseRow));
+    }
     list.scrollTop = scroll;
     if (focusIndex >= 0) list.querySelectorAll('button')[focusIndex]?.focus({preventScroll:true});
-    if (artists.size && !releases.length && checked === artists.size) list.textContent = 'No albums or EPs found in the last '+windowDays+' days.';
+    if (artists.size && !releases.length && checked === artists.size) list.textContent = 'No recent or upcoming albums and EPs found.';
     const status = el('radarStatus');
     const message = syncMessage || (!artists.size ? 'Follow an artist, or rate an album 80+.' :
       retryAt > Date.now() ? 'Release checks paused. Try again shortly.' :
       checked < artists.size ? 'Checking releases · '+checked+' of '+artists.size+' artists up to date' :
-      'Last '+windowDays+' days · '+artists.size+' artists followed');
+      'Last '+windowDays+' days and upcoming · '+artists.size+' artists followed');
     if(status.textContent!==message)status.textContent=message;
     el('radarManageCount').textContent = String(artists.size);
   }
@@ -217,7 +235,8 @@ window.createReleaseRadar = function createReleaseRadar(app) {
         return typeof item.artistName === 'string' && item.artistName.length <= 120 && artistKey(item.artistName) === key &&
           typeof item.collectionName === 'string' && item.collectionName.length <= 240 &&
           (Number(item.trackCount) >= 4 || /\s+[-–]\s+ep$/i.test(item.collectionName)) &&
-          !/\s+[-–]\s+single$/i.test(item.collectionName) && !app.excludedRelease(item.collectionName) &&
+          item.isCompilation !== true && String(item.collectionType || '').toLowerCase() !== 'compilation' &&
+          !excludedTitle(item.collectionName) &&
           Date.parse(item.releaseDate) >= since;
       }).map(item=>({
         artist:item.artistName,
@@ -227,7 +246,9 @@ window.createReleaseRadar = function createReleaseRadar(app) {
         url:/^https:\/\/music\.apple\.com\//i.test(item.collectionViewUrl || '') ? item.collectionViewUrl.slice(0,600) : '',
         tracks:Number.isInteger(item.trackCount) && item.trackCount > 0 && item.trackCount <= 1000 ? item.trackCount : null
       }));
-      const entry = {checked:Date.now(),releases:releases.sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20)};
+      const checked = Date.now();
+      const closest = a => Math.abs(Date.parse(a.date)-checked);
+      const entry = {checked,releases:releases.sort((a,b)=>closest(a)-closest(b)).slice(0,20)};
       if ((cache.get(key)?.checked || 0) < entry.checked) {
         cache.set(key,entry);
         pendingChecks.set(key,entry);

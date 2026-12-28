@@ -73,10 +73,15 @@ with sync_playwright() as pw:
         'album': 'Old cached release',
         'date': (date.today()-timedelta(days=8)).isoformat(),
     })
+    shared['checks']['test artist']['releases'].append({
+        **shared['checks']['test artist']['releases'][0],
+        'album': 'The Very Best of Test Artist',
+    })
     second = device()
     second.get_by_role('button', name='Unfollow Test Artist').wait_for()
     second.locator('#radarReleases').get_by_text('Shared EP', exact=True).wait_for()
     assert not second.locator('#radarReleases').get_by_text('Old cached release').count()
+    assert not second.locator('#radarReleases').get_by_text('The Very Best of Test Artist').count()
     assert requests == ['Test Artist'], requests
     second.get_by_role('button', name='Unfollow Test Artist').click()
     second.wait_for_function("localStorage.aj4_radarPendingFollows === '[]'")

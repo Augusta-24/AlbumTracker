@@ -5,6 +5,7 @@
 #releaseRadar summary{cursor:pointer;font-weight:700;padding:11px 12px;color:var(--text)}
 .radar-body{padding:10px 12px}
 #releaseRadar p{color:var(--muted);margin:4px 0 9px}
+#radarReleases h3{margin:8px 0 5px;color:var(--sky);font-size:13px}
 #radarReleases,#radarArtists{max-height:280px;overflow:auto;scrollbar-width:thin}
 .radar-release,#radarArtists>div{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border)}
 #releaseRadar button{cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border-mid);border-radius:8px;padding:7px 10px}

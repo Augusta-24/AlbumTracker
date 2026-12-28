@@ -710,8 +710,8 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/lately.css?v=2">
 <script defer src="assets/lately.js?v=2"></script>
 <script defer src="assets/music.js?v=16"></script>
-<link rel="stylesheet" href="assets/radar.css?v=2">
-<script defer src="assets/radar.js?v=3"></script>
+<link rel="stylesheet" href="assets/radar.css?v=3">
+<script defer src="assets/radar.js?v=4"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
@@ -6187,7 +6187,7 @@ document.addEventListener('DOMContentLoaded', function() {
   });
   if(window.createReleaseRadar)radar=window.createReleaseRadar({
     el:deskEl,artistKey,lsGet,lsSet,owner:isOwner,catalog:()=>CAT,score:prevScoreOf,
-    editionBase,excludedRelease,details:r=>openQuickView(r,{source:'radar'}),
+    editionBase,excludedRelease:title=>albumIsAlternateEdition({name:title}),details:r=>openQuickView(r,{source:'radar'}),
     record:release=>{
       const key=recKey('',release.artist,release.album);
       return CAT_BY_KEY[key] || {key,id:'',ar:release.artist,al:release.album,
