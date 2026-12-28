@@ -39,9 +39,33 @@
     }
     return {days, first, scores};
   }
+  const missingGenre = /^(?:n[\s./_-]*a\.?|not[\s_-]+available|unavailable|unknown(?: genre)?|none|null|undefined|unspecified|not[\s_-]+specified|unclassified|[-–—?]+)$/i;
+  function primaryGenre(rec) {
+    return rec.gn?.map(value => value.trim()).find(value => value && !missingGenre.test(value));
+  }
+
+  function listeningInsight(data, leading, label) {
+    const {total, tagged, albumDays, repeat, newFinds} = data;
+    const count = n => n + (n === 1 ? ' album' : ' albums');
+    if (!total) return ['No listens logged', 'Last '+label];
+    if (leading && leading.count >= 5 && tagged >= albumDays/2 && leading.count > tagged/2) {
+      return [leading.genre+' is in rotation', Math.round(100*leading.count/tagged)+'% of your tagged album-days'];
+    }
+    if (newFinds.length >= 4 && newFinds.length >= total*.4) {
+      return ['Making new discoveries', count(newFinds.length)+' logged for the first time'];
+    }
+    if (repeat.length >= 3 && repeat.length >= total/3) {
+      return ['A steady rotation', 'You came back to '+count(repeat.length)+' on multiple days'];
+    }
+    if (total >= 12 && repeat.length <= total*.2) {
+      return ['A wide rotation', count(total-repeat.length)+' logged on just one day each'];
+    }
+    return ['Your listening at a glance', 'Last '+label];
+  }
+
   function summarize(log, start, end) {
     const calendar = [], albums = new Map(), genres = new Map(), weekdays = Array(7).fill(0);
-    let active = 0, tagged = 0;
+    let active = 0, tagged = 0, albumDays = 0;
     for (let day = start; day < end; day = addDays(day, 1)) {
       const records = [...(log.days.get(dayKey(day))?.values() || [])];
       calendar.push({day, records});
@@ -49,12 +73,13 @@
         active++;
         weekdays[day.getDay()]++;
       }
+      albumDays += records.length;
       for (const rec of records) {
         const entry = albums.get(rec.key) || {rec, days:0, last:day};
         entry.days++;
         entry.last = day;
         albums.set(rec.key, entry);
-        const genre = rec.gn?.[0];
+        const genre = primaryGenre(rec);
         if (genre) {
           const key = genre.toLowerCase(), group = genres.get(key) || {genre, count:0};
           group.count++;
@@ -69,7 +94,7 @@
       const first = log.first.get(rec.key);
       return first?.isNew && first.date >= start;
     }).sort((a,b) => log.first.get(b.rec.key).date-log.first.get(a.rec.key).date);
-    return {calendar, genres, tagged, active, weekdays, repeat, newFinds, total:albums.size};
+    return {calendar, genres, tagged, albumDays, active, weekdays, repeat, newFinds, total:albums.size};
   }
   function ratingStats(entries, start) {
     const latest = new Map();
@@ -105,7 +130,7 @@
       if (/^https?:\/\//i.test(rec.im || '')) cover.src = rec.im;
       button.append(cover);
       button.insertAdjacentHTML('beforeend', '<span><b>'+esc(rec.al)+'</b><small>'+esc(rec.ar)+'</small></span>'+
-        '<small>'+esc(caption)+'</small>');
+        (caption ? '<small>'+esc(caption)+'</small>' : ''));
       button.onclick = () => { dialog.close(); details(rec); };
       return button;
     }
@@ -122,6 +147,7 @@
     function renderCalendar(calendar) {
       const grid = content.querySelector('.lately-calendar');
       const detail = content.querySelector('.lately-day');
+      const albumList = content.querySelector('.lately-day-albums');
       const cells = calendar.map(({day, records}) => {
         const button = document.createElement('button');
         button.type = 'button';
@@ -142,9 +168,9 @@
         const cell = cells[index], {day,records} = calendar[index];
         cell.setAttribute('aria-pressed','true');
         cell.tabIndex = 0;
-        detail.innerHTML = '<b>'+fullDate.format(day)+'</b><span>'+
-          (records.length ? esc(records.slice(0,3).map(rec=>rec.al).join(' · ')) : 'No albums logged')+'</span>';
-        if (records.length > 3) detail.lastElementChild.append(' · +'+(records.length-3)+' more');
+        detail.firstElementChild.textContent = fullDate.format(day);
+        detail.lastElementChild.textContent = records.length ? albumCount(records.length)+' logged' : 'No albums logged';
+        albumList.replaceChildren(...records.map(rec => albumButton(rec)));
       }
       const offsets = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7};
       cells.forEach((button,i) => {
@@ -161,7 +187,8 @@
       const last = calendar.findLastIndex(entry => entry.records.length > 0);
       select(last < 0 ? calendar.length-1 : last);
       const scroll = grid.parentElement;
-      scroll.scrollTop = scroll.scrollHeight;
+      const cell = cells[selected].getBoundingClientRect();
+      scroll.scrollTop += Math.max(0, cell.bottom - scroll.getBoundingClientRect().bottom);
     }
 
     function render() {
@@ -170,11 +197,7 @@
       const now = summarize(log,start,end);
       const before = summarize(log,startOfRange(start,period),start);
       const genres = [...now.genres.entries()].sort((a,b)=>b[1].count-a[1].count).slice(0,3);
-      const leading = genres[0]?.[1];
-      const headline = leading && leading.count >= 3 ? leading.genre+' is in rotation'
-        : now.repeat.length ? 'Back for another listen'
-        : now.total ? albumCount(now.total)+' in the mix'
-        : 'A quiet stretch';
+      const [headline, insight] = listeningInsight(now, genres[0]?.[1], periods[period]);
       const description = now.total
         ? albumCount(now.total)+' logged across '+dayCount(now.active)+
           (now.repeat.length ? ' · '+albumCount(now.repeat.length)+' played on multiple days.' : '.')
@@ -193,11 +216,21 @@
           '%"></i></div><span>'+percent+'%'+(delta == null ? '' : ' ('+(delta > 0 ? '+' : '')+delta+' pp)')+'</span></div>';
       }).join('') : '<p>No genre tags on the albums logged in this period.</p>';
 
-      content.innerHTML = `<div class="lately-pair">
-        <section class="lately-panel lately-hero"><small>Last ${periods[period]}</small><h3>${esc(headline)}</h3><p>${description}</p></section>
-        <section class="lately-panel"><h3>Listening footprint</h3><p>Pick a day to see your logged albums.</p>
-          <div class="lately-footprint"><div class="lately-calendar-scroll"><div class="lately-calendar" role="group" aria-label="Logged listening days"></div></div><div class="lately-day" aria-live="polite"></div></div>
-        </section></div>
+      content.innerHTML = `<section class="lately-panel lately-hero">
+          <div><h3>${esc(headline)}</h3><p>${insight}</p></div>
+          <dl class="lately-metrics">
+            <div><dt>Albums</dt><dd>${now.total}</dd></div>
+            <div><dt>Active days</dt><dd>${now.active}</dd></div>
+            <div><dt>New finds</dt><dd>${now.newFinds.length}</dd></div>
+          </dl>
+        </section>
+        <section class="lately-panel"><h3>Listening footprint</h3>
+          <div class="lately-footprint">
+            <div class="lately-calendar-scroll"><div class="lately-calendar" role="group" aria-label="Logged listening days"></div></div>
+            <div class="lately-day" aria-live="polite"><b></b><span></span></div>
+          </div>
+          <div class="lately-day-albums" role="group" aria-label="Albums on the selected day"></div>
+        </section>
         <div class="lately-pair">
           <section class="lately-panel"><h3>Taste on the move</h3><p>Share of tagged album-days · change from the prior period</p>${legend}</section>
           <section class="lately-panel"><h3>Your listening rhythm</h3><p>${rhythm}</p>

@@ -21,14 +21,17 @@
 .lately-panel h3{margin:0 0 3px;color:var(--text);font-size:15px;letter-spacing:-.02em}
 .lately-panel p{margin:2px 0 5px}
 .lately-panel.lately-hero{
- display:flex;flex-direction:column;justify-content:center;padding:14px 16px;
- background:radial-gradient(ellipse at 0 0,#764671,transparent 75%),linear-gradient(135deg,#24263c,#1c5063);
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 22px;padding:12px 14px;
+ background:radial-gradient(ellipse at 0 0,#704666,transparent 78%),linear-gradient(135deg,#20233b,#1b4e61);
  border-color:#896f9861
 }
-.lately-hero small{color:#edcbea}
-.lately-hero h3{font-size:clamp(23px,3.3vw,34px);line-height:1.06;letter-spacing:-.045em;margin:5px 0}
-.lately-hero p{color:#e0e8f4}
-.lately-footprint{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:9px}
+.lately-hero h3{font-size:clamp(20px,3.1vw,29px);line-height:1.1;letter-spacing:-.045em}
+.lately-hero p{color:#dbe4f6;margin:3px 0 0}
+.lately-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:0}
+.lately-metrics>div{display:flex;flex-direction:column-reverse;min-width:70px;padding:5px 8px;border-radius:8px;background:#0a182a66;text-align:center}
+.lately-metrics dt{color:#d5e3f5;font-size:10px;white-space:nowrap}
+.lately-metrics dd{margin:0;color:#f2f7ff;font-size:21px;line-height:1.1;font-weight:750;font-variant-numeric:tabular-nums}
+.lately-footprint{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:5px}
 .lately-calendar-scroll{max-height:111px;overflow:auto;scrollbar-width:thin;padding:2px}
 .lately-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
 .lately-calendar button{border:0;border-radius:4px;padding:0;background:#263852;min-height:16px;cursor:pointer}
@@ -39,6 +42,9 @@
 .lately-day{padding:5px 0 5px 9px;border-left:1px solid #374a63;overflow-wrap:anywhere}
 .lately-day b,.lately-day span{display:block}
 .lately-day b{color:var(--text)}
+.lately-day-albums:not(:empty){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;margin-top:7px}
+.lately-day-albums .lately-album{grid-template-columns:40px minmax(0,1fr)}
+.lately-day-albums .lately-album img{width:40px;height:40px}
 .lately-genre{display:grid;grid-template-columns:minmax(0,1fr) 1fr auto;align-items:center;gap:8px;margin-top:6px}
 .lately-genre b{color:var(--text);overflow-wrap:anywhere}
 .lately-track{height:6px;border-radius:8px;background:#253753;overflow:hidden;margin-top:3px}
@@ -60,7 +66,9 @@
 .lately-ratings th:first-child{text-align:left}
 @media(max-width:600px){
  #latelyDialog{width:100%;max-width:none;max-height:90dvh;margin:0;inset:auto 0 0;padding:0 10px calc(14px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
- .lately-pair{grid-template-columns:1fr}
+ .lately-pair,.lately-panel.lately-hero,.lately-day-albums:not(:empty){grid-template-columns:1fr}
+ .lately-footprint{grid-template-columns:1fr;gap:3px}
+ .lately-day{display:flex;justify-content:space-between;gap:6px;border-left:0;padding-left:0}
  .lately-heading h2{font-size:23px}.lately-periods button{padding-inline:5px}
  .lately-calendar button{min-height:21px}
 }
