@@ -1,11 +1,17 @@
 """Browser regression for guest and owner controls. All network requests are intercepted."""
 import json
 import shutil
+from datetime import date, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 catalog = json.load(open('preview/catalog.json'))
 catalog['discover'] = catalog['journey'][:8]
+catalog['listens'] = catalog.get('listens', []) + [
+    dict(ar='Lately test artist', al='Lately test album', sc=score,
+         ts=(date.today() - timedelta(days=days)).isoformat() + 'T12:00:00')
+    for days, score in [(2, 89), (1, 92)]
+]
 errors, posts = [], []
 
 def route(r):
@@ -91,6 +97,30 @@ with sync_playwright() as pw:
     p.fill('#pinInput','test')
     p.click('#pinSubmit')
     p.wait_for_selector('#settingsBtn')
+    p.click('[data-page=listen]')
+    p.get_by_role('button', name='Lately', exact=True).click()
+    lately=p.get_by_role('dialog', name='Lately')
+    assert lately.is_visible()
+    assert lately.locator('.lately-calendar button').count()==30
+    lately.get_by_role('button', name='7 days', exact=True).click()
+    assert lately.locator('.lately-calendar button').count()==7
+    lately.locator('.lately-calendar button').last.click()
+    assert 'No albums logged' in lately.locator('.lately-day').inner_text()
+    p.keyboard.press('Escape')
+    assert not lately.is_visible()
+    p.get_by_role('button', name='Lately', exact=True).click()
+    lately.locator('#latelyRepeat button').filter(has_text='Lately test album').click()
+    assert not lately.is_visible()
+    assert p.locator('#qvAl').inner_text()=='Lately test album'
+    bookmark=p.locator('#qvSheet .qv-top #qvSave')
+    assert bookmark.is_visible() and not bookmark.inner_text().strip()
+    assert bookmark.get_attribute('aria-label')=='Add to queue'
+    bookmark.click()
+    p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-pressed')==='true'")
+    assert bookmark.get_attribute('aria-label')=='Remove from queue'
+    bookmark.click()
+    p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-pressed')==='false'")
+    p.click('#qvSheet .sheet-close')
     search_album('Add to queue')
     assert 'addDiscover' in posts,posts
     assert p.locator('#dList .q-card').count()>3

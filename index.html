@@ -440,7 +440,10 @@ html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
 #qvLog .rd-save{background:#edf3ff;}
 .qv-actions{margin-top:9px;justify-content:space-around;}
 .qv-actions button{background:none;border:0;color:#c7d6ea;font-size:12px;min-height:42px;padding:0 2px;}
-.qv-actions button.saved{color:var(--gold);}
+#qvSave{position:absolute;left:16px;top:9px;width:38px;height:38px;background:#0b121ec9;color:var(--pale);border-color:#ffffff36}
+#qvSave svg{width:19px;height:19px}
+#qvSave[aria-pressed="true"]{color:var(--gold)}
+#qvSave[aria-pressed="true"] svg{fill:currentColor}
 .qv-actions svg{width:16px;height:16px;flex-shrink:0;}
 .qv-sub{justify-content:center;flex-wrap:wrap;gap:0 16px;font-size:12px;}
 .qv-sub a{text-decoration:none;padding:8px 0;}
@@ -711,6 +714,8 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/listen.css?v=7">
 <link rel="stylesheet" href="assets/rank.css?v=3">
 <script defer src="assets/rank.js?v=3"></script>
+<link rel="stylesheet" href="assets/lately.css?v=1">
+<script defer src="assets/lately.js?v=1"></script>
 <script defer src="assets/music.js?v=14"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
@@ -765,6 +770,9 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     </button>
     <button class="icon-btn" aria-label="Dig the crate" title="Dig the crate" id="crateBtn">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+    </button>
+    <button class="icon-btn" id="latelyOpen" type="button" aria-label="Lately" title="Lately" aria-haspopup="dialog">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 7-8m-5 0h5v5"/></svg>
     </button>
     <button class="icon-btn" id="ownerLogin" aria-label="Owner sign in" title="Owner sign in">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
@@ -1009,11 +1017,26 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   <button id="qrReview" hidden>Review skipped</button>
   <footer>Ratings won’t add listens to History.<div role="status" id="qrStatus"></div><button id="qrRetry" hidden>Retry sync</button></footer>
 </dialog>
+<dialog id="latelyDialog" aria-labelledby="latelyTitle">
+  <div class="lately-heading">
+    <h2 id="latelyTitle">Lately</h2>
+    <div class="lately-periods" role="group" aria-label="Listening period">
+      <button type="button" data-period="week" aria-pressed="false">7 days</button>
+      <button type="button" data-period="month" aria-pressed="true">30 days</button>
+      <button type="button" data-period="year" aria-pressed="false">12 months</button>
+    </div>
+    <form method="dialog"><button class="icon-btn" type="submit" aria-label="Close Lately" autofocus>×</button></form>
+  </div>
+  <div id="latelyContent"></div>
+</dialog>
 <div class="sheet-wrap" id="qvWrap">
   <div class="sheet-backdrop" data-close="qv"></div>
   <div class="sheet" id="qvSheet">
     <div class="qv-glow" aria-hidden="true"><img id="qvBackdrop" alt=""></div>
     <div class="qv-top">
+      <button class="icon-btn" id="qvSave" type="button" aria-label="Add to queue" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      </button>
       <div id="coverTabs" hidden><button aria-pressed="true">Album</button><button aria-pressed="false">Tracks</button></div>
       <button class="sheet-close" data-close="qv" type="button" aria-label="Close album details">&times;</button>
     </div>
@@ -1042,10 +1065,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
         <div id="qvLog" style="display:none;"><div id="qvLogChips"></div></div>
       </div>
       <div class="qv-actions">
-        <button class="btn-sec" id="qvSave">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-          <span id="qvSaveTxt">+ Add to queue</span>
-        </button>
         <button class="btn-sec" id="qvSimilar">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           Similar
@@ -1594,8 +1613,8 @@ function buildCatalog() {
 
   DB.revisit.forEach(function(r) {
     var rec = getOrCreateRec(r.id || '', r.ar, r.al);
-    var d = parseAnyDate(r.dt) || JOURNEY_END;
-    rec.events.push({date: d, type: 'revisit', sc: r.rs != null && r.rs !== '' ? parseInt(r.rs) : null, prevSc: r.js != null && r.js !== '' ? parseInt(r.js) : null});
+    var d = parseAnyDate(r.dt);
+    rec.events.push({date: d || JOURNEY_END, dated: !!d, type: 'revisit', sc: r.rs != null && r.rs !== '' ? parseInt(r.rs) : null, prevSc: r.js != null && r.js !== '' ? parseInt(r.js) : null});
   });
 
   DB.listens.forEach(function(l) {
@@ -1946,6 +1965,14 @@ function queueLabel(rec) {
   if (change) return change.removing ? 'Removing…' : 'Saving…';
   return isSaved(rec) ? 'Remove from queue' : 'Add to queue';
 }
+function updateAlbumBookmark(rec) {
+  const button = deskEl('qvSave');
+  const label = queueLabel(rec);
+  button.disabled = pendingQueue.has(rec.key);
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.setAttribute('aria-pressed', String(isSaved(rec)));
+}
 function queueInfo(item) {
   if (item.pending) return 'Saving…';
   if (item.rec.unresolved) return item.rec.id ? 'Open in Spotify · Connect to restore details' : 'Saved on this device';
@@ -1968,10 +1995,8 @@ function refreshQueue() {
 function updateQueueControls() {
   renderQueue();
   if (qvRec) {
-    document.getElementById('qvSave').disabled = pendingQueue.has(qvRec.key);
+    updateAlbumBookmark(qvRec);
     document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(qvRec) || pendingQueue.has(qvRec.key);
-    document.getElementById('qvSaveTxt').textContent = queueLabel(qvRec);
-    document.getElementById('qvSave').classList.toggle('saved',isSaved(qvRec));
   }
   var current = crateRec(0);
   if (current) document.getElementById('crateSave').textContent = queueLabel(current);
@@ -4574,10 +4599,8 @@ function openQuickView(rec, opts) {
     manage.onclick=()=>setLibraryHidden(member,!hidden);
   }
   // save state
-  document.getElementById('qvSave').disabled = pendingQueue.has(rec.key);
+  updateAlbumBookmark(rec);
   document.getElementById('qvDismiss').hidden = qvSource !== 'homeLike' || isSaved(rec) || pendingQueue.has(rec.key);
-  document.getElementById('qvSave').classList.toggle('saved', isSaved(rec));
-  document.getElementById('qvSaveTxt').textContent = queueLabel(rec);
 
   // links
   bindSpotifyLink(deskEl('qvListen'), rec);
@@ -6080,6 +6103,10 @@ function initRail(){
 }
 function initDesk(){
   initRail();
+  window.initLately?.({
+    catalog: () => CAT, esc,
+    details: rec => openQuickView(rec, {source:'lately'})
+  });
   deskEl('closeDaily').onclick=function(){
     dailyDeck=null;
     trackMode=!!liveTrack;

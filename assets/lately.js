@@ -1,0 +1,248 @@
+(() => {
+  const periods = {week: '7 days', month: '30 days', year: '12 months'};
+  const fullDate = new Intl.DateTimeFormat(undefined, {weekday:'short', month:'short', day:'numeric', year:'numeric'});
+  const shortDate = new Intl.DateTimeFormat(undefined, {month:'short', day:'numeric'});
+  const weekday = new Intl.DateTimeFormat(undefined, {weekday:'long'});
+  const dayKey = date => [date.getFullYear(), date.getMonth()+1, date.getDate()].join('-');
+  function addDays(date, days) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()+days);
+  }
+  function yearEarlier(date) {
+    const year = date.getFullYear()-1, month = date.getMonth();
+    return new Date(year, month, Math.min(date.getDate(), new Date(year, month+1, 0).getDate()));
+  }
+  function startOfRange(end, period) {
+    return period === 'year' ? yearEarlier(end) : addDays(end, period === 'week' ? -7 : -30);
+  }
+  function listenDay(event) {
+    if (event.dated === false || !(event.date instanceof Date) || !Number.isFinite(+event.date)) return null;
+    if (event.type === 'listen' && !Number.isFinite(Date.parse(event.ts))) return null;
+    return addDays(event.date, 0);
+  }
+  function history(catalog, end) {
+    const days = new Map(), first = new Map(), scores = [];
+    for (const rec of catalog) {
+      for (const event of rec.events || []) {
+        const date = listenDay(event);
+        if (!date || date >= end) continue;
+        const key = dayKey(date);
+        if (!days.has(key)) days.set(key, new Map());
+        days.get(key).set(rec.key, rec);
+        if (!first.has(rec.key) || date < first.get(rec.key).date) {
+          first.set(rec.key, {date, isNew: !rec.heardBefore && event.type !== 'revisit' &&
+            !event.revisitFlag && event.prevSc == null});
+        }
+        if (event.sc != null && event.sc !== '' && Number.isFinite(Number(event.sc))) {
+          scores.push({rec, date, time: +event.date, score:Number(event.sc)});
+        }
+      }
+    }
+    return {days, first, scores};
+  }
+  function summarize(log, start, end) {
+    const calendar = [], albums = new Map(), genres = new Map(), weekdays = Array(7).fill(0);
+    let active = 0, tagged = 0;
+    for (let day = start; day < end; day = addDays(day, 1)) {
+      const records = [...(log.days.get(dayKey(day))?.values() || [])];
+      calendar.push({day, records});
+      if (records.length) {
+        active++;
+        weekdays[day.getDay()]++;
+      }
+      for (const rec of records) {
+        const entry = albums.get(rec.key) || {rec, days:0, last:day};
+        entry.days++;
+        entry.last = day;
+        albums.set(rec.key, entry);
+        const genre = rec.gn?.[0];
+        if (genre) {
+          const key = genre.toLowerCase(), group = genres.get(key) || {genre, count:0};
+          group.count++;
+          tagged++;
+          genres.set(key, group);
+        }
+      }
+    }
+    const picks = [...albums.values()];
+    const repeat = picks.filter(entry => entry.days > 1).sort((a,b) => b.days-a.days || b.last-a.last);
+    const newFinds = picks.filter(({rec}) => {
+      const first = log.first.get(rec.key);
+      return first?.isNew && first.date >= start;
+    }).sort((a,b) => log.first.get(b.rec.key).date-log.first.get(a.rec.key).date);
+    return {calendar, genres, tagged, active, weekdays, repeat, newFinds, total:albums.size};
+  }
+  function ratingStats(entries, start) {
+    const latest = new Map();
+    for (const entry of entries) {
+      if (entry.date >= start && (!latest.has(entry.rec.key) || entry.time >= latest.get(entry.rec.key).time)) {
+        latest.set(entry.rec.key, entry);
+      }
+    }
+    const scores = [...latest.values()].map(entry => entry.score);
+    return scores.length ? [
+      (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(1),
+      scores.length,
+      Math.round(100*scores.filter(score=>score>=90).length/scores.length)+'%'
+    ] : ['—', 0, '—'];
+  }
+
+  window.initLately = ({catalog, details, esc}) => {
+    const dialog = document.getElementById('latelyDialog');
+    const content = document.getElementById('latelyContent');
+    const buttons = [...dialog.querySelectorAll('[data-period]')];
+    let period = 'month', log, end;
+    const dayCount = n => n + (n === 1 ? ' day' : ' days');
+    const albumCount = n => n + (n === 1 ? ' album' : ' albums');
+    const share = (count,total) => total ? Math.round(100*count/total) : 0;
+
+    function albumButton(rec, caption) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lately-album';
+      const cover = document.createElement('img');
+      cover.alt = '';
+      cover.loading = 'lazy';
+      if (/^https?:\/\//i.test(rec.im || '')) cover.src = rec.im;
+      button.append(cover);
+      button.insertAdjacentHTML('beforeend', '<span><b>'+esc(rec.al)+'</b><small>'+esc(rec.ar)+'</small></span>'+
+        '<small>'+esc(caption)+'</small>');
+      button.onclick = () => { dialog.close(); details(rec); };
+      return button;
+    }
+
+    function fillShelf(id, entries, caption) {
+      const shelf = content.querySelector(id);
+      if (!entries.length) {
+        shelf.textContent = id === '#latelyRepeat' ? 'No albums logged on multiple days.' : 'No first listens in this period.';
+        return;
+      }
+      shelf.append(...entries.slice(0, 3).map(entry => albumButton(entry.rec, caption(entry))));
+    }
+
+    function renderCalendar(calendar) {
+      const grid = content.querySelector('.lately-calendar');
+      const detail = content.querySelector('.lately-day');
+      const cells = calendar.map(({day, records}) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.level = Math.min(3, records.length);
+        button.setAttribute('aria-label', fullDate.format(day)+', '+albumCount(records.length));
+        button.setAttribute('aria-pressed', 'false');
+        button.tabIndex = -1;
+        return button;
+      });
+      cells[0].style.gridColumnStart = (calendar[0].day.getDay()+6)%7+1;
+      let selected;
+      function select(index) {
+        if (selected != null) {
+          cells[selected].setAttribute('aria-pressed','false');
+          cells[selected].tabIndex = -1;
+        }
+        selected = index;
+        const cell = cells[index], {day,records} = calendar[index];
+        cell.setAttribute('aria-pressed','true');
+        cell.tabIndex = 0;
+        detail.innerHTML = '<b>'+fullDate.format(day)+'</b><span>'+
+          (records.length ? esc(records.slice(0,3).map(rec=>rec.al).join(' · ')) : 'No albums logged')+'</span>';
+        if (records.length > 3) detail.lastElementChild.append(' · +'+(records.length-3)+' more');
+      }
+      const offsets = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7};
+      cells.forEach((button,i) => {
+        button.onclick = () => select(i);
+        button.onkeydown = event => {
+          const offset = offsets[event.key];
+          if (offset === undefined || !cells[i+offset]) return;
+          event.preventDefault();
+          select(i+offset);
+          cells[i+offset].focus();
+        };
+      });
+      grid.append(...cells);
+      const last = calendar.findLastIndex(entry => entry.records.length > 0);
+      select(last < 0 ? calendar.length-1 : last);
+      const scroll = grid.parentElement;
+      scroll.scrollTop = scroll.scrollHeight;
+    }
+
+    function render() {
+      buttons.forEach(button => button.setAttribute('aria-pressed',String(button.dataset.period === period)));
+      const start = startOfRange(end,period);
+      const now = summarize(log,start,end);
+      const before = summarize(log,startOfRange(start,period),start);
+      const genres = [...now.genres.entries()].sort((a,b)=>b[1].count-a[1].count).slice(0,3);
+      const leading = genres[0]?.[1];
+      const headline = leading && leading.count >= 3 ? leading.genre+' is in rotation'
+        : now.repeat.length ? 'Back for another listen'
+        : now.total ? albumCount(now.total)+' in the mix'
+        : 'A quiet stretch';
+      const description = now.total
+        ? albumCount(now.total)+' logged across '+dayCount(now.active)+
+          (now.repeat.length ? ' · '+albumCount(now.repeat.length)+' played on multiple days.' : '.')
+        : 'Albums will show up here when you log a listen.';
+      const busiest = Math.max(...now.weekdays);
+      const topDays = now.weekdays.filter(count => count === busiest).length;
+      const rhythm = busiest > 1 && topDays === 1
+        ? weekday.format(addDays(new Date(2026,0,4),now.weekdays.indexOf(busiest)))+' was your most active day of the week.'
+        : dayCount(now.active)+' active out of '+now.calendar.length+'.';
+      const annual = ratingStats(log.scores,startOfRange(end,'year'));
+      const monthly = ratingStats(log.scores,startOfRange(end,'month'));
+      const legend = genres.length ? genres.map(([key,{genre,count}]) => {
+        const percent = share(count,now.tagged);
+        const delta = before.tagged ? percent-share(before.genres.get(key)?.count || 0,before.tagged) : null;
+        return '<div class="lately-genre"><b>'+esc(genre)+'</b><div class="lately-track" aria-hidden="true"><i style="--share:'+percent+
+          '%"></i></div><span>'+percent+'%'+(delta == null ? '' : ' ('+(delta > 0 ? '+' : '')+delta+' pp)')+'</span></div>';
+      }).join('') : '<p>No genre tags on the albums logged in this period.</p>';
+
+      content.innerHTML = `<div class="lately-pair">
+        <section class="lately-panel lately-hero"><small>Last ${periods[period]}</small><h3>${esc(headline)}</h3><p>${description}</p></section>
+        <section class="lately-panel"><h3>Listening footprint</h3><p>Pick a day to see your logged albums.</p>
+          <div class="lately-footprint"><div class="lately-calendar-scroll"><div class="lately-calendar" role="group" aria-label="Logged listening days"></div></div><div class="lately-day" aria-live="polite"></div></div>
+        </section></div>
+        <div class="lately-pair">
+          <section class="lately-panel"><h3>Taste on the move</h3><p>Share of tagged album-days · change from the prior period</p>${legend}</section>
+          <section class="lately-panel"><h3>Your listening rhythm</h3><p>${rhythm}</p>
+            <div class="lately-track" aria-hidden="true"><i style="--share:${share(now.active,now.calendar.length)}%"></i></div>
+            <h3 class="lately-subhead">New ground vs. familiar</h3><p>${now.newFinds.length} first listens · ${now.total-now.newFinds.length} familiar or previously heard</p>
+            <div class="lately-track lately-mix" aria-hidden="true"><i style="--share:${share(now.newFinds.length,now.total)}%"></i></div>
+          </section>
+        </div>
+        <div class="lately-pair">
+          <section class="lately-panel"><div class="lately-shelf-head"><h3>On repeat</h3><button type="button" id="latelyCopy" ${now.total ? '' : 'disabled'}>Copy recap</button></div><div id="latelyRepeat"></div><p id="latelyStatus" role="status"></p></section>
+          <section class="lately-panel"><h3>New finds</h3><div id="latelyNew"></div></section>
+        </div>
+        <section class="lately-panel"><h3>This week last year</h3><div id="latelyFlashback"></div></section>
+        <details class="lately-ratings"><summary>Rating snapshot</summary>
+          <table><thead><tr><th scope="col">Ratings</th><th scope="col">30 days</th><th scope="col">12 months</th></tr></thead>
+          <tbody>${['Average rating','Albums rated','Share rated 90+'].map((label,i)=>'<tr><th scope="row">'+label+'</th><td>'+monthly[i]+'</td><td>'+annual[i]+'</td></tr>').join('')}</tbody></table>
+        </details>`;
+      renderCalendar(now.calendar);
+      fillShelf('#latelyRepeat',now.repeat,entry => dayCount(entry.days)+' logged');
+      fillShelf('#latelyNew',now.newFinds,entry => shortDate.format(log.first.get(entry.rec.key).date));
+      const anniversary = yearEarlier(end);
+      const flashback = summarize(log,addDays(anniversary,-7),anniversary).calendar
+        .find(entry => entry.records.length);
+      const throwback = content.querySelector('#latelyFlashback');
+      if (flashback) throwback.append(albumButton(flashback.records[0], 'Revisit · '+shortDate.format(flashback.day)));
+      else throwback.textContent = 'No logged albums from that week.';
+      content.querySelector('#latelyCopy').onclick = async () => {
+        const picks = [...new Set([...now.repeat.slice(0,2), ...now.newFinds.slice(0,2)].map(({rec}) => rec.al+' by '+rec.ar))];
+        const recap = 'Last '+periods[period]+': '+description+(picks.length ? ' A few from the mix: '+picks.join('; ')+'.' : '');
+        const status = content.querySelector('#latelyStatus');
+        try {
+          await navigator.clipboard.writeText(recap);
+          status.textContent = 'Recap copied.';
+        } catch {
+          status.textContent = recap;
+        }
+      };
+    }
+
+    buttons.forEach(button => button.onclick = () => { period = button.dataset.period; render(); });
+    document.getElementById('latelyOpen').onclick = () => {
+      end = addDays(new Date(),1);
+      log = history(catalog(),end);
+      dialog.showModal();
+      render();
+    };
+  };
+})();
