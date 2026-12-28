@@ -348,14 +348,14 @@ html:not(.owner-mode) #qrOpen{display:none}
 #qrStatus{color:#a8e7dd}
 /* Album sleeve */
 #qvSheet{isolation:isolate;display:flex;flex-direction:column;overflow:hidden;background:#0c1521;border-color:#ffffff24;overscroll-behavior:contain;padding:0;}
-#qvSheet .qv-hero{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;padding:0 21px calc(24px + env(safe-area-inset-bottom))}
+#qvSheet .qv-hero{overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior:contain;padding:0 21px calc(8px + env(safe-area-inset-bottom))}
 /* Keep the same mobile transport above the album sheet, below rating dialogs. */
 #miniPlayer{min-height:58px;transition:bottom .26s cubic-bezier(.22,1,.36,1),padding-bottom .26s cubic-bezier(.22,1,.36,1)}
 @media(prefers-reduced-motion:reduce){#miniPlayer{transition:none}}
 html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
   z-index:8598;
   & #qvSheet{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
-  & #qvSheet .qv-hero{padding-bottom:24px}
+  & #qvSheet .qv-hero{padding-bottom:8px}
   & ~ #tabBar{
     z-index:8599;visibility:hidden;
     & #miniPlayer{
