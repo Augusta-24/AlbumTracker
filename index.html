@@ -811,7 +811,6 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
   <div id="diarySeg" role="group" aria-label="History filters">
     <button data-df="all" aria-pressed="true" class="active">Everything</button>
-    <button data-df="new" aria-pressed="false">Since the Journey</button>
     <button data-df="rated" aria-pressed="false">Rated 90+</button>
   </div>
   <div id="diaryList"></div>
@@ -4944,9 +4943,6 @@ function buildDiaryEntries() {
       entries.push({rec: rec, e: e, date: e.date});
     });
   });
-  if (diaryFilter === 'new') {
-    entries = entries.filter(function(x) { return x.e.type !== 'journey'; });
-  }
   if (diaryFilter === 'rated') {
     entries = entries.filter(function(x) {
       var sc = x.e.sc != null ? x.e.sc : (x.e.type === 'journey' ? x.rec.jsc : null);
