@@ -65,6 +65,8 @@ with sync_playwright() as pw:
     p.wait_for_selector('#loadingOverlay',state='hidden')
     check()
     p.click('#ownerLogin')
+    assert not p.is_checked('#pinRemember')
+    p.check('#pinRemember')
     p.fill('#pinInput','test')
     p.click('#pinSubmit')
     p.wait_for_selector('#settingsBtn')
