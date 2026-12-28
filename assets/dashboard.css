@@ -32,6 +32,7 @@
 #mobileCollection{display:none}
 :root{--rail:clamp(192px,16vw,248px);--player:clamp(304px,26vw,430px);--g:clamp(22px,2.6vw,52px);--line:#ffffff12;--quiet:#93a6bf}
 body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
+body:has(#page-journey.active){padding-right:0}
 #bgLayer,.lp-sub,#homeQueue{display:none}
 .desk{display:block}
 .page,html.standalone-app .page{background:none;max-width:1220px;margin:auto;padding:32px var(--g) 50px;backdrop-filter:none}
@@ -337,4 +338,17 @@ body:has(#page-listen.active) #bgLayer{display:none}
  #tabBar{padding-top:14px;gap:3px}
  #tabBar .tab-btn{padding-block:8px}
  #brand{padding-bottom:12px}
+}
+
+
+@media (min-width:960px) and (max-width:1199px) and (orientation:landscape) and (any-pointer:coarse){
+ :root{--rail:clamp(96px,9vw,108px)}
+ #tabBar .tab-btn{font-size:11px}
+}
+@media (min-width:1200px) and (max-width:1400px) and (orientation:landscape) and (any-pointer:coarse){
+ :root{--rail:clamp(202px,17vw,248px)}
+}
+@media (min-width:960px) and (orientation:landscape) and (any-pointer:coarse), (min-width:1200px) and (any-pointer:coarse){
+ html.standalone-app #tabBar{padding-top:calc(15px + var(--tablet-status-inset,env(safe-area-inset-top,0px)))}
+ html.standalone-app #player{padding-top:calc(17px + var(--tablet-status-inset,env(safe-area-inset-top,0px)))}
 }

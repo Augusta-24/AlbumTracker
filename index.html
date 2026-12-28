@@ -77,7 +77,7 @@ button{font-family:inherit;-webkit-tap-highlight-color:transparent;}
 html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 
 /* NAV */
-#miniPlayer[hidden],.songHeart[hidden],html:not(.owner-mode) :is(#miniPlayer,.songHeart){display:none!important}
+#miniPlayer[hidden],.songHeart[hidden],html:not(.owner-mode) :is(#miniPlayer,.songHeart),body:has(#page-journey.active) :is(#player,#miniPlayer){display:none!important}
 .songHeart,#miniToggle{border:0;background:none;color:white;width:44px;height:44px;display:grid;place-items:center;flex:none;fill:none}
 .songHeart[aria-pressed=true]{color:#ff739f;fill:currentColor}
 #player .songHeart{order:3;margin:-10px -8px -10px 0}
@@ -113,7 +113,7 @@ html.standalone-app .page{padding-top:calc(16px + env(safe-area-inset-top));}
 #popupTracks .popupSong[aria-current=true]{color:#83edc3;background:#ffffff0c;border-radius:9px}
 #popupTracks button:disabled{opacity:.5}
 html:not(.owner-mode) :is(#coverTabs,#popupTracks){display:none!important}
-html.owner-mode body:has(#miniPlayer:not([hidden])){padding-bottom:calc(125px + env(safe-area-inset-bottom))}
+html.owner-mode body:has(#miniPlayer:not([hidden])):not(:has(#page-journey.active)){padding-bottom:calc(125px + env(safe-area-inset-bottom))}
 #tabBar{
   position:fixed;bottom:0;left:0;right:0;z-index:100;
   background:rgba(11,21,32,0.95);
@@ -352,7 +352,7 @@ html:not(.owner-mode) #qrOpen{display:none}
 /* Keep the same mobile transport above the album sheet, below rating dialogs. */
 #miniPlayer{min-height:58px;transition:bottom .26s cubic-bezier(.22,1,.36,1),padding-bottom .26s cubic-bezier(.22,1,.36,1)}
 @media(prefers-reduced-motion:reduce){#miniPlayer{transition:none}}
-html.owner-mode body:has(#miniPlayer:not([hidden])) #qvWrap.open{
+html.owner-mode body:has(#miniPlayer:not([hidden])):not(:has(#page-journey.active)) #qvWrap.open{
   z-index:8598;
   & #qvSheet{padding-bottom:calc(58px + env(safe-area-inset-bottom))}
   & #qvSheet .qv-hero{padding-bottom:var(--qv-action-space)}
@@ -695,13 +695,13 @@ button{touch-action:manipulation;}
 #queueTitle{margin:0}
 #shuffleQueue:disabled{opacity:.45}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=23">
+<link rel="stylesheet" href="assets/dashboard.css?v=24">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=9">
 <link rel="stylesheet" href="assets/journey.css?v=5">
 <script defer src="assets/journey.js?v=4"></script>
 <script defer src="assets/schedule.js?v=14"></script>
-<link rel="stylesheet" href="assets/headers.css?v=7">
+<link rel="stylesheet" href="assets/headers.css?v=8">
 <link rel="stylesheet" href="assets/library.css?v=8">
 <link rel="stylesheet" href="assets/history.css?v=5">
 <link rel="stylesheet" href="assets/listen.css?v=7">
