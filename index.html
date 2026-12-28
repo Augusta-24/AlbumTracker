@@ -709,7 +709,9 @@ button{touch-action:manipulation;}
 <script defer src="assets/rank.js?v=3"></script>
 <link rel="stylesheet" href="assets/lately.css?v=2">
 <script defer src="assets/lately.js?v=2"></script>
-<script defer src="assets/music.js?v=14"></script>
+<script defer src="assets/music.js?v=15"></script>
+<link rel="stylesheet" href="assets/radar.css?v=1">
+<script defer src="assets/radar.js?v=2"></script>
 <style>
 /* Start read-only, including controls created or moved after the first paint. */
 html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,#spotifySetupArea,
@@ -862,6 +864,23 @@ html:not(.owner-mode) #railFooter{justify-content:center}
   </div>
   <section id="exploreSongs" hidden></section>
   <div id="discoverAlbums">
+  <details id="releaseRadar" hidden>
+    <summary>Release Radar</summary>
+    <div class="radar-body">
+      <p id="radarStatus" role="status"></p>
+      <div id="radarReleases" aria-label="Recent releases"></div>
+      <details id="radarManage">
+        <summary>Followed artists <span id="radarManageCount"></span></summary>
+        <p>Artists with an album rated 80+ are followed automatically. You can unfollow them here.</p>
+        <form id="radarFollowForm">
+          <input id="radarArtistName" aria-label="Artist to follow" placeholder="Artist to follow" maxlength="120" required>
+          <button type="submit">Follow</button>
+        </form>
+        <input id="radarArtistSearch" type="search" aria-label="Filter followed artists" placeholder="Filter followed artists">
+        <div id="radarArtists"></div>
+      </details>
+    </div>
+  </details>
   <div class="discover-recs" id="discoverRecommendations">
     <div id="tryNewArea"></div>
     <div id="discoverRecCards" style="display:none;">
@@ -1424,7 +1443,7 @@ function invalidateCatalog() {
 function apiPost(body, cb) {
   if(body.action!=='verifyPin' && body.action!=='suggest' && !isOwner()){cb({error:'Owner sign-in required'});return;}
   // A GET already in flight may predate this edit.
-  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule' && body.action !== 'playHistory';
+  var writing = body.action !== 'verifyPin' && body.action !== 'syncDiscoveries' && body.action !== 'syncSchedule' && body.action !== 'syncRadar' && body.action !== 'playHistory';
   if (writing) invalidateCatalog();
   // Dev harness: with #mock=spotify, owner writes succeed locally and
   // never touch the real spreadsheet.
@@ -1434,7 +1453,8 @@ function apiPost(body, cb) {
   }
   fetch(SCRIPT_URL, {
     method: 'POST',
-    keepalive: body.action === 'quickRate' || body.action === 'syncSchedule' || body.action === 'addDiscover' || body.action === 'removeDiscover',
+    signal: body.action === 'syncRadar' ? AbortSignal.timeout(20000) : undefined,
+    keepalive: (body.action === 'syncRadar' && !body.checks?.length) || body.action === 'quickRate' || body.action === 'syncSchedule' || body.action === 'addDiscover' || body.action === 'removeDiscover',
     headers: {'Content-Type': 'text/plain'},
     body: JSON.stringify(body)
   })
@@ -1762,6 +1782,7 @@ function showPage(name) {
   var tb = document.querySelector('.tab-btn[data-page="' + name + '"]');
   if (tb) tb.classList.add('active');
   window.scrollTo(0, 0);
+  if (name !== 'discover') radar?.refresh();
   if (name === 'journey') renderJourney();
   if (name === 'library') renderLibrary();
   if (name === 'diary') { renderDiary(); if(schedule) schedule.open(false); syncSharedQueue(null,false); }
@@ -1981,6 +2002,7 @@ function refreshQueue() {
 }
 function updateQueueControls() {
   renderQueue();
+  radar?.refresh();
   if (qvRec) {
     updateAlbumBookmark(qvRec);
   }
@@ -2112,7 +2134,7 @@ function markHandled(promptKey) {
 // Sync on load + on regaining focus. No polling, no server.
 // ════════════════════════════════════════════════════════════
 var SP_SCOPES = 'user-read-recently-played user-read-currently-playing user-top-read';
-var music, schedule;
+var music, schedule, radar;
 var playlistScopes='playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public ugc-image-upload';
 var SP_SCOPE_VERSION = 2;
 var lastSyncAt = 0;
@@ -5092,6 +5114,7 @@ shelf.addEventListener('touchend',e=>{
   }
 });
 function renderDiscoverPage() {
+  radar?.refresh();
   renderPrompts();
   refreshSuggestionSource();
   // Pending suggestions
@@ -6160,6 +6183,17 @@ document.addEventListener('DOMContentLoaded', function() {
     },
     record:a=>CAT_BY_ID[a.id] || spotifyAlbumRec(a),
     view:r=>openQuickView(r,{source:'songs'}),isSaved,toggleSaved
+  });
+  if(window.createReleaseRadar)radar=window.createReleaseRadar({
+    el:deskEl,artistKey,lsGet,lsSet,owner:isOwner,catalog:()=>CAT,score:prevScoreOf,
+    editionBase,excludedRelease,details:r=>openQuickView(r,{source:'radar'}),
+    record:release=>{
+      const key=recKey('',release.artist,release.album);
+      return CAT_BY_KEY[key] || {key,id:'',ar:release.artist,al:release.album,
+        im:release.art,am:release.url,yr:release.date.slice(0,4),tc:release.tracks,events:[],srcs:[],gn:[]};
+    },
+    isSaved,toggleSaved,pending:r=>pendingQueue.has(r.key),
+    sync:(data,cb)=>apiPost({...data,action:'syncRadar',pin:OWNER.pin},cb)
   });
   if(window.createSchedule) schedule=window.createSchedule({
     el:deskEl,esc,lsGet,lsSet,editionBase,excludedRelease,scoreColor:scoreFinish,score:prevScoreOf,

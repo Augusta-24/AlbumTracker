@@ -69,6 +69,8 @@ def route(r):
         return r.fulfill(json=lists[int(path[-1])-1])
     if path=='/playlists/1/items':
         return r.fulfill(json=dict(items=[dict(item=songs[0]),dict(track=songs[1])]))
+    if path=='/playlists/37i9dQZF1DZ06evO2fvl3Z':
+        return r.fulfill(status=404,json={})
     if path=='/playlists/2/items':
         return r.fulfill(status=404,json={})
     if path=='/search':
@@ -201,6 +203,24 @@ with sync_playwright() as pw:
     assert p.locator("#artistLibrary").evaluate("e=>e.scrollWidth<=e.clientWidth")
     p.set_viewport_size(dict(width=1280,height=850))
     p.click('#librarySwitch button:last-child')
+    bad_omens = p.locator('#musicLibrary .musicLead').filter(has_text='This Is Bad Omens')
+    bad_omens.click()
+    assert p.locator('#musicLibrary').get_by_role('link',name='Open in Spotify').get_attribute('href').endswith('37i9dQZF1DZ06evO2fvl3Z')
+    p.get_by_role('button',name='All playlists').click()
+    p.get_by_role('button',name='Add Spotify link').click()
+    playlist_id='a'*22
+    p.get_by_label('Spotify playlist link').fill('https://open.spotify.com/playlist/'+playlist_id+'?si=56afb261ee56486e')
+    p.get_by_role('button',name='Save playlist').click()
+    p.get_by_label('Playlist name').fill('Test linked playlist')
+    p.get_by_role('button',name='Save playlist').click()
+    p.get_by_role('heading',name='Test linked playlist').wait_for()
+    assert p.locator('#musicLibrary').get_by_role('link',name='Open in Spotify').get_attribute('href').endswith(playlist_id)
+    assert not p.locator('#musicLibrary').get_by_role('button',name='Edit playlist').count()
+    p.get_by_role('button',name='All playlists').click()
+    p.locator('#musicLibrary .musicLead').filter(has_text='Test linked playlist').click()
+    p.get_by_role('button',name='Remove saved link').click()
+    p.get_by_role('button',name='Add Spotify link').wait_for()
+    assert not p.locator('#musicLibrary .musicLead').filter(has_text='Test linked playlist').count()
     p.click('#musicLibrary button:text-is("Pin")')
     p.click('#musicLibrary .musicLead')
     p.click('text=Edit playlist')

@@ -1,0 +1,25 @@
+#releaseRadar{
+ margin:0 0 14px;border:1px solid var(--border-mid);border-radius:12px;
+ background:#172336a6;color:var(--pale);font-size:13px
+}
+#releaseRadar summary{cursor:pointer;font-weight:700;padding:11px 12px;color:var(--text)}
+.radar-body{padding:0 12px 10px}
+#releaseRadar p{color:var(--muted);margin:4px 0 9px}
+#radarReleases,#radarArtists{max-height:280px;overflow:auto;scrollbar-width:thin}
+.radar-release,#radarArtists>div{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border)}
+#releaseRadar button{cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border-mid);border-radius:8px;padding:7px 10px}
+#releaseRadar .radar-album{display:flex;align-items:center;flex:1;text-align:left;gap:8px;border:0;background:transparent;padding:6px 0;min-width:0}
+.radar-album img{width:38px;height:38px;object-fit:cover;border-radius:5px;background:var(--surface2);flex:none}
+.radar-album span{min-width:0;overflow-wrap:anywhere}
+.radar-album small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+#releaseRadar .radar-bookmark{width:42px;height:42px;display:grid;place-items:center;padding:0;color:var(--sky)}
+.radar-bookmark svg{width:17px;height:17px}
+.radar-bookmark[aria-pressed=true] svg{fill:currentColor}
+.radar-bookmark:disabled{opacity:.5;cursor:wait}
+#radarManage{margin-top:8px;border-top:1px solid var(--border)}
+#radarManage summary{padding:9px 0}
+#radarManageCount{color:var(--sky);margin-left:3px}
+#radarFollowForm{display:flex;gap:6px;margin-bottom:6px}
+#radarManage input{min-width:0;width:100%;background:#10192a;color:var(--text);border:1px solid var(--border-mid);border-radius:8px;font:inherit;font-size:16px;padding:7px 9px}
+#radarArtists{margin-top:6px}
+#radarArtists>div{justify-content:space-between;padding:4px 0}

@@ -1,4 +1,4 @@
-// Playlist names and artwork stay in memory. Pins, preferences and recent IDs persist locally.
+// Spotify metadata stays in memory. Pins, preferences, linked playlists and recent IDs persist locally.
 window.createSpinMusic = function createSpinMusic(app) {
   'use strict';
   const {el,esc,toast,lsGet,lsSet,connected,granted,connect,artistKey} = app;
@@ -12,6 +12,31 @@ window.createSpinMusic = function createSpinMusic(app) {
   document.body.append(dialog);
   const active=()=>connected() && granted();
   const pins=()=>account ? lsGet('musicPins_'+account,[]) : [];
+  const linked = () => account ? lsGet('musicLinks_'+account,[]) : [];
+  const libraryLists = () => [...new Map([...lists,...playlistsForLinks()].map(p=>[p.id,p])).values()];
+  function playlistsForLinks(){
+    return linked().map(link=>playlists.get(link.id) || {...link,linkOnly:true});
+  }
+  function playlistId(value){
+    const uri = /^spotify:playlist:([a-zA-Z0-9]{22})$/.exec(value.trim());
+    if(uri)return uri[1];
+    try {
+      const url = new URL(value.trim());
+      return url.origin === 'https://open.spotify.com' && !url.username && !url.password
+        ? /^\/(?:intl-[a-zA-Z-]+\/)?playlist\/([a-zA-Z0-9]{22})\/?$/.exec(url.pathname)?.[1] : null;
+    } catch { return null; }
+  }
+  const badOmens = {
+    id:'37i9dQZF1DZ06evO2fvl3Z',
+    name:'This Is Bad Omens',
+    images:[{url:'https://pickasso.spotifycdn.com/image/ab67c0de0000deef/dt/v1/img/thisisv3/3Ri4H12KFyu98LMjSoij5V/en'}]
+  };
+  function seedBadOmens(){
+    const key = 'musicBadOmensSeeded_'+account;
+    if(lsGet(key,false))return;
+    if(!linked().some(p=>p.id===badOmens.id))lsSet('musicLinks_'+account,[...linked(),badOmens]);
+    lsSet(key,true);
+  }
   const photo=p=>p?.images?.[0]?.url || '';
   const image=p=>photo(p)?'<img src="'+esc(photo(p))+'" alt="" loading="lazy">':'<span class="musicBlank">♫</span>';
   const spotifyLink=(type,id)=>'<a href="https://open.spotify.com/'+type+'/'+encodeURIComponent(id)+'" target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a>';
@@ -215,7 +240,11 @@ window.createSpinMusic = function createSpinMusic(app) {
       await eachPage('/me/playlists',items=>found.push(...items.filter(p=>p?.id)));
       if(session!==generation)return;
       lists=found; listTime=Date.now();
+      seedBadOmens();
       lists.forEach(p=>playlists.set(p.id,p));
+      for(const link of linked()){
+        if(!playlists.has(link.id))playlists.set(link.id,{...link,linkOnly:true});
+      }
       app.renderHomeRows();
     })().finally(()=>{if(session===generation)catalogRequest=null;});
     return catalogRequest;
@@ -333,8 +362,9 @@ window.createSpinMusic = function createSpinMusic(app) {
     badge.className='cover-ar';
     badge.textContent=pins().includes(p.id)?'Pinned playlist':'Playlist';
     detail.append(badge);
-    const play=playlistPlay(p,'');
-    tile.append(detail,play);return tile;
+    tile.append(detail);
+    if(!p.linkOnly)tile.append(playlistPlay(p,''));
+    return tile;
   }
   function openLibrary(p){
     app.showPage('library');el('librarySwitch').lastElementChild.click();
@@ -370,12 +400,14 @@ window.createSpinMusic = function createSpinMusic(app) {
       if(version!==libraryVersion)return;
       library.innerHTML='<div class="musicTools"></div><div class="musicGrid"></div>';
       const tools=library.firstChild;
-      tools.append(button('＋ New playlist',()=>edit()),button('Build from favorites',favorites),button('Refresh',()=>showLibrary(true)));
+      tools.append(button('＋ New playlist',()=>edit()),button('Build from favorites',favorites),button('Add Spotify link',addPlaylistLink),button('Refresh',()=>showLibrary(true)));
       const grid=library.lastChild;
-      if(!lists.length)grid.textContent='No saved playlists yet.';
-      for(const p of lists){
+      const available = libraryLists();
+      if(!available.length)grid.textContent='No saved playlists yet.';
+      for(const p of available){
         const row=listRow(p,()=>showList(p));
-        row.append(pinButton(p),playlistPlay(p,''));
+        row.append(pinButton(p));
+        if(!p.linkOnly)row.append(playlistPlay(p,''));
         grid.append(row);
       }
     }catch(e){if(version===libraryVersion){empty(library,e.message+' ');library.append(button('Retry',()=>showLibrary(true)),button('Reconnect',connect));}}
@@ -387,11 +419,22 @@ window.createSpinMusic = function createSpinMusic(app) {
     header.className='musicHero';
     header.innerHTML=image(p)+'<div><h2>'+esc(p.name)+'</h2>'+spotifyLink('playlist',p.id)+'</div>';
     const tools=document.createElement('div');tools.className='musicTools';
-    tools.append(playlistPlay(p,'Play playlist'),pinButton(p));
+    if(!p.linkOnly)tools.append(playlistPlay(p,'Play playlist'));
+    tools.append(pinButton(p));
+    if(linked().some(link=>link.id===p.id))tools.append(button('Remove saved link',()=>{
+      lsSet('musicLinks_'+account,linked().filter(link=>link.id!==p.id));
+      if(p.linkOnly){
+        playlists.delete(p.id);
+        lsSet('musicPins_'+account,pins().filter(id=>id!==p.id));
+      }
+      showLibrary();
+      app.renderHomeRows();
+    }));
     if(mine(p))tools.append(button('Edit playlist',()=>edit(p)));
     const body=document.createElement('div');
     library.append(header,tools,body);
-    tracks(p.id,body,()=>version===libraryVersion);
+    if(p.linkOnly)body.textContent='Open this playlist in Spotify to see or play its tracks.';
+    else tracks(p.id,body,()=>version===libraryVersion);
   }
   function wrapSong(list,row,song,albumId){
     const line=document.createElement('div');line.className='trackActions';
@@ -439,6 +482,41 @@ window.createSpinMusic = function createSpinMusic(app) {
     return dialog.children[1];
   }
   const status=text=>{dialog.lastElementChild.textContent=text;};
+  function addPlaylistLink(){
+    const body=modal('Add Spotify playlist');
+    const form=document.createElement('form');
+    form.innerHTML='<label>Spotify playlist link<input name="playlist" placeholder="https://open.spotify.com/playlist/…" required></label>'+
+      '<label hidden>Playlist name<input name="playlistName" maxlength="100"></label><button type="submit">Save playlist</button>';
+    body.append(form);
+    const nameInput=form.elements.playlistName;
+    const session=generation;
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const id=playlistId(form.elements.playlist.value);
+      if(!id){status('Paste an open.spotify.com playlist link or a Spotify playlist URI.');return;}
+      const existing=libraryLists().find(p=>p.id===id);
+      if(existing){dialog.close();showList(existing);return;}
+      form.inert=true;
+      status('Looking up playlist…');
+      const found=await metadata(id);
+      if(session!==generation || !dialog.open || !body.isConnected)return;
+      const name=found?.name || nameInput.value.trim();
+      if(!name){
+        nameInput.parentElement.hidden=false;
+        nameInput.required=true;
+        form.inert=false;
+        nameInput.focus();
+        status('Spotify didn’t share the name. Enter it to save the link.');
+        return;
+      }
+      lsSet('musicLinks_'+account,[{id,name},...linked()]);
+      const added=found || {id,name,linkOnly:true};
+      playlists.set(id,added);
+      dialog.close();
+      showList(added);
+      app.renderHomeRows();
+    };
+  }
   function requireAccess(){
     if(active())return true;
     const panel=modal('Spotify playlists');

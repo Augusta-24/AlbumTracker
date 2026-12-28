@@ -24,6 +24,13 @@ def route(r):
                 return r.fulfill(json={'ok':body['pin']=='test'})
             return r.fulfill(json={'ok':True,'revision':1})
         return r.fulfill(json=catalog['discover'] if 'action=discover' in r.request.url else catalog)
+    if 'attribute=artistTerm' in r.request.url:
+        return r.fulfill(json={'results':[
+            dict(artistName='Lately test artist',collectionName='Radar Test EP - EP',trackCount=3,
+                 releaseDate=date.today().isoformat(),collectionViewUrl='https://music.apple.com/us/album/test/123'),
+            dict(artistName='Lately test artist',collectionName='Excluded - Single',trackCount=1,
+                 releaseDate=date.today().isoformat())
+        ]})
     if url.startswith('https://itunes.apple.com/search'): return r.fulfill(json={'results':[dict(artistName='Example',collectionName='Test album',releaseDate='2024')]})
     if url=='http://localhost/':
         html = Path('index.html').read_text().replace(
@@ -116,11 +123,25 @@ with sync_playwright() as pw:
     assert bookmark.is_visible() and not bookmark.inner_text().strip()
     assert bookmark.get_attribute('aria-label')=='Add to queue'
     bookmark.click()
-    p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-pressed')==='true'")
+    p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-label')==='Remove from queue'")
     assert bookmark.get_attribute('aria-label')=='Remove from queue'
     bookmark.click()
-    p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-pressed')==='false'")
+    p.wait_for_function("document.getElementById('qvSave').getAttribute('aria-label')==='Add to queue'")
     p.click('#qvSheet .sheet-close')
+    p.click('[data-page=discover]')
+    p.click('#releaseRadar > summary')
+    p.locator('#radarReleases .radar-album').filter(has_text='Radar Test EP').wait_for()
+    assert not p.locator('#radarReleases').get_by_text('Excluded').count()
+    p.click('#radarManage > summary')
+    p.get_by_role('button',name='Unfollow Lately test artist').click()
+    assert not p.locator('#radarReleases .radar-album').count()
+    p.get_by_role('textbox',name='Artist to follow').fill('Lately test artist')
+    p.get_by_role('button',name='Follow',exact=True).click()
+    p.locator('#radarReleases .radar-album').filter(has_text='Radar Test EP').wait_for()
+    p.get_by_role('textbox',name='Artist to follow').fill('Unrated test artist')
+    p.get_by_role('button',name='Follow',exact=True).click()
+    p.get_by_role('button',name='Unfollow Unrated test artist').wait_for()
+    p.click('#releaseRadar > summary')
     search_album('Add to queue')
     assert 'addDiscover' in posts,posts
     assert p.locator('#dList .q-card').count()>3

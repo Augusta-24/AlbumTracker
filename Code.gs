@@ -47,6 +47,7 @@ function doPost(e) {
     else if (action === 'rankAlbums') result = rankAlbums_(data);
     else if (action === 'setLibraryVisibility') result = setLibraryVisibility_(data);
     else if (action === 'syncSchedule')     result = syncSchedule_(data);
+    else if (action === 'syncRadar')        result = syncRadar_(data);
     else if (action === 'syncDiscoveries')  result = syncDiscoveries_(data);
     else if (action === 'logListen')        result = logListen(data);
     else if (action === 'updateListen')     result = updateListen(data);
@@ -785,6 +786,89 @@ function syncSchedule_(data) {
     sheet.getRange('A2:B2').setValues([[rev+1,raw]]);
     SpreadsheetApp.flush();
     return {revision:rev+1};
+  } finally { lock.releaseLock(); }
+}
+
+// Radar preferences and release results are owner-only.
+function syncRadar_(data) {
+  if (!checkPin(data.pin)) return {error:'Unauthorized'};
+  var follows = data.follows || [], checks = data.checks || [];
+  var now = Date.now(), day = 86400000, future = now + 5*60000;
+  function keyOf(name) { return name.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' '); }
+  function validEntry(pair) {
+    return Array.isArray(pair) && pair.length === 2 && typeof pair[0] === 'string' &&
+      pair[0].length > 0 && pair[0].length <= 240 && pair[1] && typeof pair[1] === 'object';
+  }
+  if (!Array.isArray(follows) || follows.length > 32 || !follows.every(function(pair) {
+    if (!validEntry(pair)) return false;
+    var pref = pair[1];
+    return typeof pref.name === 'string' && pref.name.length <= 120 && keyOf(pref.name) === pair[0] &&
+      typeof pref.follow === 'boolean' && Number.isSafeInteger(pref.at) && pref.at >= 0 && pref.at <= future;
+  })) return {error:'Invalid Radar follows'};
+  if (!Array.isArray(checks) || checks.length > 8 || !checks.every(function(pair) {
+    if (!validEntry(pair)) return false;
+    var check = pair[1];
+    return Number.isSafeInteger(check.checked) && check.checked > 0 && check.checked <= future &&
+      Array.isArray(check.releases) && check.releases.length <= 20 && check.releases.every(function(r) {
+        return r && typeof r.artist === 'string' && r.artist.length <= 120 && keyOf(r.artist) === pair[0] &&
+          typeof r.album === 'string' && r.album.length > 0 && r.album.length <= 240 &&
+          typeof r.date === 'string' && r.date.length <= 32 && Number.isFinite(Date.parse(r.date)) &&
+          typeof r.art === 'string' && r.art.length <= 600 && (!r.art || /^https:\/\/[^/]+\.mzstatic\.com\//i.test(r.art)) &&
+          typeof r.url === 'string' && r.url.length <= 600 && (!r.url || /^https:\/\/music\.apple\.com\//i.test(r.url)) &&
+          (r.tracks === null || (Number.isInteger(r.tracks) && r.tracks > 0 && r.tracks <= 1000));
+      });
+  })) return {error:'Invalid Radar releases'};
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName('Spin Tracker Radar');
+    var marker = 'Spin Tracker Radar v1';
+    if (sheet && sheet.getRange('A1').getValue() !== marker) return {error:'Unexpected Radar sheet format'};
+    var records = new Map(), changed = new Map();
+    var lastRow = sheet ? sheet.getLastRow() : 1;
+    if (lastRow > 1) {
+      sheet.getRange(2,1,lastRow-1,1).getValues().forEach(function(row,i) {
+        var value = JSON.parse(row[0]);
+        records.set(value[0], {row:i+2, follow:value[1], check:value[2]});
+      });
+    }
+    function merge(pair, field, time) {
+      var key = pair[0], next = pair[1];
+      var record = records.get(key) || {row:++lastRow};
+      if (record[field] && record[field][time] >= next[time]) return;
+      record[field] = next;
+      records.set(key,record);
+      changed.set(key,record);
+    }
+    follows.forEach(function(pair){
+      var p=pair[1];
+      merge([pair[0],{name:p.name,follow:p.follow,at:p.at}],'follow','at');
+    });
+    checks.forEach(function(pair){
+      var c=pair[1];
+      merge([pair[0],{checked:c.checked,releases:c.releases.map(function(r){
+        return {artist:r.artist,album:r.album,date:r.date,art:r.art,url:r.url,tracks:r.tracks};
+      })}],'check','checked');
+    });
+    if (changed.size) {
+      if (!sheet) {
+        sheet = ss.insertSheet('Spin Tracker Radar');
+        sheet.getRange('A1').setValue(marker);
+      }
+      if (lastRow > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(),lastRow-sheet.getMaxRows());
+      changed.forEach(function(record,key) {
+        sheet.getRange(record.row,1).setValue(JSON.stringify([key,record.follow || null,record.check || null]));
+      });
+      SpreadsheetApp.flush();
+    }
+    var snapshot = {follows:[], checks:[]};
+    records.forEach(function(record,key){
+      if (record.follow) snapshot.follows.push([key,record.follow]);
+      if (record.check && record.check.checked > now-7*day) snapshot.checks.push([key,record.check]);
+    });
+    return snapshot;
   } finally { lock.releaseLock(); }
 }
 
