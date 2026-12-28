@@ -699,7 +699,7 @@ button{touch-action:manipulation;}
 #queueTitle{margin:0}
 #shuffleQueue:disabled{opacity:.45}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=22">
+<link rel="stylesheet" href="assets/dashboard.css?v=23">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=9">
 <link rel="stylesheet" href="assets/journey.css?v=5">
@@ -891,6 +891,9 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div class="page-title">Library</div>
    <span id="libSummary"></span><button id="qrOpen">Quick Rate</button>
   </div>
+  <details id="mobileCollection">
+    <summary>Your collection</summary>
+  </details>
   <div class="libTabs">
       <div class="music-switch" id="librarySwitch" role="group" aria-label="Library">
     <button aria-pressed="true">Albums</button><button aria-pressed="false">Artists</button><button aria-pressed="false">Playlists</button>
@@ -6066,12 +6069,13 @@ function initRail(){
   new ResizeObserver(()=>{if(slides.clientWidth)slides.scrollLeft=selected*slides.clientWidth;}).observe(slides);
   mark(selected);
   deskEl('railAlbum').onclick=()=>dailyPick?showDailyDeck(dailyPick):showPage('diary');
-  function positionSettings(){
+  function positionRailContent(){
     const target=wide.matches?deskEl('railFooter'):document.querySelector('.lp-top');
     target.append(deskEl('ownerLogin'),deskEl('settingsBtn'));
+    (wide.matches ? slides : deskEl('mobileCollection')).append(deskEl('figures'));
   }
-  positionSettings();
-  wide.addEventListener('change',positionSettings);
+  positionRailContent();
+  wide.addEventListener('change',positionRailContent);
   railStatus();
 }
 function initDesk(){

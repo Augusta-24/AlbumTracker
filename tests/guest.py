@@ -49,6 +49,19 @@ with sync_playwright() as pw:
         for name in ['listen','diary','discover','library','journey']:
             p.click('[data-page='+name+']')
             check()
+            if name=='library':
+                if width==1440:
+                    assert p.locator('#railSlides #figures').count()==1
+                    assert not p.is_visible('#mobileCollection')
+                else:
+                    assert p.locator('#mobileCollection #figures').count()==1
+                    assert not p.is_visible('#figures')
+                    p.click('#mobileCollection summary')
+                    assert p.is_visible('#figures')
+                    assert p.inner_text('#railRing strong').endswith('%')
+                    assert int(p.inner_text('.railTotal strong'))>0
+                    p.click('#mobileCollection summary')
+                    assert not p.is_visible('#figures')
             if name=='diary':
                 p.click('#planDaily [data-item="0"]')
                 p.wait_for_selector('#qvAl')

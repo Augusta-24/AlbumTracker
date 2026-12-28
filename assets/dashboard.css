@@ -1,5 +1,35 @@
 .desk{display:none}
+#figures{align-self:center;padding:10px 12px;border-radius:15px;border:1px solid #428fa85e;background:radial-gradient(ellipse at bottom right,#10485488,transparent 60%),linear-gradient(145deg,#172e47,#0a162c 55%);font-variant-numeric:tabular-nums}
+#figures b{font-size:15px;letter-spacing:-.4px;color:white}
+.railSummary,.railMetric{display:flex;align-items:center;justify-content:space-between}
+.railSummary{margin:10px 0 8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+#railRing{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:49%;aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent var(--progress),#263955 0),conic-gradient(#b394ff,#686aff 35%,#38ecd9 72%,#b394ff)}
+#railRing:before{content:"";position:absolute;inset:6px;background:#0e1c34;border-radius:50%;z-index:-1}
+#figures strong{color:white}
+#railRing strong{font-size:16px}
+.railTotal{text-align:center;width:47%;border-left:1px solid var(--line)}
+.railTotal strong{display:block;font-size:23px}
+.railMetric+.railMetric{margin-top:6px}
+#mobileCollection{--line:#ffffff20;margin:0 0 12px;color:#b6c5da}
+#mobileCollection summary{
+ display:flex;justify-content:space-between;align-items:center;min-height:44px;
+ padding:0 12px;border:1px solid var(--border-mid);border-radius:10px;
+ background:var(--surface);color:var(--text);font-size:14px;font-weight:700;cursor:pointer;list-style:none
+}
+#mobileCollection summary::-webkit-details-marker{display:none}
+#mobileCollection summary::after{
+ content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;
+ transform:translateY(-2px) rotate(45deg);margin-right:2px
+}
+#mobileCollection[open] summary::after{transform:translateY(2px) rotate(225deg)}
+#mobileCollection #figures{margin-top:6px;padding:14px 16px;font-size:14px}
+#mobileCollection #figures>b{display:none}
+#mobileCollection .railSummary{justify-content:center;gap:14px;margin-top:0}
+#mobileCollection #railRing{width:min(40%,110px)}
+#mobileCollection #railRing strong{font-size:23px}
+#mobileCollection .railTotal strong{font-size:30px}
 @media(min-width:960px) and (orientation:landscape), (min-width:1200px){
+#mobileCollection{display:none}
 :root{--rail:clamp(192px,16vw,248px);--player:clamp(304px,26vw,430px);--g:clamp(22px,2.6vw,52px);--line:#ffffff12;--quiet:#93a6bf}
 body{padding:0 var(--player) 0 var(--rail);background:#0a111c}
 #bgLayer,.lp-sub,#homeQueue{display:none}
@@ -279,17 +309,6 @@ body:has(#page-listen.active) #bgLayer{display:none}
  #railAlbum b,#railAlbum small{display:block;width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #railAlbum b{font-size:15px;color:white}
  #railAlbum small{font-size:12px;margin-top:3px}
- #figures{align-self:center;padding:10px 12px;border-radius:15px;border:1px solid #428fa85e;background:radial-gradient(ellipse at bottom right,#10485488,transparent 60%),linear-gradient(145deg,#172e47,#0a162c 55%);font-variant-numeric:tabular-nums}
- #figures b{font-size:15px;letter-spacing:-.4px;color:white}
- .railSummary,.railMetric{display:flex;align-items:center;justify-content:space-between}
- .railSummary{margin:10px 0 8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
- #railRing{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:49%;aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent var(--progress),#263955 0),conic-gradient(#b394ff,#686aff 35%,#38ecd9 72%,#b394ff)}
- #railRing:before{content:"";position:absolute;inset:6px;background:#0e1c34;border-radius:50%;z-index:-1}
- #figures strong{color:white}
- #railRing strong{font-size:16px}
- .railTotal{text-align:center;width:47%;border-left:1px solid var(--line)}
- .railTotal strong{display:block;font-size:23px}
- .railMetric+.railMetric{margin-top:6px}
  #railDots,#railFooter,#railStatus{display:flex;align-items:center;justify-content:center}
  #railDots button{width:32px;height:24px;border:0;background:none;cursor:pointer}
  #railDots button:after{content:"";display:block;margin:auto;width:7px;height:7px;background:#53617b;border-radius:10px}
