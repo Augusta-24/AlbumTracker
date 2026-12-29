@@ -25,8 +25,8 @@
 #mobileCollection #figures{margin-top:6px;padding:14px 16px;font-size:14px}
 #mobileCollection #figures>b{display:none}
 #mobileCollection .railSummary{justify-content:center;gap:14px;margin-top:0}
-#mobileCollection #railRing{width:min(40%,110px)}
-#mobileCollection #railRing strong{font-size:23px}
+#mobileCollection #railRing{display:none}
+#mobileCollection .railTotal{width:100%;border:0}
 #mobileCollection .railTotal strong{font-size:30px}
 @media(min-width:960px) and (orientation:landscape), (min-width:1200px){
 #mobileCollection{display:none}
