@@ -695,7 +695,7 @@ button{touch-action:manipulation;}
 #queueTitle{margin:0}
 #shuffleQueue:disabled{opacity:.45}
 </style>
-<link rel="stylesheet" href="assets/dashboard.css?v=24">
+<link rel="stylesheet" href="assets/dashboard.css?v=25">
 <link rel="stylesheet" href="assets/music.css?v=2">
 <link rel="stylesheet" href="assets/schedule.css?v=9">
 <link rel="stylesheet" href="assets/journey.css?v=5">
@@ -708,7 +708,7 @@ button{touch-action:manipulation;}
 <link rel="stylesheet" href="assets/rank.css?v=3">
 <script defer src="assets/rank.js?v=3"></script>
 <link rel="stylesheet" href="assets/lately.css?v=3">
-<script defer src="assets/lately.js?v=3"></script>
+<script defer src="assets/lately.js?v=4"></script>
 <script defer src="assets/music.js?v=16"></script>
 <link rel="stylesheet" href="assets/radar.css?v=3">
 <script defer src="assets/radar.js?v=4"></script>
@@ -1320,7 +1320,7 @@ html:not(.owner-mode) #railFooter{justify-content:center}
       <section id="figures" aria-label="Your collection">
         <b>Your collection</b>
         <div class="railSummary">
-          <div id="railRing"><strong></strong><small>rated</small></div>
+          <div id="railRing" class="ratingRing"><strong></strong><small>rated</small></div>
           <div class="railTotal"><strong></strong>Albums</div>
         </div>
         <div class="railMetric">Rated<strong></strong></div>
@@ -6049,6 +6049,12 @@ function moveQueued(from,to){
   lsSet('queueOrder',list);
   renderQueue();
 }
+function collectionRatings(){
+  const visible=libraryRecords();
+  const rated=visible.filter(r=>prevScoreOf(r)!=null);
+  const percent=visible.length?Math.round(100*rated.length/visible.length):0;
+  return {visible,rated,percent};
+}
 function drawQueue(items){
   var stack=deskEl('queueStack');
   var minutes=items.every(function(item){return item.rec.rt>0;}) ?
@@ -6080,10 +6086,8 @@ function drawQueue(items){
     row.ondrop=function(e){e.preventDefault();row.classList.remove('dragover');moveQueued(getSaved().indexOf(e.dataTransfer.getData('text/plain')),idx);};
     stack.appendChild(row);
   });
-  const visible=libraryRecords();
-  var rated=visible.filter(function(r){return prevScoreOf(r)!=null;});
+  const {visible,rated,percent}=collectionRatings();
   var avg=rated.reduce(function(sum,r){return sum+Number(prevScoreOf(r));},0)/rated.length;
-  const percent=visible.length?Math.round(100*rated.length/visible.length):0;
   deskEl('railRing').style.setProperty('--progress',percent+'%');
   const values=[percent+'%',visible.length,rated.length,visible.length-rated.length,rated.length?avg.toFixed(1):'—'];
   deskEl('figures').querySelectorAll('strong').forEach((node,i)=>node.textContent=values[i]);
@@ -6162,7 +6166,7 @@ function initRail(){
 function initDesk(){
   initRail();
   window.initLately?.({
-    catalog: () => CAT, esc,
+    catalog: () => CAT, collectionRatings, esc,
     details: rec => openQuickView(rec, {source:'lately'})
   });
   deskEl('closeDaily').onclick=function(){

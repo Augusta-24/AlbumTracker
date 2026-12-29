@@ -3,8 +3,8 @@
 #figures b{font-size:15px;letter-spacing:-.4px;color:white}
 .railSummary,.railMetric{display:flex;align-items:center;justify-content:space-between}
 .railSummary{margin:10px 0 8px;padding-bottom:9px;border-bottom:1px solid var(--line)}
-#railRing{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:49%;aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent var(--progress),#263955 0),conic-gradient(#b394ff,#686aff 35%,#38ecd9 72%,#b394ff)}
-#railRing:before{content:"";position:absolute;inset:6px;background:#0e1c34;border-radius:50%;z-index:-1}
+.ratingRing{position:relative;isolation:isolate;display:grid;place-content:center;text-align:center;width:49%;aspect-ratio:1;border-radius:50%;background:conic-gradient(transparent var(--progress),#263955 0),conic-gradient(#b394ff,#686aff 35%,#38ecd9 72%,#b394ff)}
+.ratingRing:before{content:"";position:absolute;inset:6px;background:#0e1c34;border-radius:50%;z-index:-1}
 #figures strong{color:white}
 #railRing strong{font-size:16px}
 .railTotal{text-align:center;width:47%;border-left:1px solid var(--line)}
@@ -352,3 +352,5 @@ body:has(#page-listen.active) #bgLayer{display:none}
  html.standalone-app #tabBar{padding-top:calc(15px + var(--tablet-status-inset,env(safe-area-inset-top,0px)))}
  html.standalone-app #player{padding-top:calc(17px + var(--tablet-status-inset,env(safe-area-inset-top,0px)))}
 }
+
+.lately-rated{display:flex;align-items:center;gap:16px;margin-top:12px}.lately-rated .ratingRing{width:72px;flex:none}.lately-rated small{color:#b6c5da}

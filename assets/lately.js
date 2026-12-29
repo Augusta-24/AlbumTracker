@@ -111,7 +111,7 @@
     ] : ['—', 0, '—'];
   }
 
-  window.initLately = ({catalog, details, esc}) => {
+  window.initLately = ({catalog, collectionRatings, details, esc}) => {
     const dialog = document.getElementById('latelyDialog');
     const content = document.getElementById('latelyContent');
     const buttons = [...dialog.querySelectorAll('[data-period]')];
@@ -297,6 +297,10 @@
           <table><thead><tr><th scope="col">Ratings</th><th scope="col">30 days</th><th scope="col">12 months</th></tr></thead>
           <tbody>${['Average rating','Albums rated','Share rated 90+'].map((label,i)=>'<tr><th scope="row">'+label+'</th><td>'+monthly[i]+'</td><td>'+annual[i]+'</td></tr>').join('')}</tbody></table>
         </details>`;
+      const {visible,rated,percent}=collectionRatings();
+      content.insertAdjacentHTML('beforeend', `<section class="lately-panel lately-rated" aria-label="Collection rating progress">
+        <div class="ratingRing" style="--progress:${percent}%"><strong>${percent}%</strong><small>rated</small></div>
+        <p>${rated.length} of ${visible.length} albums rated</p></section>`);
       renderCalendar(now.calendar);
       fillShelf('#latelyRepeat',now.repeat,entry => dayCount(entry.days)+' logged');
       fillShelf('#latelyNew',now.newFinds,entry => shortDate.format(log.first.get(entry.rec.key).date));
