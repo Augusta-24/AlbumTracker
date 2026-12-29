@@ -24,6 +24,13 @@
 @media (min-width:768px) and (any-pointer:coarse){
  html.standalone-app{--tablet-status-inset:max(26px,env(safe-area-inset-top,0px))}
 }
+@media (min-width:768px) and (min-height:600px) and (any-pointer:coarse){
+ html.standalone-app body::after{
+  content:"";position:fixed;inset:0 0 auto;height:calc(var(--tablet-status-inset) + 12px);
+  pointer-events:none;z-index:2147483647;
+  background:linear-gradient(#090f1c,#182537 var(--tablet-status-inset),transparent)
+ }
+}
 .page:is(#page-listen,#page-diary,#page-discover,#page-library,#page-journey){padding-top:calc(clamp(14px,1.6vw,22px) + var(--tablet-status-inset,env(safe-area-inset-top,0px)))}
 .page-header{text-align:left;padding-top:0}
 #page-journey .stat-pills{justify-content:flex-start}
