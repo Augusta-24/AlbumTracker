@@ -115,7 +115,7 @@
     const dialog = document.getElementById('latelyDialog');
     const content = document.getElementById('latelyContent');
     const buttons = [...dialog.querySelectorAll('[data-period]')];
-    let period = 'month', log, end;
+    let period = 'month', log, end, selectedDay;
     const dayCount = n => n + (n === 1 ? ' day' : ' days');
     const albumCount = n => n + (n === 1 ? ' album' : ' albums');
     const share = (count,total) => total ? Math.round(100*count/total) : 0;
@@ -151,13 +151,61 @@
       const cells = calendar.map(({day, records}) => {
         const button = document.createElement('button');
         button.type = 'button';
+        button.textContent = day.getDate();
         button.dataset.level = Math.min(3, records.length);
         button.setAttribute('aria-label', fullDate.format(day)+', '+albumCount(records.length));
         button.setAttribute('aria-pressed', 'false');
         button.tabIndex = -1;
         return button;
       });
-      cells[0].style.gridColumnStart = (calendar[0].day.getDay()+6)%7+1;
+      const month = d => d.getFullYear()*12+d.getMonth();
+      const months = [...new Set(calendar.map(x=>month(x.day)))];
+      const heading = document.createElement('div');
+      heading.className='lately-month';
+      grid.before(heading);
+      const caption = document.createElement('b');
+      const label = m => new Date(Math.floor(m/12),m%12,1).toLocaleDateString(undefined,{month:'long',year:'numeric'});
+      const paged = period==='year';
+      let visible;
+      const prev=document.createElement('button'), next=document.createElement('button');
+      if(paged){
+        prev.textContent='‹'; next.textContent='›';
+        prev.setAttribute('aria-label','Previous month');
+        next.setAttribute('aria-label','Next month');
+        prev.onclick=()=>show(visible-1);
+        next.onclick=()=>show(visible+1);
+        heading.append(prev,caption,next);
+      }else heading.append(caption);
+      function show(m){
+        visible=m;
+        prev.disabled=m===months[0];
+        next.disabled=m===months.at(-1);
+        caption.textContent=paged ? label(m) : [label(months[0]),...(months.length>1?[label(months.at(-1))]:[])].join(' – ');
+        grid.replaceChildren();
+        for(const name of ['Mo','Tu','We','Th','Fr','Sa','Su']){
+          const day=document.createElement('span');
+          day.textContent=name;
+          grid.append(day);
+        }
+        const indexes=calendar.map((_,i)=>i).filter(i=>!paged || month(calendar[i].day)===m);
+        const first=calendar[indexes[0]].day, last=calendar[indexes.at(-1)].day;
+        const start=paged ? new Date(first.getFullYear(),first.getMonth(),1) : first;
+        const end=paged ? new Date(last.getFullYear(),last.getMonth()+1,0) : last;
+        function outside(d){
+          const span=document.createElement('span');
+          span.textContent=d.getDate();
+          span.className='outside';
+          span.setAttribute('aria-hidden','true');
+          grid.append(span);
+        }
+        for(let d=addDays(start,-((start.getDay()+6)%7));d<first;d=addDays(d,1))outside(d);
+        for(const i of indexes){
+          cells[i].tabIndex=i===(indexes.includes(selected)?selected:indexes[0])?0:-1;
+          if(!paged && calendar[i].day.getDate()===1)cells[i].textContent=calendar[i].day.toLocaleDateString(undefined,{month:'short'})+' 1';
+          grid.append(cells[i]);
+        }
+        for(let d=addDays(last,1);d<=addDays(end,(7-end.getDay())%7);d=addDays(d,1))outside(d);
+      }
       let selected;
       function select(index) {
         if (selected != null) {
@@ -165,7 +213,10 @@
           cells[selected].tabIndex = -1;
         }
         selected = index;
+        selectedDay = dayKey(calendar[index].day);
         const cell = cells[index], {day,records} = calendar[index];
+        if(visible===undefined || (paged && visible!==month(day)))show(month(day));
+        grid.querySelectorAll('button').forEach(b=>b.tabIndex=-1);
         cell.setAttribute('aria-pressed','true');
         cell.tabIndex = 0;
         detail.firstElementChild.textContent = fullDate.format(day);
@@ -183,12 +234,10 @@
           cells[i+offset].focus();
         };
       });
-      grid.append(...cells);
+
       const last = calendar.findLastIndex(entry => entry.records.length > 0);
-      select(last < 0 ? calendar.length-1 : last);
-      const scroll = grid.parentElement;
-      const cell = cells[selected].getBoundingClientRect();
-      scroll.scrollTop += Math.max(0, cell.bottom - scroll.getBoundingClientRect().bottom);
+      const retained = calendar.findIndex(entry=>dayKey(entry.day)===selectedDay);
+      select(retained>=0 ? retained : last < 0 ? calendar.length-1 : last);
     }
 
     function render() {
@@ -272,6 +321,7 @@
 
     buttons.forEach(button => button.onclick = () => { period = button.dataset.period; render(); });
     document.getElementById('latelyOpen').onclick = () => {
+      selectedDay = null;
       end = addDays(new Date(),1);
       log = history(catalog(),end);
       dialog.showModal();

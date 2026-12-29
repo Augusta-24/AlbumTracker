@@ -31,10 +31,10 @@
 .lately-metrics>div{display:flex;flex-direction:column-reverse;min-width:70px;padding:5px 8px;border-radius:8px;background:#0a182a66;text-align:center}
 .lately-metrics dt{color:#d5e3f5;font-size:10px;white-space:nowrap}
 .lately-metrics dd{margin:0;color:#f2f7ff;font-size:21px;line-height:1.1;font-weight:750;font-variant-numeric:tabular-nums}
-.lately-footprint{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;margin-top:5px}
-.lately-calendar-scroll{max-height:111px;overflow:auto;scrollbar-width:thin;padding:2px}
+.lately-footprint{display:grid;grid-template-columns:1fr;align-items:center;gap:9px;margin-top:5px}
+.lately-calendar-scroll{padding:2px}
 .lately-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
-.lately-calendar button{border:0;border-radius:4px;padding:0;background:#263852;min-height:16px;cursor:pointer}
+.lately-calendar button{border:0;border-radius:4px;padding:0;background:#263852;color:white;font:600 12px system-ui;min-height:32px;cursor:pointer}
 .lately-calendar [data-level="1"]{background:#397791}
 .lately-calendar [data-level="2"]{background:#69d4df}
 .lately-calendar [data-level="3"]{background:#ab98ef}
@@ -70,6 +70,12 @@
  .lately-footprint{grid-template-columns:1fr;gap:3px}
  .lately-day{display:flex;justify-content:space-between;gap:6px;border-left:0;padding-left:0}
  .lately-heading h2{font-size:23px}.lately-periods button{padding-inline:5px}
- .lately-calendar button{min-height:21px}
+ .lately-calendar button{min-height:32px}
 }
 @media(prefers-reduced-motion:reduce){.lately-track i{animation:none}}
+.lately-month{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:13px}
+.lately-month button{width:36px;height:34px;border:0;border-radius:9px;background:#ffffff12;color:inherit;font-size:21px;cursor:pointer}
+.lately-month button:disabled{opacity:.3;cursor:default}
+.lately-calendar span{display:grid;place-items:center;color:#a8bed3;font-size:11px}
+.lately-calendar .outside{color:#758399;min-height:32px}
+.lately-calendar :is([data-level="2"],[data-level="3"]){color:#0d1827}
