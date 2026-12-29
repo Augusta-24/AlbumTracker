@@ -724,7 +724,7 @@ html:not(.owner-mode) :is(#settingsBtn,#settingsModal,#railStatus,#spSetupModal,
 #ownerLogin svg{width:18px;height:18px}
 html:not(.owner-mode) #railFooter{justify-content:center}
 </style>
-<link rel="stylesheet" href="assets/discover.css?v=7">
+<link rel="stylesheet" href="assets/discover.css?v=8">
 </head>
 <body>
 <!-- Background SVG -->
@@ -2096,7 +2096,7 @@ function renderQueue() {
     var actions = document.createElement('div');
     actions.className = 'queueActions';
     actions.innerHTML = '<button type="button" aria-label="Rate album" title="Rate album">☆</button>' +
-      '<button type="button" aria-label="Remove from queue" title="Remove from queue"><span class="discoverMinus" aria-hidden="true">−</span></button>';
+      '<button type="button" aria-label="Remove from queue" title="Remove from queue"><span class="discoverMinus" aria-hidden="true"></span></button>';
     actions.firstChild.hidden = !!rec.unresolved;
     actions.firstChild.disabled = actions.lastChild.disabled = !!item.pending;
     actions.firstChild.onclick = function(e){e.stopPropagation();finishQueued(rec);};
@@ -2682,7 +2682,7 @@ function renderPromptCards(area,items,diary) {
     if (diary) {
       var ignore=document.createElement('button');
       ignore.className='chip';
-      ignore.innerHTML='<span class="discoverMinus" aria-hidden="true">−</span>';
+      ignore.innerHTML='<span class="discoverMinus" aria-hidden="true"></span>';
       ignore.setAttribute('aria-label','Not interested');
       ignore.title='Not interested';
       ignore.onclick=function(){
@@ -3785,7 +3785,7 @@ function drawHomeRows() {
         tile.className = 'like-pick';
         var hide = document.createElement('button');
         hide.className = 'like-dismiss';
-        hide.textContent = '−';
+        hide.classList.add('centerMinus');
         hide.title='Not interested';
         hide.setAttribute('aria-label','Not interested in ' + rec.al + ' by ' + rec.ar);
         hide.onclick = function(){ dismissHomePick(rec); };

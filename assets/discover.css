@@ -86,3 +86,7 @@
 #discoverStarted progress{display:block;width:100%;accent-color:#74d9ff;height:4px;margin-top:6px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#ffffff20}
 #discoverStarted progress::-webkit-progress-bar{background:transparent}
 #discoverStarted progress::-webkit-progress-value{background:#74d9ff;border-radius:4px}
+.discoverMinus,#homeLike .centerMinus{display:grid;place-items:center}
+.discoverMinus::before,.centerMinus::before{
+ content:"";display:block;width:10px;height:2px;border-radius:1px;background:currentColor
+}
