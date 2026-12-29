@@ -176,7 +176,7 @@ with sync_playwright() as pw:
  assert names(page)==original
  open_album(fresh)
  page.click('#qvSave')
- page.wait_for_function("document.getElementById('qvSave').classList.contains('saved')")
+ page.wait_for_function("document.getElementById('qvSave').getAttribute('aria-pressed')==='true'")
  page.click('#qvSheet .sheet-close')
  page.click('[data-page=diary]')
  page.wait_for_timeout(450)

@@ -1968,16 +1968,22 @@ function queueAlbums() {
   return result.concat(Array.from(items.values()));
 }
 function getSaved() { return queueAlbums().map(function(item){return item.key;}); }
-function isSaved(rec) { return getSaved().includes(rec.key); }
+function queuedAlbum(rec) {
+  return queueAlbums().find(item=>item.key===rec.key || matchingQueueRow(rec,item.rec));
+}
+function isSaved(rec) { return !!queuedAlbum(rec); }
+function queueChange(rec) {
+  return pendingQueue.get(rec.key) || [...pendingQueue.values()].find(x=>matchingQueueRow(rec,x.rec));
+}
 function queueLabel(rec) {
-  var change = pendingQueue.get(rec.key);
+  var change = queueChange(rec);
   if (change) return change.removing ? 'Removing…' : 'Saving…';
   return isSaved(rec) ? 'Remove from queue' : 'Add to queue';
 }
 function updateAlbumBookmark(rec) {
   const button = deskEl('qvSave');
   const label = queueLabel(rec);
-  button.disabled = pendingQueue.has(rec.key);
+  button.disabled = !!queueChange(rec);
   button.title = label;
   button.setAttribute('aria-label', label);
   button.setAttribute('aria-pressed', String(isSaved(rec)));
@@ -2012,8 +2018,9 @@ function updateQueueControls() {
 }
 function toggleSaved(rec, ownerPin) {
   if (!isOwner()) return;
-  if (pendingQueue.has(rec.key)) return;
-  var item = queueAlbums().find(function(x){return x.key === rec.key;});
+  if (queueChange(rec)) return;
+  var item = queuedAlbum(rec);
+  if(item)rec=item.rec;
   var key = rec.key;
   function commit(remote) {
     if (item) {
@@ -6193,7 +6200,7 @@ document.addEventListener('DOMContentLoaded', function() {
       return CAT_BY_KEY[key] || {key,id:'',ar:release.artist,al:release.album,
         im:release.art,am:release.url,yr:release.date.slice(0,4),tc:release.tracks,events:[],srcs:[],gn:[]};
     },
-    isSaved,toggleSaved,pending:r=>pendingQueue.has(r.key),
+    isSaved,toggleSaved,pending:r=>!!queueChange(r),
     sync:(data,cb)=>apiPost({...data,action:'syncRadar',pin:OWNER.pin},cb)
   });
   if(window.createSchedule) schedule=window.createSchedule({
@@ -6241,8 +6248,7 @@ document.addEventListener('DOMContentLoaded', function() {
   function renderCatalog(refresh){
     queueReady=true;
     if(schedule)schedule.refresh();
-    renderShelves();
-    renderTonight();
+    refreshQueue();
     updateOwnerUi();
     if (isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('diary_recent',[]).length)
       reviewRecent([],syncedTrack && syncedTrack.rec.id);
