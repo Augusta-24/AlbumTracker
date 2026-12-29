@@ -3470,7 +3470,10 @@ function updateListenClouds(data){
   };
   cover.src = url;
 }
+let observedSong=null;
 function observePlaylist(data){
+  observedSong=data?.is_playing && !data.device?.is_private_session ? data.item : null;
+  markPopupSong();
   updateListenClouds(data);
   var track=data && data.item, now=Date.now();
   if (!track || !track.id || !track.album || !data.context || data.context.type!=='playlist' ||
@@ -4482,11 +4485,12 @@ function popupSongs(rec,id,songs){
   markPopupSong();
 }
 function markPopupSong(){
-  const id=liveTrack?.trackId;
+  const ids=new Set(isOwner() && spConnected() ?
+    [observedSong?.id,observedSong?.linked_from?.id].filter(Boolean) : []);
   document.querySelectorAll('.popupSong').forEach(btn=>{
-    const active=!!id && (btn.dataset.id===id || btn.dataset.original===id);
+    const active=ids.has(btn.dataset.id) || ids.has(btn.dataset.original);
     btn.setAttribute('aria-current',String(active));
-    btn.classList.toggle('playing',active && liveTrack.playing);
+    btn.classList.toggle('playing',active);
   });
 }
 function resetPopupSongs(){
@@ -4711,8 +4715,15 @@ function resolveAlbum(rec, done) {
 }
 function bindSpotifyLink(link, rec) {
   link.boundRecord = rec;
-  setSpotifyDestination(link, rec, rec && spotifyAlbumId(rec));
-  if (!rec || link.id === 'crateListen') return;
+  let id=rec && spotifyAlbumId(rec);
+  // A ranked search hit can be a different pressing with different track IDs.
+  // Use the playing release for the matching album, otherwise keep its known ID.
+  if(link.id==='qvListen' && rec && observedSong?.album){
+    const playing=spotifyAlbumRec(observedSong.album);
+    if(matchingQueueRow(rec,playing))id=spotifyAlbumId(playing) || id;
+  }
+  setSpotifyDestination(link, rec, id);
+  if (!rec || link.id === 'crateListen' || (link.id==='qvListen' && id)) return;
   resolveAlbum(rec,function(id){
     if (link.boundRecord !== rec) return;
     if(link.id==='qvListen' && link.albumId!==id)showAlbumMeta(rec,id);
@@ -5824,7 +5835,9 @@ async function playerRequest(action,body,rec){
       if(res.status===401)lsSet('sp_exp',0);
       if(res.status===403 && /scope/i.test(reason||'')){
         lsDel('sp_controls');
+        observedSong=null;
         liveTrack=null;
+        markPopupSong();
         renderHomeRows();
         if(qvRec)controlButton('qv',qvRec);
       }
@@ -5869,13 +5882,14 @@ async function playerRequest(action,body,rec){
     if(valid()){
       playerMessage(e.message || 'Spotify connection failed');
       if(action && (!wide.matches || !rec))toast(e.message || 'Spotify connection failed');
-      if(!action){updateListenClouds(null);liveTrack=null;drawPanel(queueAlbums(),true);}
+      if(!action){observedSong=null;updateListenClouds(null);liveTrack=null;drawPanel(queueAlbums(),true);}
     }
   } finally {
     if(version===playerVersion){playerBusy=false;schedulePlayer(delay);}
   }
 }
 function resetPlayer(){
+  observedSong=null;
   updateListenClouds(null);
   ++playerVersion;
   playerBusy=false;
