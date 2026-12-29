@@ -210,6 +210,7 @@
       function select(index) {
         if (selected != null) {
           cells[selected].setAttribute('aria-pressed','false');
+          cells[selected].removeAttribute('aria-expanded');
           cells[selected].tabIndex = -1;
         }
         selected = index;
@@ -221,11 +222,17 @@
         cell.tabIndex = 0;
         detail.firstElementChild.textContent = fullDate.format(day);
         detail.lastElementChild.textContent = records.length ? albumCount(records.length)+' logged' : 'No albums logged';
+        if(records.length)cell.setAttribute('aria-expanded','true');
         albumList.replaceChildren(...records.map(rec => albumButton(rec)));
       }
       const offsets = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7};
       cells.forEach((button,i) => {
-        button.onclick = () => select(i);
+        button.onclick = () => {
+          if(selected===i && button.getAttribute('aria-expanded')==='true'){
+            button.setAttribute('aria-expanded','false');
+            albumList.replaceChildren();
+          }else select(i);
+        };
         button.onkeydown = event => {
           const offset = offsets[event.key];
           if (offset === undefined || !cells[i+offset]) return;
