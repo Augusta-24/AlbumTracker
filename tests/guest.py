@@ -165,7 +165,15 @@ with sync_playwright() as pw:
     assert p.eval_on_selector('#discoverQueue','e=>e.scrollHeight>e.clientHeight')
     assert p.locator('#dList .queueNext').count()==1
     assert p.locator('#dList .q-card').first.get_by_role('button',name='Rate album').inner_text()=='☆'
-    assert p.locator('#dList .q-card').first.get_by_role('button',name='Remove from queue').inner_text()=='−'
+    remove=p.locator('#dList .q-card').first.get_by_role('button',name='Remove from queue')
+    for width in (375,820,1440):
+        p.set_viewport_size(dict(width=width,height=850))
+        assert remove.locator('.discoverMinus').evaluate('''circle=>{
+            const box=getComputedStyle(circle), stroke=getComputedStyle(circle,'::before');
+            return box.display==='grid' && box.placeItems==='center' && box.width===box.height &&
+                stroke.width==='10px' && stroke.height==='2px';
+        }''')
+    p.set_viewport_size(dict(width=375,height=850))
     p.evaluate("""() => {
         const prompts = Array.from({length: 16}, (_, i) => ({
             det: {albumId: 'mock-' + i, name: 'Album ' + i, artist: 'Artist',
@@ -176,6 +184,7 @@ with sync_playwright() as pw:
     }""")
     for width, columns in [(375, 1), (1440, 2)]:
         p.set_viewport_size(dict(width=width,height=850))
+        p.wait_for_timeout(400)
         title_offset=p.eval_on_selector('#pickedTitle','e=>e.offsetTop')
         assert p.eval_on_selector('#pickedTitle', """title =>
             title.getBoundingClientRect().top >= document.getElementById('discoverShelf').getBoundingClientRect().bottom
@@ -190,7 +199,7 @@ with sync_playwright() as pw:
                     rows.every(row => row.offsetHeight * 3 === panel.clientHeight) &&
                     count === 3 * columns;
             }""", columns), (name, width)
-            assert p.eval_on_selector('#pickedTitle','e=>e.offsetTop')==title_offset
+            assert p.eval_on_selector('#pickedTitle','e=>e.offsetTop')==title_offset,(name,width,title_offset,p.eval_on_selector('#pickedTitle','e=>e.offsetTop'))
     p.set_viewport_size(dict(width=375,height=850))
     p.evaluate('''() => {
         const shelf=document.getElementById('discoverShelf');
