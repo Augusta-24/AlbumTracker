@@ -151,14 +151,22 @@ function createSchedule(a){
     return {key,id,ar,al,im:im?.startsWith('https://')?im:'',yr,tc,rt};
   }
   function notices(now,paused){
-    const miss=state.missed;
+    const review=state.reviews?.[0];
+    const miss=review || state.missed;
+    function resolveReview(){
+      state.reviews=state.reviews.filter(x=>x.day!==miss.day || x.r.key!==miss.r.key);
+      changed=true;
+      draw();
+    }
     let html='';
     if(paused){
       html='<span>Listening resumes '+shortDate(new Date(state.resume))+'</span><button data-resume>Resume now</button>';
     }else if(miss){
       const when=miss.day===plusDays(now,-1).toDateString()?'yesterday':'on '+shortDate(new Date(miss.day));
       html='<span>Did you listen to <b>'+esc(miss.r.al)+'</b> by '+esc(miss.r.ar)+' '+when+'?</span>'+
-        '<button data-rate>Rate it</button><button data-shift>Shift schedule</button>';
+        '<button data-rate>Rate it</button>'+(review ?
+          '<button data-confirm>Yes, rate later</button><button data-skip>No</button>' :
+          '<button data-shift>Shift schedule</button>');
     }
     for(const id of ['listenNotice','planNotice']){
       const box=el(id);
@@ -174,6 +182,7 @@ function createSchedule(a){
           const r=a.catalog().concat(a.queue()).find(x=>x.key===miss.r.key)||{...miss.r,events:[],gn:[],srcs:[]};
           if(b.hasAttribute('data-rate')){
             a.rate(r,plusDays(new Date(miss.day),0),()=>{
+              if(review)return resolveReview();
               if(state.missed?.day===miss.day)delete state.missed;
               if(state.pin?.key===r.key)delete state.pin;
               state.heard=[...new Set([...state.heard,identity(r)])];
@@ -182,6 +191,7 @@ function createSchedule(a){
             });
             return;
           }
+          if(review)return resolveReview();
           delete state.missed;
           a.toast('Schedule shifted forward');
         }
@@ -230,9 +240,33 @@ function createSchedule(a){
       else if(e.date>=since && e.date<midnight)prior.add(identity(r));
     }
     const heard=logged.sort((x,y)=>x.date-y.date).map(x=>x.r).concat(a.detected(today));
+    // A detected completion advances the sequence but still needs confirmation.
+    // Remember scheduled picks before early plays remove them from the order.
+    const scheduled=[state.assigned,...(state.snapshot||[])].filter(Boolean);
+    const priorDetected=rollover && since<midnight ? a.detected(d=>d>=since && d<midnight) : [];
+    const completed=[...(state.completed||[]),...(rollover ? priorDetected : heard)];
+    const checks=new Map((state.checks||[]).map(r=>[identity(r),r]));
+    for(const r of completed){
+      if(r.key===state.completedKey || (rollover && !state.checks && state.blocked?.includes(r.key)) || scheduled.some(x=>identity(x)===identity(r))){
+        checks.set(identity(r),brief(r));
+      }
+    }
+    const reviews=state.reviews || [];
+    if(rollover && state.day){
+      for(const r of checks.values()){
+        if(!reviews.some(x=>x.day===state.day && identity(x.r)===identity(r))){
+          reviews.push({day:state.day,r});
+        }
+      }
+    }
+    state.checks=rollover ? [] : [...checks.values()];
+    state.reviews=reviews.filter(x=>!catalog.some(r=>identity(r)===identity(x.r) &&
+      r.events?.some(e=>e.type==='listen' && e.sc!=null && e.date.toDateString()===x.day)));
+    if(state.reviews.length!==reviews.length && revision!==null)changed=true;
+    if(rollover && previous && checks.has(identity(previous)))loggedOnDueDay=true;
     const resume=state.resume && new Date(state.resume);
     const paused=resume && resume>plusDays(now,0);
-    if(rollover && previous && since<midnight && a.detected(d=>d>=since && d<midnight).some(r=>identity(r)===identity(previous))){
+    if(rollover && previous && priorDetected.some(r=>identity(r)===identity(previous))){
       loggedOnDueDay=true;
     }
     if(previous && loggedOnDueDay && (rollover || state.missed)){
@@ -291,7 +325,7 @@ function createSchedule(a){
     }else delete state.completedKey;
     if(state.day!==day){
       state.day=day;activeMonth='';
-      if(since<midnight)for(const r of a.detected(d=>d>=since && d<midnight))prior.add(identity(r));
+      for(const r of priorDetected)prior.add(identity(r));
       state.midnight=midnight;
     }
     const seen=new Set([...(state.heard||[]),...prior]);
