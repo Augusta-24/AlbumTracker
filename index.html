@@ -702,7 +702,7 @@ button{touch-action:manipulation;}
 <script defer src="assets/journey.js?v=4"></script>
 <script defer src="assets/schedule.js?v=15"></script>
 <link rel="stylesheet" href="assets/headers.css?v=9">
-<link rel="stylesheet" href="assets/library.css?v=8">
+<link rel="stylesheet" href="assets/library.css?v=9">
 <link rel="stylesheet" href="assets/history.css?v=5">
 <link rel="stylesheet" href="assets/listen.css?v=7">
 <link rel="stylesheet" href="assets/rank.css?v=3">
@@ -980,10 +980,10 @@ html:not(.owner-mode) #railFooter{justify-content:center}
     <div class="library-controls" id="libOptions" hidden>
       <div class="library-select"><label for="collectionSelect">Collection</label><select id="collectionSelect"><option value="all">All albums</option><option value="journey">Journey</option><option value="past">Throwbacks</option><option value="discover">Discover queue</option><option value="suggestion">Suggestions</option></select></div>
       <div class="library-select"><label for="ratingSelect">Rating</label><select id="ratingSelect"><option value="all">All ratings</option><option value="rated">Rated</option><option value="unrated">Unrated</option><option value="90">90+</option><option value="80">80–89</option><option value="70">70–79</option><option value="60">60–69</option><option value="red">0–59</option><option value="low">Under 70</option></select></div>
-    </div>
-    <div id="libChips" role="group" aria-label="Rating shortcuts">
-      <button data-tier="all">All</button><button data-tier="rated">Rated</button>
-      <button data-tier="unrated">Unrated</button><button data-tier="90">Favorites · 90+</button>
+      <div id="libChips" role="group" aria-label="Rating shortcuts">
+        <button data-tier="all">All</button><button data-tier="rated">Rated</button>
+        <button data-tier="unrated">Unrated</button><button data-tier="90">Favorites · 90+</button>
+      </div>
     </div>
     <div id="libResults" data-view="list"></div>
   </div>

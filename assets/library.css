@@ -22,7 +22,7 @@
 #sortSelect{width:96px;padding:0 6px;color-scheme:dark}
 #libOptions{grid-template-columns:1fr 1fr}
 #libOptions select{height:40px;font-size:14px}
-#libChips{margin:12px 0 20px;overflow-x:auto;scrollbar-width:none;gap:6px}
+#libChips{grid-column:1/-1;min-width:0;margin:0;overflow-x:auto;scrollbar-width:none;gap:6px}
 #libChips button{height:33px;border-radius:20px;padding:0 clamp(9px,2vw,17px);white-space:nowrap;font-size:13px}
 #libChips [aria-pressed=true]{color:white;background:linear-gradient(120deg,#135bd3,#2589fc);border-color:#4695ff}
 #libResults{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
