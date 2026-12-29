@@ -2568,8 +2568,9 @@ function reviewRecent(items, current){
 }
 
 function promptKeyOf(det) {
-  var day = det.lastAt.toISOString().substring(0, 10);
-  return det.albumId + '|' + day;
+  const d=det.lastAt;
+  var day = [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  return det.albumId + '|local|' + day;
 }
 
 function ratingCount(rec) {
@@ -2591,11 +2592,24 @@ function hasReachedRatingLimit(rec) {
 
 function handleDetections(dets) {
   var handled = getHandled(), ignored=lsGet('reviewIgnored',{});
+  // Keep a ready review independent of Spotify's moving track window.
+  const saved=MOCK_SPOTIFY ? [] : lsGet('readyReviews',[]);
+  const ready=new Map(saved.map(d=>[d.albumId,{...d,lastAt:new Date(d.lastAt)}]));
+  for(const d of dets){
+    const old=ready.get(d.albumId);
+    if(old && (d.conf==='started' || d.lastAt<old.lastAt || promptKeyOf(d)!==promptKeyOf(old))){
+      Object.assign(d,old);
+    }
+    ready.delete(d.albumId);
+  }
+  dets.push(...ready.values());
+  dets.sort((a,b)=>b.lastAt-a.lastAt);
   PROMPTS = [];
   dets.forEach(function(det) {
     if (ignored[det.albumId]) return;
     var pk = promptKeyOf(det);
-    if (handled[pk]) return;
+    const legacy=det.albumId+'|'+det.lastAt.toISOString().slice(0,10);
+    if (handled[pk] || handled[legacy]) return;
     var rec = CAT_BY_ID[det.albumId] || CAT_BY_KEY['nm:' + norm(det.artist) + '|' + norm(det.name)];
     // Journey albums get one follow-up rating; other albums stop prompting
     // after their first rating.
@@ -2606,11 +2620,17 @@ function handleDetections(dets) {
     })) { markHandled(pk); return; }
     PROMPTS.push({det: det, rec: rec || null, pk: pk});
   });
+  persistReviews();
   renderPrompts();
 }
 
 function startedPrompts(){
   return PROMPTS.filter(function(p){return p.det.conf==='started';});
+}
+function persistReviews() {
+  if(isOwner() && !MOCK_SPOTIFY){
+    lsSet('readyReviews',PROMPTS.filter(p=>p.det.conf!=='started').map(p=>p.det));
+  }
 }
 function renderPrompts() {
   if(schedule)schedule.refresh();
@@ -2717,7 +2737,11 @@ function renderPromptCards(area,items,diary) {
 
 function dismissPrompt(p) {
   markHandled(p.pk);
+  // A resumed album may also have newer plays in the rolling feed.
+  const latest=lsGet('diary_recent',[]).find(i=>i.track.album.id===p.det.albumId);
+  if(latest)markHandled(promptKeyOf({albumId:p.det.albumId,lastAt:new Date(latest.played_at)}));
   PROMPTS = PROMPTS.filter(function(x){return x.pk!==p.pk;});
+  persistReviews();
   renderPrompts();
 }
 
@@ -2796,6 +2820,7 @@ window.logListen = function(args, cb) {
         markHandled(p.pk);
         return false;
       });
+      persistReviews();
       renderPrompts();
       refreshQueue();
 
@@ -6264,7 +6289,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if(schedule)schedule.refresh();
     refreshQueue();
     updateOwnerUi();
-    if (isOwner() && spConnected() && !MOCK_SPOTIFY && lsGet('diary_recent',[]).length)
+    if (isOwner() && spConnected() && !MOCK_SPOTIFY && (lsGet('diary_recent',[]).length || lsGet('readyReviews',[]).length))
       reviewRecent([],syncedTrack && syncedTrack.rec.id);
     if(!refresh && isOwner() && spConnected() && !MOCK_SPOTIFY) updatePlaylistPicks([]);
     if (!refresh) spSync(true);
